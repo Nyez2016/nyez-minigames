@@ -1860,7 +1860,7 @@
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.18;
+      this.renderer.toneMappingExposure = 1.28;
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.appendChild(this.renderer.domElement);
 
@@ -1990,20 +1990,20 @@
       this.scene.add(dir.target);
       this.sunLight = dir;
 
-      // Warm distant sunset/horizon rim light separating silhouettes from twilight sky
-      const rim = new THREE.DirectionalLight(0xffa466, 0.58);
-      rim.position.set(-42, 18, -36);
+      // Warm mythic golden-amber rim light separating hero silhouettes dramatically!
+      const rim = new THREE.DirectionalLight(0xffb454, 0.88);
+      rim.position.set(-42, 22, -36);
       this.scene.add(rim);
       this.rimLight = rim;
 
-      // Cool ocean reflection bounce fill
-      const bounce = new THREE.DirectionalLight(0x3a92cc, 0.28);
+      // Cool jade/ocean reflection bounce fill
+      const bounce = new THREE.DirectionalLight(0x38d9c8, 0.38);
       bounce.position.set(10, -8, 40);
       this.scene.add(bounce);
 
-      this.heroLight = new THREE.PointLight(0xff7433, 2.0, 22, 1.5);
+      this.heroLight = new THREE.PointLight(0xff8a33, 2.7, 26, 1.45);
       this.scene.add(this.heroLight);
-      this.allyLight = new THREE.PointLight(0x52e0ff, 1.6, 16, 1.6);
+      this.allyLight = new THREE.PointLight(0x52e0ff, 2.0, 18, 1.5);
       this.scene.add(this.allyLight);
       this.ultLight = new THREE.PointLight(0xffffff, 0, 48, 1.3);
       this.scene.add(this.ultLight);

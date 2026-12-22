@@ -299,6 +299,28 @@
       };
     });
 
+    // Corner chevron sign positions on outer edge of sharp curves (spaced cleanly so they never bunch up)
+    const cornerSigns = [];
+    for (let i = 0; i < N; i += 4) {
+      const p = spline[i];
+      if (Math.abs(p.curvature) > 0.21) {
+        const outerSide = p.curvature > 0 ? -1 : 1;
+        const sx = p.x + p.nx * (def.roadWidth * 0.5 + 24) * outerSide;
+        const sy = p.y + p.ny * (def.roadWidth * 0.5 + 24) * outerSide;
+        const tooClose = cornerSigns.some((c) => Math.hypot(c.x - sx, c.y - sy) < 42);
+        if (!tooClose) {
+          cornerSigns.push({
+            idx: i,
+            x: sx,
+            y: sy,
+            angle: p.angle,
+            side: outerSide,
+            phase: (i / 4) * 0.35
+          });
+        }
+      }
+    }
+
     const track = {
       def,
       spline,
@@ -310,6 +332,7 @@
       worldH,
       checkpoints,
       boostPads,
+      cornerSigns,
       trackCanvas: null,
       skidCanvas: null,
       skidCtx: null
@@ -339,50 +362,92 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // 1. Soft wide neon outer aura
+    // 0. Elevated dark cyber-deck shadow so the track pops crisply over the synthwave backdrop
+    ctx.save();
     traceSplinePath(ctx, spline);
-    ctx.strokeStyle = def.primary;
-    ctx.globalAlpha = 0.12;
-    ctx.lineWidth = roadWidth + 52;
+    ctx.strokeStyle = 'rgba(4, 2, 14, 0.85)';
+    ctx.lineWidth = roadWidth + 78;
+    ctx.stroke();
+    ctx.restore();
+
+    // 1. Double-layered wide neon outer bloom aura (primary cyan/accent + secondary magenta)
+    ctx.save();
+    traceSplinePath(ctx, spline);
+    ctx.strokeStyle = def.secondary;
+    ctx.globalAlpha = 0.13;
+    ctx.lineWidth = roadWidth + 70;
     ctx.stroke();
 
-    ctx.globalAlpha = 0.22;
+    ctx.strokeStyle = def.primary;
+    ctx.globalAlpha = 0.18;
+    ctx.lineWidth = roadWidth + 48;
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.32;
     ctx.lineWidth = roadWidth + 28;
     ctx.stroke();
 
-    // 2. Crisp neon outer guard rail
+    // 2. Crisp neon outer guard rail with soft shadow bloom
     ctx.globalAlpha = 1;
     ctx.strokeStyle = def.primary;
-    ctx.lineWidth = roadWidth + 14;
+    ctx.shadowColor = def.primary;
+    ctx.shadowBlur = 22;
+    ctx.lineWidth = roadWidth + 15;
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
-    // 3. Hot white-neon inner core of rail
-    ctx.strokeStyle = '#e8fdff';
-    ctx.globalAlpha = 0.85;
-    ctx.lineWidth = roadWidth + 5;
+    // 3. Hot white-cyan core inside outer neon border
+    ctx.strokeStyle = '#eefdff';
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = roadWidth + 6;
     ctx.stroke();
+    ctx.restore();
 
-    // 4. Asphalt deck (drawn OVER rails so Figure-8 crossing stays seamlessly open!)
+    // 4. Glossy dark wet-asphalt deck (drawn OVER rails so Figure-8 crossing stays seamlessly open!)
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#110f26';
-    ctx.lineWidth = roadWidth - 2;
+    traceSplinePath(ctx, spline);
+    ctx.strokeStyle = '#0b0a1c';
+    ctx.lineWidth = roadWidth - 1;
     ctx.stroke();
 
-    // 5. Inner racing tarmac surface
-    ctx.strokeStyle = '#171433';
-    ctx.lineWidth = roadWidth - 18;
+    // 5. Inner wet racing tarmac surface with subtle deep indigo-violet sheen
+    ctx.strokeStyle = '#14122d';
+    ctx.lineWidth = roadWidth - 16;
     ctx.stroke();
 
-    // 6. Subtle neon shoulder inset lines
-    ctx.strokeStyle = def.secondary;
-    ctx.globalAlpha = 0.28;
-    ctx.lineWidth = 2;
+    // Center dark reflective racing groove
+    ctx.strokeStyle = '#0f0d24';
+    ctx.lineWidth = roadWidth * 0.44;
+    ctx.stroke();
+
+    // 5b. Wet asphalt specular reflection bands echoing the cyan & magenta border strips
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (const side of [-1, 1]) {
+      const stripColor = side === -1 ? def.primary : def.secondary;
+      // Wide wet sheen band on the road shoulder
+      ctx.strokeStyle = stripColor;
+      ctx.globalAlpha = 0.12;
+      ctx.lineWidth = 22;
       ctx.beginPath();
       for (let i = 0; i < spline.length; i++) {
         const p = spline[i];
-        const x = p.x + p.nx * (halfWidth - 12) * side;
-        const y = p.y + p.ny * (halfWidth - 12) * side;
+        const x = p.x + p.nx * (halfWidth - 16) * side;
+        const y = p.y + p.ny * (halfWidth - 16) * side;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Secondary inner glossy reflection ribbon
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      for (let i = 0; i < spline.length; i++) {
+        const p = spline[i];
+        const x = p.x + p.nx * (halfWidth - 10) * side;
+        const y = p.y + p.ny * (halfWidth - 10) * side;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -390,106 +455,198 @@
       ctx.stroke();
     }
 
-    // 7. Apex curb strips on tight corners
-    ctx.globalAlpha = 0.9;
+    // Glossy wet-road specular reflection streaks & puddle shimmer along the asphalt
+    for (let i = 0; i < spline.length; i += 2) {
+      const p = spline[i];
+      const seed = Math.sin(i * 12.9898) * 43758.5453;
+      const frac = seed - Math.floor(seed);
+      const lat = (frac - 0.5) * (roadWidth - 36);
+      const px = p.x + p.nx * lat;
+      const py = p.y + p.ny * lat;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(p.angle);
+      const isCyan = (i % 4 === 0);
+      const reflGrad = ctx.createLinearGradient(-22, 0, 22, 0);
+      reflGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      reflGrad.addColorStop(0.5, isCyan ? 'rgba(0, 243, 255, 0.09)' : 'rgba(255, 42, 133, 0.085)');
+      reflGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = reflGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20 + frac * 18, 4 + frac * 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 6. Crisp glowing magenta & cyan neon edge accent strips inset from guardrail
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const edgeCol = side === -1 ? def.primary : def.secondary;
+      ctx.strokeStyle = edgeCol;
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i < spline.length; i++) {
+        const p = spline[i];
+        const x = p.x + p.nx * (halfWidth - 7) * side;
+        const y = p.y + p.ny * (halfWidth - 7) * side;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 7. Glowing Red / White / Cyan Apex Curbs on tight corners
+    ctx.save();
+    ctx.lineCap = 'butt';
     for (let i = 0; i < spline.length; i++) {
       const p = spline[i];
-      if (Math.abs(p.curvature) > 0.19) {
+      if (Math.abs(p.curvature) > 0.16) {
         const side = p.curvature > 0 ? 1 : -1;
         const next = spline[(i + 1) % spline.length];
-        const x1 = p.x + p.nx * (halfWidth - 5) * side;
-        const y1 = p.y + p.ny * (halfWidth - 5) * side;
-        const x2 = next.x + next.nx * (halfWidth - 5) * side;
-        const y2 = next.y + next.ny * (halfWidth - 5) * side;
-        ctx.strokeStyle = i % 2 === 0 ? def.secondary : '#ffffff';
-        ctx.lineWidth = 7;
+        const x1 = p.x + p.nx * (halfWidth - 5.5) * side;
+        const y1 = p.y + p.ny * (halfWidth - 5.5) * side;
+        const x2 = next.x + next.nx * (halfWidth - 5.5) * side;
+        const y2 = next.y + next.ny * (halfWidth - 5.5) * side;
+
+        const mod = i % 3;
+        const curbCol = mod === 0 ? '#ff2455' : mod === 1 ? '#ffffff' : '#00f3ff';
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = curbCol;
+        ctx.shadowColor = curbCol;
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 8.5;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
       }
     }
+    ctx.shadowBlur = 0;
+    ctx.restore();
 
-    // 8. Center dashed guide line
+    // 8. Center glowing dashed guide line (dual-layer neon)
     ctx.save();
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.16;
     ctx.strokeStyle = def.primary;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([18, 26]);
+    ctx.lineWidth = 8;
+    ctx.setLineDash([18, 28]);
     traceSplinePath(ctx, spline);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.42;
+    ctx.strokeStyle = '#d8faff';
+    ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.restore();
 
-    // 9. Periodic directional neon chevrons painted on asphalt
-    ctx.globalAlpha = 0.22;
-    ctx.strokeStyle = def.primary;
-    ctx.lineWidth = 3;
+    // 9. Periodic directional neon chevrons painted on wet asphalt
+    ctx.save();
     for (let i = 10; i < spline.length; i += 20) {
       const p = spline[i];
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
+      ctx.globalAlpha = 0.26;
+      ctx.strokeStyle = i % 40 === 10 ? def.primary : def.secondary;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(-10, -18);
+      ctx.moveTo(-12, -20);
       ctx.lineTo(10, 0);
-      ctx.lineTo(-10, 18);
+      ctx.lineTo(-12, 20);
       ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
 
-    // 10. Subtle checkpoint floor markers (gates 1..7)
+    // 10. Subtle checkpoint holographic floor markers (gates 1..7)
     for (let c = 1; c < track.checkpoints.length; c++) {
       const cp = track.checkpoints[c];
       const sp = spline[cp.idx];
       ctx.save();
       ctx.translate(sp.x, sp.y);
       ctx.rotate(sp.angle);
-      ctx.globalAlpha = 0.14;
+      ctx.globalAlpha = 0.18;
       ctx.fillStyle = def.secondary;
       ctx.fillRect(-3, -halfWidth + 8, 6, roadWidth - 16);
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-1, -halfWidth + 8, 2, roadWidth - 16);
       ctx.restore();
     }
 
-    // 11. Start / Finish Checkered Line + Neon Pylons
+    // 11. Start / Finish Checkered Line, Starting Grid Boxes & Neon Arch Pylon Bases
     const sf = spline[0];
     ctx.save();
     ctx.translate(sf.x, sf.y);
     ctx.rotate(sf.angle);
     ctx.globalAlpha = 1;
 
-    const cols = 2;
-    const rows = 12;
-    const cellW = 10;
+    // Starting grid bracket lines behind start line
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.34)';
+    ctx.lineWidth = 2.5;
+    const gridOffsets = [
+      { dx: -44, dy: -28 },
+      { dx: -72, dy: 28 },
+      { dx: -100, dy: -28 },
+      { dx: -128, dy: 28 }
+    ];
+    for (const g of gridOffsets) {
+      ctx.beginPath();
+      ctx.moveTo(g.dx + 14, g.dy - 14);
+      ctx.lineTo(g.dx + 22, g.dy - 14);
+      ctx.lineTo(g.dx + 22, g.dy + 14);
+      ctx.lineTo(g.dx + 14, g.dy + 14);
+      ctx.stroke();
+    }
+
+    // Checkered finish strip
+    const cols = 3;
+    const rows = 14;
+    const cellW = 8;
     const cellH = (roadWidth - 12) / rows;
     const startY = -(roadWidth - 12) / 2;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#181434';
-        ctx.fillRect(-cellW + c * cellW, startY + r * cellH, cellW, cellH);
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#151030';
+        ctx.fillRect(-cols * cellW * 0.5 + c * cellW, startY + r * cellH, cellW, cellH);
       }
     }
 
-    // Glowing start line edge bars
+    // Glowing cyan & magenta start line edge bars
     ctx.fillStyle = def.primary;
     ctx.shadowColor = def.primary;
-    ctx.shadowBlur = 16;
-    ctx.fillRect(-cellW - 3, startY, 3, roadWidth - 12);
-    ctx.fillRect(cellW, startY, 3, roadWidth - 12);
+    ctx.shadowBlur = 18;
+    ctx.fillRect(-cols * cellW * 0.5 - 4, startY, 3.5, roadWidth - 12);
 
-    // Side pylons
     ctx.fillStyle = def.secondary;
     ctx.shadowColor = def.secondary;
+    ctx.shadowBlur = 18;
+    ctx.fillRect(cols * cellW * 0.5 + 0.5, startY, 3.5, roadWidth - 12);
+
+    // Light-gate side pylon anchor bases
+    ctx.fillStyle = '#181438';
+    ctx.strokeStyle = def.primary;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = def.primary;
     ctx.shadowBlur = 20;
-    ctx.beginPath();
-    ctx.arc(0, -halfWidth - 8, 9, 0, Math.PI * 2);
-    ctx.arc(0, halfWidth + 8, 9, 0, Math.PI * 2);
-    ctx.fill();
+    for (const pySide of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(0, pySide * (halfWidth + 11), 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
     ctx.restore();
 
     track.trackCanvas = canvas;
 
-    // Persistent tire skid marks layer
+    // Persistent wet tire skid marks layer
     const skidCanvas = document.createElement('canvas');
     skidCanvas.width = track.worldW;
     skidCanvas.height = track.worldH;
@@ -791,9 +948,45 @@
 
   // ==================== RACER / CAR ENTITY ====================
   const RIVAL_PRESETS = [
-    { name: 'VEX', color: '#ff2a85', accent: '#ff9cc7', skill: 0.96, lane: -26, lookahead: 11 },
-    { name: 'KAIRO', color: '#39ff14', accent: '#c3ffb6', skill: 0.92, lane: 24, lookahead: 13 },
-    { name: 'NOVA', color: '#ffc400', accent: '#fff0a6', skill: 0.88, lane: -6, lookahead: 10 }
+    {
+      name: 'VEX',
+      color: '#ff2a85',
+      accent: '#ffb3d6',
+      bodyDark: '#2b061d',
+      bodyMid: '#b5145a',
+      bodyLight: '#ff5ea6',
+      underglow: '#ff2a85',
+      headlight: '#ffd166',
+      skill: 0.96,
+      lane: -26,
+      lookahead: 11
+    },
+    {
+      name: 'KAIRO',
+      color: '#39ff14',
+      accent: '#c3ffb6',
+      bodyDark: '#072410',
+      bodyMid: '#139e2d',
+      bodyLight: '#6bff7b',
+      underglow: '#39ff14',
+      headlight: '#b8ffef',
+      skill: 0.92,
+      lane: 24,
+      lookahead: 13
+    },
+    {
+      name: 'NOVA',
+      color: '#ffc400',
+      accent: '#fff0a6',
+      bodyDark: '#2c1803',
+      bodyMid: '#cc7a00',
+      bodyLight: '#ffdd55',
+      underglow: '#ffae00',
+      headlight: '#fff3c4',
+      skill: 0.88,
+      lane: -6,
+      lookahead: 10
+    }
   ];
 
   function createRacer(opts) {
@@ -803,6 +996,11 @@
       isPlayer: opts.isPlayer,
       color: opts.color,
       accent: opts.accent,
+      bodyDark: opts.bodyDark || '#1b0738',
+      bodyMid: opts.bodyMid || '#6d1ee8',
+      bodyLight: opts.bodyLight || '#c87cff',
+      underglow: opts.underglow || opts.color,
+      headlight: opts.headlight || '#aefaff',
       skill: opts.skill || 1,
       baseLane: opts.lane || 0,
       laneOffset: opts.lane || 0,
@@ -818,6 +1016,7 @@
       visualYawOffset: 0,
       speed: 0,
       radius: 14,
+      isBraking: false,
 
       // Drift & Boost
       isDrifting: false,
@@ -944,12 +1143,12 @@
       this.particles.length = 0;
     }
 
-    emit(x, y, vx, vy, color, size, life) {
-      if (this.particles.length > 420) return;
-      this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life });
+    emit(x, y, vx, vy, color, size, life, type = 'orb') {
+      if (this.particles.length > 560) return;
+      this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life, type });
     }
 
-    emitBurst(x, y, count, color, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax, baseAngle = null, spread = Math.PI * 2) {
+    emitBurst(x, y, count, color, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax, baseAngle = null, spread = Math.PI * 2, type = 'orb') {
       for (let i = 0; i < count; i++) {
         const ang = baseAngle !== null
           ? baseAngle + (Math.random() - 0.5) * spread
@@ -962,7 +1161,8 @@
           Math.sin(ang) * spd,
           color,
           lerp(sizeMin, sizeMax, Math.random()),
-          lerp(lifeMin, lifeMax, Math.random())
+          lerp(lifeMin, lifeMax, Math.random()),
+          type
         );
       }
     }
@@ -977,21 +1177,65 @@
         }
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.vx *= Math.pow(0.25, dt);
-        p.vy *= Math.pow(0.25, dt);
+        const drag = p.type === 'smoke' ? 0.14 : p.type === 'spark' ? 0.38 : 0.25;
+        const decay = Math.pow(drag, dt);
+        p.vx *= decay;
+        p.vy *= decay;
+        if (p.type === 'smoke') {
+          p.size += dt * 16;
+        }
       }
     }
 
     draw(ctx) {
+      // Pass 1: Soft translucent drift smoke puffs (normal blend)
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       for (const p of this.particles) {
+        if (p.type !== 'smoke') continue;
         const alpha = clamp(p.life / p.maxLife, 0, 1);
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = alpha * 0.26;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+
+      // Pass 2: Bright additive sparks & energy orbs
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (const p of this.particles) {
+        if (p.type === 'smoke') continue;
+        const alpha = clamp(p.life / p.maxLife, 0, 1);
+        if (p.type === 'spark') {
+          const spd = Math.hypot(p.vx, p.vy);
+          const streak = clamp(spd * 0.048, 4, 18);
+          const nx = spd > 1 ? p.vx / spd : 1;
+          const ny = spd > 1 ? p.vy / spd : 0;
+
+          // Warm outer glow streak
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.size * (0.6 + 0.5 * alpha);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - nx * streak, p.y - ny * streak);
+          ctx.stroke();
+
+          // White-hot spark tip
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#fff9d6';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -1031,14 +1275,18 @@
       this.camY = 0;
       this.camZoom = 1;
       this.shakeMag = 0;
+      this.boostPulse = 0;
 
       // Speed lines
-      this.speedLines = Array.from({ length: 34 }, () => ({
+      this.speedLines = Array.from({ length: 44 }, () => ({
         angle: Math.random() * Math.PI * 2,
-        dist: 0.32 + Math.random() * 0.55,
-        len: 45 + Math.random() * 90,
-        speed: 1.2 + Math.random() * 1.6
+        dist: 0.25 + Math.random() * 0.65,
+        len: 52 + Math.random() * 110,
+        speed: 1.3 + Math.random() * 1.8
       }));
+
+      // Deterministic Synthwave Backdrop (stars, skyline, wireframe mountains)
+      this.backdrop = this.buildSynthwaveBackdropData();
 
       // Toast banner
       this.toastTimer = 0;
@@ -1055,6 +1303,72 @@
 
       this.lastFrameTime = performance.now();
       requestAnimationFrame((t) => this.loop(t));
+    }
+
+    buildSynthwaveBackdropData() {
+      // Deterministic PRNG for consistent skyline & mountain silhouettes
+      let s = 918273;
+      const rand = () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+
+      const stars = [];
+      for (let i = 0; i < 85; i++) {
+        stars.push({
+          u: rand(),
+          v: rand() * 0.36,
+          r: 0.6 + rand() * 1.4,
+          twinkle: rand() * Math.PI * 2,
+          color: rand() < 0.2 ? '#a5f8ff' : rand() < 0.35 ? '#ffb3e6' : '#ffffff'
+        });
+      }
+
+      // Flanking cyber city skyline buildings (wrapping cleanly across 1.6x width)
+      const buildings = [];
+      const bCount = 46;
+      for (let i = 0; i < bCount; i++) {
+        const u = (i / bCount) * 1.5 - 0.25;
+        // Leave a scenic gap near center sun (0.40 .. 0.60)
+        const distFromSun = Math.abs(u - 0.5);
+        const heightScale = distFromSun < 0.12 ? 0.28 : distFromSun < 0.2 ? 0.65 : 1.0;
+        const w = 0.014 + rand() * 0.024;
+        const h = (0.045 + rand() * 0.14) * heightScale;
+        const hasSpire = rand() < 0.32 && h > 0.08;
+        const trimColor = rand() < 0.55 ? '#00f3ff' : '#ff2a85';
+        const windowRows = Math.floor(h * 110);
+        const windowCols = Math.max(2, Math.floor(w * 210));
+        const litMask = [];
+        for (let r = 0; r < Math.min(windowRows, 10); r++) {
+          for (let c = 0; c < Math.min(windowCols, 5); c++) {
+            if (rand() < 0.42) litMask.push([r, c]);
+          }
+        }
+        buildings.push({ u, w, h, hasSpire, trimColor, litMask, slant: rand() < 0.3 ? (rand() < 0.5 ? -0.22 : 0.22) : 0 });
+      }
+
+      // Two layers of wireframe mountain peaks
+      const makeMountains = (count, minH, maxH, jitter) => {
+        const peaks = [];
+        for (let i = 0; i <= count; i++) {
+          const u = (i / count) * 1.6 - 0.3;
+          const distCenter = Math.abs(u - 0.5);
+          // Dip slightly right in front of the retro sun so the glowing sun shines proudly
+          const sunDip = distCenter < 0.13 ? 0.38 : 1.0;
+          const h = (minH + rand() * (maxH - minH)) * sunDip;
+          peaks.push({
+            u: u + (rand() - 0.5) * jitter,
+            h,
+            ridgeOffset: (rand() - 0.5) * 0.018
+          });
+        }
+        return peaks;
+      };
+
+      const farMountains = makeMountains(26, 0.04, 0.115, 0.012);
+      const nearMountains = makeMountains(22, 0.025, 0.082, 0.014);
+
+      return { stars, buildings, farMountains, nearMountains };
     }
 
     cacheDOM() {
@@ -1153,12 +1467,21 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      // Synthwave dusk backdrop inside preview card
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#0a0620');
+      sky.addColorStop(0.55, '#1c0c38');
+      sky.addColorStop(1, '#080616');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
       // Subtle preview grid
-      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.strokeStyle = 'rgba(255, 42, 133, 0.09)';
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 20) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.07)';
       for (let y = 0; y < h; y += 20) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
@@ -1175,22 +1498,27 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // Outer glow
+      // Outer magenta + cyan double glow
       traceSplinePath(ctx, track.spline);
+      ctx.strokeStyle = track.def.secondary;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = track.roadWidth * 1.85;
+      ctx.stroke();
+
       ctx.strokeStyle = track.def.primary;
-      ctx.globalAlpha = 0.25;
-      ctx.lineWidth = track.roadWidth * 1.45;
+      ctx.globalAlpha = 0.34;
+      ctx.lineWidth = track.roadWidth * 1.35;
       ctx.stroke();
 
       // Crisp outline
       ctx.globalAlpha = 1;
       ctx.strokeStyle = track.def.primary;
-      ctx.lineWidth = track.roadWidth * 0.9;
+      ctx.lineWidth = track.roadWidth * 0.92;
       ctx.stroke();
 
-      // Inner dark center
-      ctx.strokeStyle = '#100d24';
-      ctx.lineWidth = track.roadWidth * 0.52;
+      // Inner glossy wet dark center
+      ctx.strokeStyle = '#0d0b22';
+      ctx.lineWidth = track.roadWidth * 0.54;
       ctx.stroke();
 
       // Start marker dot
@@ -1321,6 +1649,11 @@
           isPlayer: false,
           color: p.color,
           accent: p.accent,
+          bodyDark: p.bodyDark,
+          bodyMid: p.bodyMid,
+          bodyLight: p.bodyLight,
+          underglow: p.underglow,
+          headlight: p.headlight,
           skill: p.skill,
           lane: p.lane,
           lookahead: p.lookahead
@@ -1332,7 +1665,12 @@
         name: demoOnly ? 'CYBER-01' : 'YOU',
         isPlayer: !demoOnly,
         color: '#00f3ff',
-        accent: '#b8fbff',
+        accent: '#c8f9ff',
+        bodyDark: '#1b073a',
+        bodyMid: '#6e1be8',
+        bodyLight: '#cb78ff',
+        underglow: '#00f7ff',
+        headlight: '#bdfaff',
         skill: 0.95,
         lane: 12,
         lookahead: 12
@@ -1610,11 +1948,13 @@
           // Visual & audio feedback
           const tailX = car.x - fx * 18;
           const tailY = car.y - fy * 18;
-          const burstColor = tier === 3 ? '#ffc400' : tier === 2 ? '#ff2a85' : '#00f3ff';
-          this.particles.emitBurst(tailX, tailY, 14 + tier * 6, burstColor, 90, 280, 2.5, 5.5, 0.22, 0.5, car.angle + Math.PI, 0.9);
+          const burstColor = tier === 3 ? '#ffc400' : tier === 2 ? '#00f7ff' : '#4dfcff';
+          this.particles.emitBurst(tailX, tailY, 16 + tier * 7, burstColor, 110, 320, 2.2, 4.8, 0.2, 0.45, car.angle + Math.PI, 0.85, 'spark');
+          this.particles.emitBurst(tailX, tailY, 10 + tier * 4, '#ffffff', 90, 260, 2.5, 5.2, 0.16, 0.34, car.angle + Math.PI, 0.65, 'orb');
 
           if (car.isPlayer) {
-            this.shakeMag = Math.max(this.shakeMag, 4 + tier * 2.8);
+            this.shakeMag = Math.max(this.shakeMag, 4.2 + tier * 2.8);
+            this.boostPulse = Math.max(this.boostPulse, 0.55 + tier * 0.15);
             this.sound.playBoost(tier);
           }
         }
@@ -1623,6 +1963,7 @@
       }
 
       // Acceleration / braking
+      car.isBraking = ctrl.brake > 0 && forwardVel > 35;
       if (ctrl.accel > 0) {
         forwardVel += ctrl.accel * accelRate * dt;
       }
@@ -1712,8 +2053,8 @@
             car.wallCooldown = 0.22;
             const sparkX = car.x + sp.nx * side * car.radius;
             const sparkY = car.y + sp.ny * side * car.radius;
-            this.particles.emitBurst(sparkX, sparkY, 8, '#ffffff', 60, 210, 1.5, 3.2, 0.14, 0.34);
-            this.particles.emitBurst(sparkX, sparkY, 6, this.track.def.primary, 50, 180, 1.5, 3.5, 0.16, 0.38);
+            this.particles.emitBurst(sparkX, sparkY, 10, '#ffae00', 80, 250, 1.8, 3.4, 0.14, 0.34, null, Math.PI * 2, 'spark');
+            this.particles.emitBurst(sparkX, sparkY, 6, this.track.def.primary, 55, 190, 1.5, 3.2, 0.16, 0.36, null, Math.PI * 2, 'orb');
             if (car.isPlayer) {
               this.shakeMag = Math.max(this.shakeMag, clamp(Math.abs(vn) / 65, 2, 6));
               this.sound.playCollision(Math.abs(vn) / 260);
@@ -1733,9 +2074,11 @@
             car.boostPower = Math.max(car.boostPower, 195);
             car.vx += Math.cos(pad.angle) * 140;
             car.vy += Math.sin(pad.angle) * 140;
-            this.particles.emitBurst(pad.x, pad.y, 18, '#00f3ff', 80, 260, 2, 4.5, 0.2, 0.45);
+            this.particles.emitBurst(pad.x, pad.y, 18, '#00f7ff', 100, 310, 2, 4.4, 0.18, 0.42, pad.angle + Math.PI, 1.1, 'spark');
+            this.particles.emitBurst(pad.x, pad.y, 10, '#ff2a85', 70, 220, 2.2, 4.5, 0.2, 0.42, null, Math.PI * 2, 'orb');
             if (car.isPlayer) {
-              this.shakeMag = Math.max(this.shakeMag, 6.5);
+              this.shakeMag = Math.max(this.shakeMag, 6.8);
+              this.boostPulse = Math.max(this.boostPulse, 0.9);
               this.sound.playBoostPad();
             }
             break;
@@ -1816,51 +2159,38 @@
       const visAngle = car.angle + car.visualYawOffset;
       const cos = Math.cos(visAngle);
       const sin = Math.sin(visAngle);
-      const rearDist = -14;
-      const wheelSpread = 8.5;
+      const rearDist = -15;
+      const wheelSpread = 9.0;
 
       const rearLX = car.x + cos * rearDist - sin * wheelSpread;
       const rearLY = car.y + sin * rearDist + cos * wheelSpread;
       const rearRX = car.x + cos * rearDist + sin * wheelSpread;
       const rearRY = car.y + sin * rearDist - cos * wheelSpread;
 
-      // Neon light ribbon trail
-      if (car.speed > 130) {
+      // Tail-light & turbo neon ribbon trail
+      if (car.speed > 110 || car.isBraking) {
         car.trail.push({
           lx: rearLX, ly: rearLY,
           rx: rearRX, ry: rearRY,
           boost: isBoosting,
-          life: isBoosting ? 0.34 : 0.22
+          braking: car.isBraking,
+          life: isBoosting ? 0.36 : car.isBraking ? 0.28 : 0.22
         });
-        if (car.trail.length > 26) car.trail.shift();
+        if (car.trail.length > 28) car.trail.shift();
       }
       for (let i = car.trail.length - 1; i >= 0; i--) {
         car.trail[i].life -= dt;
         if (car.trail[i].life <= 0) car.trail.splice(i, 1);
       }
 
-      // Persistent tire skid marks & drift sparks
-      const sliding = (car.isDrifting && car.speed > 170) || Math.abs(lateralVel) > 135;
+      // Shimmering wet tire tracks & cascading orange/gold drift spark showers
+      const sliding = (car.isDrifting && car.speed > 165) || Math.abs(lateralVel) > 130;
       if (sliding && car.prevRearL && car.prevRearR && this.track.skidCtx) {
         const sctx = this.track.skidCtx;
-        let skidColor = 'rgba(10, 8, 22, 0.55)';
-        let sparkColor = '#00f3ff';
 
-        if (car.isDrifting) {
-          if (car.driftCharge >= 0.92) {
-            skidColor = 'rgba(255, 196, 0, 0.55)';
-            sparkColor = '#ffc400';
-          } else if (car.driftCharge >= 0.60) {
-            skidColor = 'rgba(255, 42, 133, 0.48)';
-            sparkColor = '#ff2a85';
-          } else if (car.driftCharge >= 0.25) {
-            skidColor = 'rgba(0, 243, 255, 0.42)';
-            sparkColor = '#00f3ff';
-          }
-        }
-
-        sctx.strokeStyle = skidColor;
-        sctx.lineWidth = 3.2;
+        // Dark glossy wet rubber track base
+        sctx.strokeStyle = 'rgba(6, 5, 16, 0.62)';
+        sctx.lineWidth = 4.4;
         sctx.lineCap = 'round';
         sctx.beginPath();
         sctx.moveTo(car.prevRearL.x, car.prevRearL.y);
@@ -1869,28 +2199,86 @@
         sctx.lineTo(rearRX, rearRY);
         sctx.stroke();
 
-        // Drift sparks from rear tires
-        if (Math.random() < (car.isDrifting ? 0.85 : 0.35)) {
-          const backAng = visAngle + Math.PI + (Math.random() - 0.5) * 0.7;
-          const spd = 80 + Math.random() * 140;
-          this.particles.emit(rearLX, rearLY, Math.cos(backAng) * spd, Math.sin(backAng) * spd, sparkColor, 1.8 + car.driftCharge * 2.2, 0.22);
-          this.particles.emit(rearRX, rearRY, Math.cos(backAng) * spd, Math.sin(backAng) * spd, sparkColor, 1.8 + car.driftCharge * 2.2, 0.22);
+        // Shimmering wet-sheen highlight ribbon down center of tire track
+        let sheenColor = 'rgba(120, 210, 255, 0.24)';
+        if (car.isDrifting) {
+          if (car.driftCharge >= 0.92) sheenColor = 'rgba(255, 200, 60, 0.56)';
+          else if (car.driftCharge >= 0.60) sheenColor = 'rgba(255, 110, 45, 0.48)';
+          else if (car.driftCharge >= 0.25) sheenColor = 'rgba(0, 243, 255, 0.44)';
+        }
+        sctx.strokeStyle = sheenColor;
+        sctx.lineWidth = 1.6;
+        sctx.beginPath();
+        sctx.moveTo(car.prevRearL.x, car.prevRearL.y);
+        sctx.lineTo(rearLX, rearLY);
+        sctx.moveTo(car.prevRearR.x, car.prevRearR.y);
+        sctx.lineTo(rearRX, rearRY);
+        sctx.stroke();
+
+        // Cascading bright orange/gold drift spark showers (matching cover art!)
+        const sparkRate = car.isDrifting ? 0.95 : 0.45;
+        if (Math.random() < sparkRate) {
+          const driftFan = car.isDrifting ? -car.driftDir * 0.28 : 0;
+          const count = car.isDrifting ? (car.driftCharge > 0.6 ? 3 : 2) : 1;
+          for (let k = 0; k < count; k++) {
+            const backAngL = visAngle + Math.PI + driftFan + (Math.random() - 0.5) * 0.72;
+            const backAngR = visAngle + Math.PI + driftFan + (Math.random() - 0.5) * 0.72;
+            const spdL = 110 + Math.random() * 190;
+            const spdR = 110 + Math.random() * 190;
+            // Bright orange / molten gold / white-yellow spark palette
+            const colRoll = Math.random();
+            let sCol = colRoll < 0.45 ? '#ff7b00' : colRoll < 0.82 ? '#ffc400' : '#fff0a8';
+            // Sprinkle tier neon accent on high drift charge
+            if (car.isDrifting && car.driftCharge >= 0.60 && Math.random() < 0.22) {
+              sCol = car.driftCharge >= 0.92 ? '#ffe66d' : '#ff2a85';
+            }
+            const sz = 1.6 + car.driftCharge * 1.4 + Math.random() * 1.1;
+            const life = 0.16 + Math.random() * 0.2;
+            this.particles.emit(rearLX, rearLY, Math.cos(backAngL) * spdL, Math.sin(backAngL) * spdL, sCol, sz, life, 'spark');
+            this.particles.emit(rearRX, rearRY, Math.cos(backAngR) * spdR, Math.sin(backAngR) * spdR, sCol, sz, life, 'spark');
+          }
+        }
+
+        // Wispy backlit synthwave drift smoke from rear tires
+        if (car.isDrifting && Math.random() < 0.55) {
+          const smokeCol = car.driftCharge >= 0.60 ? '#d8a6ff' : '#a8c7ff';
+          const sAng = visAngle + Math.PI + (Math.random() - 0.5) * 0.6;
+          this.particles.emit(
+            (rearLX + rearRX) * 0.5 + (Math.random() - 0.5) * 10,
+            (rearLY + rearRY) * 0.5 + (Math.random() - 0.5) * 10,
+            Math.cos(sAng) * 45,
+            Math.sin(sAng) * 45,
+            smokeCol,
+            5 + Math.random() * 4,
+            0.34 + Math.random() * 0.18,
+            'smoke'
+          );
         }
       }
 
-      // Boost exhaust flames
-      if (isBoosting && Math.random() < 0.9) {
-        const tailX = car.x - cos * 17;
-        const tailY = car.y - sin * 17;
-        const backAng = visAngle + Math.PI + (Math.random() - 0.5) * 0.35;
-        this.particles.emit(
-          tailX, tailY,
-          Math.cos(backAng) * (150 + Math.random() * 130),
-          Math.sin(backAng) * (150 + Math.random() * 130),
-          Math.random() < 0.5 ? '#00f3ff' : '#ff2a85',
-          3 + Math.random() * 2.8,
-          0.2
-        );
+      // Blazing turquoise-to-white nitro exhaust flames & plasma sparks during boost
+      if (isBoosting) {
+        const exhaustL_X = car.x - cos * 19 - sin * 4.5;
+        const exhaustL_Y = car.y - sin * 19 + cos * 4.5;
+        const exhaustR_X = car.x - cos * 19 + sin * 4.5;
+        const exhaustR_Y = car.y - sin * 19 - cos * 4.5;
+        for (const [ex, ey] of [[exhaustL_X, exhaustL_Y], [exhaustR_X, exhaustR_Y]]) {
+          if (Math.random() < 0.85) {
+            const backAng = visAngle + Math.PI + (Math.random() - 0.5) * 0.26;
+            const spd = 175 + Math.random() * 165;
+            const r = Math.random();
+            const fCol = r < 0.48 ? '#00f7ff' : r < 0.82 ? '#68fffc' : '#ffffff';
+            this.particles.emit(
+              ex, ey,
+              Math.cos(backAng) * spd,
+              Math.sin(backAng) * spd,
+              fCol,
+              2.4 + Math.random() * 2.4,
+              0.14 + Math.random() * 0.1,
+              r < 0.45 ? 'spark' : 'orb'
+            );
+          }
+        }
       }
 
       car.prevRearL = { x: rearLX, y: rearLY };
@@ -2057,13 +2445,21 @@
       const speedFrac = clamp(this.player.speed / 720, 0, 1);
       const baseScale = Math.min(this.viewW / 1280, this.viewH / 760);
       const responsiveZoom = clamp(baseScale, 0.72, 1.12);
+      const isBoosting = this.player.boostTimer > 0;
       const targetZoom = this.state === 'title'
         ? responsiveZoom * 0.82
-        : responsiveZoom * (1.04 - speedFrac * 0.22 - (this.player.boostTimer > 0 ? 0.05 : 0));
+        : responsiveZoom * (1.06 - speedFrac * 0.25 - (isBoosting ? 0.085 : 0));
 
-      this.camZoom = lerp(this.camZoom, targetZoom, 1 - Math.exp(-4.5 * dt));
+      this.camZoom = lerp(this.camZoom, targetZoom, 1 - Math.exp(-5.0 * dt));
       this.shakeMag *= Math.exp(-9 * dt);
       if (this.shakeMag < 0.1) this.shakeMag = 0;
+
+      if (isBoosting) {
+        this.boostPulse = lerp(this.boostPulse, 0.65, 1 - Math.exp(-8 * dt));
+      } else {
+        this.boostPulse *= Math.exp(-5.5 * dt);
+        if (this.boostPulse < 0.01) this.boostPulse = 0;
+      }
     }
 
     updateHUD() {
@@ -2127,16 +2523,8 @@
       const w = this.viewW;
       const h = this.viewH;
 
-      // 1. Deep synthwave void background
-      ctx.fillStyle = '#060512';
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle radial horizon ambient glow
-      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.35, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
-      bgGrad.addColorStop(0, 'rgba(38, 14, 72, 0.42)');
-      bgGrad.addColorStop(1, 'rgba(6, 5, 18, 0)');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
+      // 1. Rich Synthwave Backdrop (sky, retro sun, skyline, wireframe mountains, perspective horizon grid)
+      this.renderSynthwaveBackdrop(ctx, w, h);
 
       // Camera transform with screen shake
       const shakeX = (Math.random() - 0.5) * 2 * this.shakeMag;
@@ -2147,104 +2535,579 @@
       ctx.scale(this.camZoom, this.camZoom);
       ctx.translate(-this.camX, -this.camY);
 
-      // 2. Synthwave world neon grid
+      // 2. Synthwave world magenta/cyan cyber grid floor
       this.renderWorldGrid(ctx);
 
-      // 3. Pre-baked neon track & persistent skid marks
+      // 3. Pre-baked wet reflective neon track & persistent shimmering skid marks
       ctx.drawImage(this.track.trackCanvas, 0, 0);
       ctx.drawImage(this.track.skidCanvas, 0, 0);
 
-      // 4. Animated boost pads
+      // 4. Animated holographic boost pads & corner chevron signs
       this.renderBoostPads(ctx);
+      this.renderCornerChevrons(ctx);
 
-      // 5. Car neon trails
+      // 5. Car neon & brake light trails
       for (const car of this.racers) {
         this.renderCarTrail(ctx, car);
       }
 
-      // 6. Sparks & boost particles
+      // 6. Drift sparks, tire smoke & nitro exhaust particles
       this.particles.draw(ctx);
 
-      // 7. Cars
+      // 7. Sleek cyberpunk sports cars
       for (const car of this.racers) {
         this.renderCar(ctx, car);
       }
 
+      // 8. Overhead glowing start/finish neon light-gate arch (drawn above cars!)
+      this.renderStartArch(ctx);
+
       ctx.restore();
 
-      // 8. Screen-space floating speed lines during high speed / boost
-      if (this.state === 'racing' && this.player) {
+      // 9. Screen-space radial speed lines & subtle chromatic boost pulse
+      if ((this.state === 'racing' || this.state === 'title') && this.player) {
         this.renderSpeedLines(ctx, w, h);
       }
     }
 
+    renderSynthwaveBackdrop(ctx, w, h) {
+      const hy = h * 0.34;
+      const px = this.camX * 0.032;
+      const py = clamp((this.camY - 1000) * 0.015, -24, 24);
+      const horizonY = hy - py * 0.4;
+
+      // 1. Layered twilight-violet / magenta / warm sunset sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0, '#070416');
+      skyGrad.addColorStop(0.14, '#180938');
+      skyGrad.addColorStop(0.26, '#48135f');
+      skyGrad.addColorStop(0.33, '#9c226d');
+      skyGrad.addColorStop(0.36, '#e64d72');
+      skyGrad.addColorStop(0.41, '#260d42');
+      skyGrad.addColorStop(0.56, '#0c0720');
+      skyGrad.addColorStop(1, '#050410');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle receding overhead sky wireframe grid (like cover art top)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(180, 110, 255, 0.12)';
+      ctx.lineWidth = 1;
+      const skyVanishX = w * 0.5 - ((px * 0.4) % (w * 0.25)) * 0.2;
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(skyVanishX + i * (w * 0.09), 0);
+        ctx.lineTo(skyVanishX + i * (w * 0.025), horizonY * 0.72);
+        ctx.stroke();
+      }
+      for (let r = 1; r <= 5; r++) {
+        const yy = Math.pow(r / 5, 1.35) * horizonY * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(0, yy);
+        ctx.lineTo(w, yy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Twinkling upper sky stars
+      ctx.save();
+      for (const st of this.backdrop.stars) {
+        const sx = ((st.u * w - px * 0.15) % w + w) % w;
+        const sy = st.v * h;
+        if (sy > horizonY - 12) continue;
+        const tw = 0.45 + 0.55 * Math.sin(this.animTime * 2.2 + st.twinkle);
+        ctx.globalAlpha = tw * 0.85;
+        ctx.fillStyle = st.color;
+        ctx.fillRect(sx, sy, st.r, st.r);
+      }
+      ctx.restore();
+
+      // 3. Faint retro geometric wireframe accents (striped moon left, wireframe pyramid right)
+      const sunX = w * 0.5 - clamp((this.camX - this.track.worldW * 0.5) * 0.022, -w * 0.14, w * 0.14);
+      const sunR = Math.min(w, h) * 0.135;
+      const sunY = horizonY - sunR * 0.2;
+
+      ctx.save();
+      // Left striped neon holo-moon
+      const moonX = sunX - w * 0.22;
+      const moonY = horizonY - sunR * 1.15;
+      const moonR = sunR * 0.38;
+      ctx.strokeStyle = 'rgba(255, 85, 165, 0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let y = -moonR + 4; y < moonR; y += 5) {
+        const chord = Math.sqrt(Math.max(0, moonR * moonR - y * y));
+        ctx.beginPath();
+        ctx.moveTo(moonX - chord, moonY + y);
+        ctx.lineTo(moonX + chord, moonY + y);
+        ctx.stroke();
+      }
+
+      // Right wireframe neon pyramid
+      const pyrX = sunX + w * 0.34;
+      const pyrBaseY = horizonY - sunR * 0.45;
+      const pyrS = sunR * 0.52;
+      ctx.strokeStyle = 'rgba(255, 70, 175, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(pyrX, pyrBaseY - pyrS * 1.25);
+      ctx.lineTo(pyrX - pyrS, pyrBaseY);
+      ctx.lineTo(pyrX + pyrS, pyrBaseY);
+      ctx.closePath();
+      ctx.moveTo(pyrX, pyrBaseY - pyrS * 1.25);
+      ctx.lineTo(pyrX + pyrS * 0.18, pyrBaseY + pyrS * 0.22);
+      ctx.lineTo(pyrX - pyrS, pyrBaseY);
+      ctx.moveTo(pyrX + pyrS * 0.18, pyrBaseY + pyrS * 0.22);
+      ctx.lineTo(pyrX + pyrS, pyrBaseY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Glowing Striped Synthwave Retro Sun
+      ctx.save();
+      // Wide sunset bloom halo
+      const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.3, sunX, sunY, sunR * 3.1);
+      halo.addColorStop(0, 'rgba(255, 170, 75, 0.55)');
+      halo.addColorStop(0.32, 'rgba(255, 42, 133, 0.32)');
+      halo.addColorStop(0.68, 'rgba(130, 30, 140, 0.12)');
+      halo.addColorStop(1, 'rgba(10, 5, 24, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clipped striped sun body (above horizon)
+      ctx.beginPath();
+      ctx.rect(0, 0, w, horizonY + 2);
+      ctx.clip();
+
+      const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0, '#fff494');
+      sunGrad.addColorStop(0.38, '#ffae42');
+      sunGrad.addColorStop(0.72, '#ff4d79');
+      sunGrad.addColorStop(1, '#d61c7e');
+
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fillStyle = sunGrad;
+      ctx.fill();
+
+      // Classic horizontal retro sun scanline cutouts on lower half
+      ctx.fillStyle = '#5e165b';
+      const stripeCount = 7;
+      for (let i = 0; i < stripeCount; i++) {
+        const frac = i / stripeCount;
+        const sy = sunY + sunR * (0.04 + frac * 0.9);
+        const sh = 1.6 + frac * 5.2;
+        ctx.fillRect(sunX - sunR - 2, sy, sunR * 2 + 4, sh);
+      }
+      ctx.restore();
+
+      // 5. Distant Glowing Cyber City Skyline Silhouettes (subtle parallax)
+      ctx.save();
+      const cityShift = -((this.camX - this.track.worldW * 0.5) * 0.045);
+      for (const b of this.backdrop.buildings) {
+        const bx = b.u * w + cityShift;
+        const bw = b.w * w;
+        const bh = b.h * h;
+        if (bx + bw < -40 || bx > w + 40) continue;
+        const by = horizonY - bh;
+
+        // Dark indigo tower silhouette
+        ctx.fillStyle = '#110828';
+        ctx.beginPath();
+        ctx.moveTo(bx, horizonY);
+        ctx.lineTo(bx, by + (b.slant > 0 ? bw * b.slant : 0));
+        ctx.lineTo(bx + bw, by + (b.slant < 0 ? -bw * b.slant : 0));
+        ctx.lineTo(bx + bw, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing vertical neon trim edge
+        ctx.strokeStyle = b.trimColor;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(bx + 0.5, horizonY);
+        ctx.lineTo(bx + 0.5, by + (b.slant > 0 ? bw * b.slant : 0));
+        ctx.lineTo(bx + bw - 0.5, by + (b.slant < 0 ? -bw * b.slant : 0));
+        ctx.stroke();
+
+        // Spire antenna
+        if (b.hasSpire) {
+          ctx.beginPath();
+          ctx.moveTo(bx + bw * 0.5, by);
+          ctx.lineTo(bx + bw * 0.5, by - bh * 0.28);
+          ctx.stroke();
+        }
+
+        // Tiny glowing cyber windows
+        ctx.fillStyle = b.trimColor;
+        ctx.globalAlpha = 0.32;
+        const cellW = Math.max(2.5, bw / 6);
+        const cellH = Math.max(3.5, bh / 12);
+        for (const [r, c] of b.litMask) {
+          const wx = bx + 3 + c * cellW;
+          const wy = by + 6 + r * cellH;
+          if (wx + 2 < bx + bw - 2 && wy + 2 < horizonY - 4) {
+            ctx.fillRect(wx, wy, 2.2, 2.2);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      // 6. Layered Neon Wireframe Mountain Peaks (far violet-magenta + near cyan-magenta)
+      const drawMountainLayer = (peaks, parallaxFactor, fillCol, wireCol, ridgeCol, alpha) => {
+        const shift = -((this.camX - this.track.worldW * 0.5) * parallaxFactor);
+        ctx.save();
+
+        // Solid dark silhouette fill
+        ctx.beginPath();
+        ctx.moveTo(-40, horizonY + 4);
+        for (let i = 0; i < peaks.length; i++) {
+          const mx = peaks[i].u * w + shift;
+          const my = horizonY - peaks[i].h * h;
+          ctx.lineTo(mx, my);
+        }
+        ctx.lineTo(w + 40, horizonY + 4);
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+
+        // Wireframe mesh interior facets (vertical ribs + horizontal contour rings)
+        ctx.strokeStyle = wireCol;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.beginPath();
+        for (let i = 0; i < peaks.length - 1; i++) {
+          const x1 = peaks[i].u * w + shift;
+          const y1 = horizonY - peaks[i].h * h;
+          const x2 = peaks[i + 1].u * w + shift;
+          const y2 = horizonY - peaks[i + 1].h * h;
+          if (x2 < -60 || x1 > w + 60) continue;
+
+          // Center ridge drop to base
+          const rx = x1 + peaks[i].ridgeOffset * w;
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(rx, horizonY);
+
+          // Cross-mesh contour bands
+          for (let band = 1; band <= 3; band++) {
+            const t = band / 4;
+            ctx.moveTo(lerp(x1, rx, t), lerp(y1, horizonY, t));
+            ctx.lineTo(lerp(x2, x2 + peaks[i + 1].ridgeOffset * w, t), lerp(y2, horizonY, t));
+          }
+        }
+        ctx.stroke();
+
+        // Crisp glowing neon ridge outline
+        ctx.strokeStyle = ridgeCol;
+        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        for (let i = 0; i < peaks.length; i++) {
+          const mx = peaks[i].u * w + shift;
+          const my = horizonY - peaks[i].h * h;
+          if (i === 0) ctx.moveTo(mx, my);
+          else ctx.lineTo(mx, my);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawMountainLayer(this.backdrop.farMountains, 0.068, '#14082c', '#b44cff', '#ff4fa8', 0.65);
+      drawMountainLayer(this.backdrop.nearMountains, 0.105, '#0b061d', '#6e44ff', '#38e8ff', 0.72);
+
+      // 7. Horizon Neon Glow Line + Subtle Perspective Floor Grid receding to horizon
+      ctx.save();
+      const hGlow = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 46);
+      hGlow.addColorStop(0, 'rgba(255, 42, 133, 0)');
+      hGlow.addColorStop(0.32, 'rgba(255, 42, 133, 0.42)');
+      hGlow.addColorStop(0.55, 'rgba(0, 243, 255, 0.2)');
+      hGlow.addColorStop(1, 'rgba(8, 5, 24, 0)');
+      ctx.fillStyle = hGlow;
+      ctx.fillRect(0, horizonY - 14, w, 60);
+
+      // Subtle perspective synthwave grid below horizon
+      ctx.beginPath();
+      ctx.rect(0, horizonY, w, h - horizonY);
+      ctx.clip();
+
+      const gridShift = ((this.camX * 0.14) % 90 + 90) % 90;
+      ctx.strokeStyle = 'rgba(255, 42, 133, 0.15)';
+      ctx.lineWidth = 1;
+      for (let i = -14; i <= 14; i++) {
+        const topX = sunX + i * 32 - gridShift * 0.35;
+        const botX = sunX + i * 195 - gridShift * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(topX, horizonY);
+        ctx.lineTo(botX, h);
+        ctx.stroke();
+      }
+      // Horizontal perspective lines accelerating toward bottom
+      const yScroll = (this.camY * 0.08) % 1;
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.13)';
+      for (let r = 0; r < 11; r++) {
+        const t = ((r + (1 - yScroll)) / 11);
+        const gy = horizonY + Math.pow(t, 2.1) * (h - horizonY);
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     renderWorldGrid(ctx) {
-      const halfW = (this.viewW * 0.55) / this.camZoom;
-      const halfH = (this.viewH * 0.55) / this.camZoom;
-      const gridSize = 90;
+      const halfW = (this.viewW * 0.58) / this.camZoom;
+      const halfH = (this.viewH * 0.58) / this.camZoom;
+      const gridSize = 96;
 
       const startX = Math.floor((this.camX - halfW) / gridSize) * gridSize;
       const endX = Math.ceil((this.camX + halfW) / gridSize) * gridSize;
       const startY = Math.floor((this.camY - halfH) / gridSize) * gridSize;
       const endY = Math.ceil((this.camY + halfH) / gridSize) * gridSize;
 
-      ctx.strokeStyle = this.track.def.gridTint;
+      // Primary cyan cyber grid lines
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.085)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       for (let x = startX; x <= endX; x += gridSize) {
         ctx.moveTo(x, startY);
         ctx.lineTo(x, endY);
       }
+      ctx.stroke();
+
+      // Secondary magenta cross-grid lines
+      ctx.strokeStyle = 'rgba(255, 42, 133, 0.095)';
+      ctx.beginPath();
       for (let y = startY; y <= endY; y += gridSize) {
         ctx.moveTo(startX, y);
         ctx.lineTo(endX, y);
       }
       ctx.stroke();
 
-      // Glowing intersection nodes every 2 grid cells
-      ctx.fillStyle = this.track.def.primary;
-      ctx.globalAlpha = 0.16;
+      // Glowing cyber intersection diamonds every 2 grid cells
       const nodeStep = gridSize * 2;
       const nx0 = Math.floor((this.camX - halfW) / nodeStep) * nodeStep;
       const ny0 = Math.floor((this.camY - halfH) / nodeStep) * nodeStep;
+      const pulse = 0.16 + 0.08 * Math.sin(this.animTime * 2.5);
+      ctx.fillStyle = this.track.def.primary;
+      ctx.globalAlpha = pulse;
       for (let x = nx0; x <= endX; x += nodeStep) {
         for (let y = ny0; y <= endY; y += nodeStep) {
-          ctx.fillRect(x - 2, y - 2, 4, 4);
+          ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
         }
       }
       ctx.globalAlpha = 1;
     }
 
+    renderCornerChevrons(ctx) {
+      if (!this.track.cornerSigns || this.track.cornerSigns.length === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of this.track.cornerSigns) {
+        const wave = 0.45 + 0.55 * Math.sin(this.animTime * 7.5 - s.phase);
+        const col = s.side === -1 ? '#00f7ff' : '#ff2a85';
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+
+        // Soft holographic glow behind sign
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.16 * wave;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Double chevron arrows >>
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.55 + 0.45 * wave;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const ox of [-5, 3]) {
+          ctx.beginPath();
+          ctx.moveTo(ox - 4, -6.5);
+          ctx.lineTo(ox + 3, 0);
+          ctx.lineTo(ox - 4, 6.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     renderBoostPads(ctx) {
-      const pulse = (this.animTime * 4) % 1;
+      const pulse = (this.animTime * 4.5) % 1;
+      const breathe = 0.8 + 0.2 * Math.sin(this.animTime * 9);
+
       for (const pad of this.track.boostPads) {
         ctx.save();
         ctx.translate(pad.x, pad.y);
         ctx.rotate(pad.angle);
 
-        // Glowing pad plate
-        ctx.fillStyle = 'rgba(0, 243, 255, 0.14)';
-        ctx.strokeStyle = '#00f3ff';
-        ctx.lineWidth = 2;
-        ctx.fillRect(-pad.length * 0.5, -pad.width * 0.5, pad.length, pad.width);
-        ctx.strokeRect(-pad.length * 0.5, -pad.width * 0.5, pad.length, pad.width);
+        // Soft radial bloom projected onto wet road
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const bloom = ctx.createRadialGradient(0, 0, 6, 0, 0, pad.length * 0.78);
+        bloom.addColorStop(0, `rgba(0, 247, 255, ${0.32 * breathe})`);
+        bloom.addColorStop(0.55, `rgba(255, 42, 133, ${0.14 * breathe})`);
+        bloom.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = bloom;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pad.length * 0.78, pad.width * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
-        // Animated scrolling glowing chevrons
-        for (let i = 0; i < 3; i++) {
-          const offset = ((i / 3 + pulse) % 1) * pad.length - pad.length * 0.5;
-          const alpha = 1 - Math.abs(offset) / (pad.length * 0.55);
-          ctx.strokeStyle = i === 1 ? '#ff2a85' : '#00f3ff';
-          ctx.globalAlpha = clamp(alpha, 0.15, 1);
-          ctx.lineWidth = 4;
+        // Translucent holographic emitter plate
+        const plateGrad = ctx.createLinearGradient(-pad.length * 0.5, 0, pad.length * 0.5, 0);
+        plateGrad.addColorStop(0, 'rgba(0, 243, 255, 0.08)');
+        plateGrad.addColorStop(0.5, 'rgba(0, 243, 255, 0.24)');
+        plateGrad.addColorStop(1, 'rgba(255, 42, 133, 0.22)');
+        ctx.fillStyle = plateGrad;
+        ctx.fillRect(-pad.length * 0.5, -pad.width * 0.5, pad.length, pad.width);
+
+        // Glowing side energy rails
+        ctx.fillStyle = '#00f7ff';
+        ctx.fillRect(-pad.length * 0.5, -pad.width * 0.5 - 1.5, pad.length, 3);
+        ctx.fillRect(-pad.length * 0.5, pad.width * 0.5 - 1.5, pad.length, 3);
+
+        // Animated pulsing holographic chevrons (outer glow + crisp white core)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 0; i < 4; i++) {
+          const offset = ((i / 4 + pulse) % 1) * pad.length - pad.length * 0.5;
+          const alpha = clamp(1 - Math.abs(offset) / (pad.length * 0.54), 0.1, 1);
+          const col = i % 2 === 0 ? '#00f7ff' : '#ff2a85';
+
+          // Outer glow pass
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = alpha * 0.65;
+          ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.moveTo(offset - 10, -pad.width * 0.34);
-          ctx.lineTo(offset + 8, 0);
-          ctx.lineTo(offset - 10, pad.width * 0.34);
+          ctx.moveTo(offset - 11, -pad.width * 0.35);
+          ctx.lineTo(offset + 9, 0);
+          ctx.lineTo(offset - 11, pad.width * 0.35);
+          ctx.stroke();
+
+          // Hot core pass
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = alpha * 0.95;
+          ctx.lineWidth = 2.6;
           ctx.stroke();
         }
         ctx.restore();
+
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
+    }
+
+    renderStartArch(ctx) {
+      const sf = this.track.spline[0];
+      const hw = this.track.halfWidth + 11;
+      const pulse = 0.72 + 0.28 * Math.sin(this.animTime * 6);
+
+      ctx.save();
+      ctx.translate(sf.x, sf.y);
+      ctx.rotate(sf.angle);
+
+      // Soft overhead light spill onto track below
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const spill = ctx.createLinearGradient(-28, 0, 28, 0);
+      spill.addColorStop(0, 'rgba(0, 243, 255, 0)');
+      spill.addColorStop(0.5, `rgba(0, 243, 255, ${0.14 * pulse})`);
+      spill.addColorStop(1, 'rgba(255, 42, 133, 0)');
+      ctx.fillStyle = spill;
+      ctx.fillRect(-28, -hw, 56, hw * 2);
+      ctx.restore();
+
+      // Archway metallic truss spanning across track
+      ctx.fillStyle = '#120d2a';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-8, -hw - 4, 16, (hw + 4) * 2);
+      ctx.strokeRect(-8, -hw - 4, 16, (hw + 4) * 2);
+
+      // Diagonal truss struts
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let y = -hw; y < hw; y += 18) {
+        ctx.moveTo(-7, y);
+        ctx.lineTo(7, y + 18);
+      }
+      ctx.stroke();
+
+      // Double glowing neon light-gate tubes along front & rear edges of arch
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // Wide cyan aura
+      ctx.strokeStyle = this.track.def.primary;
+      ctx.globalAlpha = 0.45 * pulse;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-6, -hw);
+      ctx.lineTo(-6, hw);
+      ctx.stroke();
+
+      // Wide magenta aura
+      ctx.strokeStyle = this.track.def.secondary;
+      ctx.globalAlpha = 0.45 * pulse;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(6, -hw);
+      ctx.lineTo(6, hw);
+      ctx.stroke();
+
+      // Crisp bright white-neon tubes
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = '#d8feff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -hw);
+      ctx.lineTo(-6, hw);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffc6e5';
+      ctx.beginPath();
+      ctx.moveTo(6, -hw);
+      ctx.lineTo(6, hw);
+      ctx.stroke();
+
+      // Animated chase beacons across the overhead light-gate
+      const beacons = 9;
+      for (let i = 0; i < beacons; i++) {
+        const by = lerp(-hw + 14, hw - 14, i / (beacons - 1));
+        const active = Math.sin(this.animTime * 10 - i * 0.8) > 0.1;
+        ctx.fillStyle = active ? '#ffffff' : this.track.def.primary;
+        ctx.globalAlpha = active ? 0.95 : 0.4;
+        ctx.beginPath();
+        ctx.arc(0, by, active ? 3.5 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Glowing crown beacons on the twin side pylons
+      for (const side of [-1, 1]) {
+        const py = side * hw;
+        const pGrad = ctx.createRadialGradient(0, py, 2, 0, py, 26);
+        pGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        pGrad.addColorStop(0.35, 'rgba(255, 42, 133, 0.65)');
+        pGrad.addColorStop(1, 'rgba(255, 42, 133, 0)');
+        ctx.fillStyle = pGrad;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.arc(0, py, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.restore();
     }
 
     renderCarTrail(ctx, car) {
@@ -2257,16 +3120,39 @@
         const a = car.trail[i - 1];
         const b = car.trail[i];
         const frac = i / car.trail.length;
-        ctx.globalAlpha = frac * (b.boost ? 0.72 : 0.34);
-        ctx.strokeStyle = b.boost ? '#00f3ff' : car.color;
-        ctx.lineWidth = b.boost ? 5.5 * frac : 3 * frac;
 
+        // Glowing crimson brake light trails or sleek neon tail-light ribbons
+        let col = '#ff2464';
+        let width = 2.8 * frac;
+        let alpha = frac * 0.36;
+
+        if (b.boost) {
+          col = '#00f7ff';
+          width = 6.2 * frac;
+          alpha = frac * 0.78;
+        } else if (b.braking) {
+          col = '#ff1744';
+          width = 5.4 * frac;
+          alpha = frac * 0.72;
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = width;
         ctx.beginPath();
         ctx.moveTo(a.lx, a.ly);
         ctx.lineTo(b.lx, b.ly);
         ctx.moveTo(a.rx, a.ry);
         ctx.lineTo(b.rx, b.ry);
         ctx.stroke();
+
+        // Hot core during boost or hard braking
+        if (b.boost || b.braking) {
+          ctx.globalAlpha = frac * 0.55;
+          ctx.strokeStyle = b.boost ? '#e0ffff' : '#ff99aa';
+          ctx.lineWidth = width * 0.38;
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -2278,105 +3164,305 @@
       ctx.rotate(visAngle);
 
       const isBoosting = car.boostTimer > 0;
+      const underCol = isBoosting ? '#00f7ff' : car.underglow;
 
-      // Underbody neon glow
+      // 1. Dynamic wet-asphalt reflection & glowing neon underglow halo
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const glowRadius = isBoosting ? 36 : 26;
-      const g = ctx.createRadialGradient(0, 0, 3, 0, 0, glowRadius);
-      g.addColorStop(0, isBoosting ? 'rgba(0, 243, 255, 0.55)' : 'rgba(255, 255, 255, 0.22)');
-      g.addColorStop(0.5, car.color + '44');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
+
+      // Elongated glossy wet-road reflection smear beneath the supercar
+      const wetGrad = ctx.createRadialGradient(-2, 0, 2, -2, 0, isBoosting ? 46 : 34);
+      wetGrad.addColorStop(0, underCol + '99');
+      wetGrad.addColorStop(0.45, underCol + '38');
+      wetGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = wetGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+      ctx.ellipse(-2, 0, isBoosting ? 44 : 33, isBoosting ? 24 : 19, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Side-skirt cyan/neon underglow strips (iconic cover-art undercar glow!)
+      ctx.strokeStyle = underCol;
+      ctx.globalAlpha = isBoosting ? 0.92 : 0.72;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(11, -10.8);
+      ctx.lineTo(-12, -11.4);
+      ctx.moveTo(11, 10.8);
+      ctx.lineTo(-12, 11.4);
+      ctx.stroke();
+
+      // Front splitter underglow lip
+      ctx.beginPath();
+      ctx.moveTo(18.5, -5.5);
+      ctx.quadraticCurveTo(22, 0, 18.5, 5.5);
+      ctx.stroke();
       ctx.restore();
 
-      // Headlight beams
-      const beamGrad = ctx.createLinearGradient(15, 0, 76, 0);
-      beamGrad.addColorStop(0, 'rgba(220, 250, 255, 0.26)');
-      beamGrad.addColorStop(1, 'rgba(220, 250, 255, 0)');
-      ctx.fillStyle = beamGrad;
+      // 2. Dual Volumetric Headlight Cones casting onto wet asphalt ahead
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const side of [-1, 1]) {
+        const hy = side * 6.2;
+        const beamGrad = ctx.createLinearGradient(17, hy, 96, hy * 2.4);
+        beamGrad.addColorStop(0, car.isPlayer ? 'rgba(175, 250, 255, 0.36)' : 'rgba(255, 232, 180, 0.28)');
+        beamGrad.addColorStop(0.45, car.isPlayer ? 'rgba(0, 243, 255, 0.14)' : 'rgba(255, 200, 110, 0.11)');
+        beamGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(16, hy - 2.2);
+        ctx.lineTo(96, hy - 15 + side * 6);
+        ctx.lineTo(96, hy + 15 + side * 6);
+        ctx.lineTo(16, hy + 2.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. Blazing Multi-Layered Turquoise-to-White Nitro Flame Cones (during boosts!)
+      if (isBoosting) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fl1 = 18 + Math.random() * 18;
+        const fl2 = 12 + Math.random() * 11;
+        for (const ey of [-4.6, 4.6]) {
+          // Outer electric cyan plasma halo
+          const fHalo = ctx.createRadialGradient(-20, ey, 1, -22, ey, fl1 * 0.9);
+          fHalo.addColorStop(0, 'rgba(0, 247, 255, 0.72)');
+          fHalo.addColorStop(0.5, 'rgba(0, 190, 255, 0.28)');
+          fHalo.addColorStop(1, 'rgba(0, 247, 255, 0)');
+          ctx.fillStyle = fHalo;
+          ctx.beginPath();
+          ctx.arc(-20 - fl1 * 0.25, ey, fl1 * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Outer turquoise flame cone
+          ctx.fillStyle = '#00d9ff';
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-17, ey - 3.6);
+          ctx.lineTo(-17 - fl1, ey + (Math.random() - 0.5) * 1.6);
+          ctx.lineTo(-17, ey + 3.6);
+          ctx.closePath();
+          ctx.fill();
+
+          // Mid bright aqua cone
+          ctx.fillStyle = '#74ffff';
+          ctx.globalAlpha = 0.92;
+          ctx.beginPath();
+          ctx.moveTo(-17, ey - 2.3);
+          ctx.lineTo(-17 - fl2 * 1.2, ey);
+          ctx.lineTo(-17, ey + 2.3);
+          ctx.closePath();
+          ctx.fill();
+
+          // White-hot inner core
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.moveTo(-17, ey - 1.2);
+          ctx.lineTo(-17 - fl2 * 0.65, ey);
+          ctx.lineTo(-17, ey + 1.2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4. Wide Performance Tires
+      ctx.fillStyle = '#080712';
+      ctx.fillRect(6, -12, 8.5, 3.8);
+      ctx.fillRect(6, 8.2, 8.5, 3.8);
+      ctx.fillRect(-13.5, -12.4, 9.5, 4.2);
+      ctx.fillRect(-13.5, 8.2, 9.5, 4.2);
+
+      // Subtle dark-bronze wheel rim glint
+      ctx.fillStyle = 'rgba(180, 200, 240, 0.32)';
+      ctx.fillRect(8.5, -12, 3.5, 1.1);
+      ctx.fillRect(8.5, 10.9, 3.5, 1.1);
+      ctx.fillRect(-11, -12.4, 4, 1.2);
+      ctx.fillRect(-11, 11.2, 4, 1.2);
+
+      // 5. Sculpted Cyberpunk Supercar Chassis (metallic gradient matching cover art!)
+      const bodyGrad = ctx.createLinearGradient(-18, -11, 20, 11);
+      bodyGrad.addColorStop(0, car.bodyDark);
+      bodyGrad.addColorStop(0.28, car.bodyMid);
+      bodyGrad.addColorStop(0.52, car.bodyLight);
+      bodyGrad.addColorStop(0.75, car.bodyMid);
+      bodyGrad.addColorStop(1, car.bodyDark);
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = isBoosting ? '#ffffff' : car.bodyLight;
+      ctx.lineWidth = 1.5;
+
       ctx.beginPath();
-      ctx.moveTo(15, -6);
-      ctx.lineTo(74, -22);
-      ctx.lineTo(74, 22);
-      ctx.lineTo(15, 6);
-      ctx.closePath();
-      ctx.fill();
-
-      // Tires
-      ctx.fillStyle = '#090814';
-      ctx.fillRect(6, -11, 8, 3.5);
-      ctx.fillRect(6, 7.5, 8, 3.5);
-      ctx.fillRect(-13, -11.5, 9, 4);
-      ctx.fillRect(-13, 7.5, 9, 4);
-
-      // Sleek wedge synthwave chassis
-      ctx.fillStyle = '#121029';
-      ctx.strokeStyle = isBoosting ? '#ffffff' : car.color;
-      ctx.lineWidth = 2.2;
-
-      ctx.beginPath();
-      ctx.moveTo(19, 0);
-      ctx.lineTo(14, -8.5);
-      ctx.lineTo(-14, -9.5);
-      ctx.lineTo(-17, -6.5);
-      ctx.lineTo(-17, 6.5);
-      ctx.lineTo(-14, 9.5);
-      ctx.lineTo(14, 8.5);
+      ctx.moveTo(21, 0);              // Aggressive pointed splitter nose
+      ctx.lineTo(17.5, -6.8);         // Front right fender flare
+      ctx.lineTo(12, -9.8);           // Front wheel arch
+      ctx.lineTo(2, -9.2);            // Sculpted waist intake
+      ctx.lineTo(-9, -10.8);          // Wide rear haunch
+      ctx.lineTo(-16.5, -9.6);        // Rear fender corner
+      ctx.lineTo(-18.5, -6.2);        // Diffuser edge
+      ctx.lineTo(-18.5, 6.2);
+      ctx.lineTo(-16.5, 9.6);
+      ctx.lineTo(-9, 10.8);
+      ctx.lineTo(2, 9.2);
+      ctx.lineTo(12, 9.8);
+      ctx.lineTo(17.5, 6.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Neon body stripes
-      ctx.fillStyle = car.color;
-      ctx.fillRect(-13, -7, 25, 2.2);
-      ctx.fillRect(-13, 4.8, 25, 2.2);
-
-      // Windshield / canopy
-      ctx.fillStyle = car.accent;
-      ctx.globalAlpha = 0.82;
+      // Sculpted hood air vent & carbon nose intake
+      ctx.fillStyle = '#0c081c';
       ctx.beginPath();
-      ctx.moveTo(7, -4.8);
-      ctx.lineTo(-4, -5.5);
-      ctx.lineTo(-7, -3.6);
-      ctx.lineTo(-7, 3.6);
-      ctx.lineTo(-4, 5.5);
-      ctx.lineTo(7, 4.8);
+      ctx.moveTo(14.5, -3.2);
+      ctx.lineTo(7.5, -4.4);
+      ctx.lineTo(6.5, 4.4);
+      ctx.lineTo(14.5, 3.2);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 1;
 
-      // Rear spoiler
+      // Metallic specular hood crease highlights (twilight cyan & violet shimmer)
+      ctx.strokeStyle = 'rgba(180, 248, 255, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(18, -3.5);
+      ctx.lineTo(8, -6.8);
+      ctx.lineTo(-11, -8.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 130, 225, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(18, 3.5);
+      ctx.lineTo(8, 6.8);
+      ctx.lineTo(-11, 8.2);
+      ctx.stroke();
+
+      // Side aerodynamic air intakes
+      ctx.fillStyle = '#090616';
+      ctx.beginPath();
+      ctx.moveTo(1, -8.5);
+      ctx.lineTo(-6, -9.5);
+      ctx.lineTo(-4, -6.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(1, 8.5);
+      ctx.lineTo(-6, 9.5);
+      ctx.lineTo(-4, 6.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 6. Swept Glossy Windshield & Tinted Canopy with Sky Reflection
+      const glassGrad = ctx.createLinearGradient(8, -5, -10, 5);
+      glassGrad.addColorStop(0, '#72f6ff');
+      glassGrad.addColorStop(0.28, '#171036');
+      glassGrad.addColorStop(0.68, '#0c0820');
+      glassGrad.addColorStop(1, '#ff4fa8');
+
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(8.5, -4.6);
+      ctx.lineTo(2, -6.2);
+      ctx.lineTo(-7.5, -5.0);
+      ctx.lineTo(-11.5, -3.2);
+      ctx.lineTo(-11.5, 3.2);
+      ctx.lineTo(-7.5, 5.0);
+      ctx.lineTo(2, 6.2);
+      ctx.lineTo(8.5, 4.6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Windshield specular diagonal reflection streak
+      ctx.strokeStyle = 'rgba(235, 252, 255, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(6.5, -3.2);
+      ctx.lineTo(1.5, 2.2);
+      ctx.stroke();
+
+      // Dark metallic roof panel
+      ctx.fillStyle = car.bodyDark;
+      ctx.beginPath();
+      ctx.moveTo(1.5, -4.0);
+      ctx.lineTo(-5.5, -3.6);
+      ctx.lineTo(-5.5, 3.6);
+      ctx.lineTo(1.5, 4.0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 7. Prominent Rear GT Wing Spoiler with Twin Endplates
+      ctx.fillStyle = '#0e0a22';
+      ctx.strokeStyle = car.bodyLight;
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(-18.2, -10.8, 3.6, 21.6);
+      ctx.strokeRect(-18.2, -10.8, 3.6, 21.6);
+      // Wing endplates
       ctx.fillStyle = car.color;
-      ctx.fillRect(-16.5, -9, 3, 18);
+      ctx.fillRect(-19.2, -11.4, 5.2, 1.6);
+      ctx.fillRect(-19.2, 9.8, 5.2, 1.6);
 
-      // Twin turbo flame cones
-      if (isBoosting) {
-        const flicker = 12 + Math.random() * 14;
-        ctx.fillStyle = '#00f3ff';
-        ctx.beginPath();
-        ctx.moveTo(-17, -5);
-        ctx.lineTo(-17 - flicker, -3);
-        ctx.lineTo(-17, -1);
-        ctx.moveTo(-17, 1);
-        ctx.lineTo(-17 - flicker, 3);
-        ctx.lineTo(-17, 5);
-        ctx.fill();
-      }
+      // 8. Bright Glowing Cyan / Amber LED Headlights
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = car.headlight;
+      ctx.beginPath();
+      ctx.moveTo(18.5, -5.2);
+      ctx.lineTo(14.5, -7.8);
+      ctx.lineTo(15.2, -4.4);
+      ctx.closePath();
+      ctx.fill();
 
-      // Drift charge aura ring around player car
+      ctx.beginPath();
+      ctx.moveTo(18.5, 5.2);
+      ctx.lineTo(14.5, 7.8);
+      ctx.lineTo(15.2, 4.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hot headlight lens glints
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(17, -5.8, 1.6, 0, Math.PI * 2);
+      ctx.arc(17, 5.8, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 9. Glowing Full-Width Red/Magenta LED Tail-Light Bar (flares on braking!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const brakeBoost = car.isBraking ? 1.0 : 0.65;
+      // Soft tail-light bloom
+      ctx.strokeStyle = car.isBraking ? '#ff1744' : '#ff2a78';
+      ctx.globalAlpha = 0.55 * brakeBoost;
+      ctx.lineWidth = car.isBraking ? 6.5 : 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-18.4, -7.6);
+      ctx.lineTo(-18.4, 7.6);
+      ctx.stroke();
+
+      // Crisp LED strip core
+      ctx.strokeStyle = car.isBraking ? '#ffd6de' : '#ff6b9e';
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = car.isBraking ? 2.4 : 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-18.4, -7.4);
+      ctx.lineTo(-18.4, 7.4);
+      ctx.stroke();
+      ctx.restore();
+
+      // 10. Drift Charge Aura Ring around car
       if (car.isDrifting && car.driftCharge >= 0.25) {
-        const ringColor = car.driftCharge >= 0.92 ? '#ffc400' : car.driftCharge >= 0.6 ? '#ff2a85' : '#00f3ff';
+        const ringColor = car.driftCharge >= 0.92 ? '#ffc400' : car.driftCharge >= 0.6 ? '#ff2a85' : '#00f7ff';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = ringColor;
-        ctx.globalAlpha = 0.65;
-        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(0, 0, 22 + Math.sin(this.animTime * 22) * 2, 0, Math.PI * 2);
+        ctx.arc(0, 0, 24 + Math.sin(this.animTime * 24) * 2.2, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.restore();
       }
 
       ctx.restore();
@@ -2387,17 +3473,49 @@
         ctx.font = '700 10px Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = car.color;
-        ctx.globalAlpha = 0.78;
-        ctx.fillText(car.name, car.x, car.y - 22);
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(car.name, car.x, car.y - 24);
         ctx.restore();
       }
     }
 
     renderSpeedLines(ctx, w, h) {
       const p = this.player;
-      const intensity = p.boostTimer > 0
-        ? 0.95
-        : clamp((p.speed - 450) / 240, 0, 0.55);
+      const isBoosting = p.boostTimer > 0;
+      const intensity = isBoosting
+        ? 0.98
+        : clamp((p.speed - 430) / 240, 0, 0.58);
+
+      const pulseAmt = Math.max(this.boostPulse, isBoosting ? 0.55 : 0);
+
+      // Subtle chromatic edge pulse & turbo rim glow
+      if (pulseAmt > 0.03) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Left cyan chromatic edge
+        const leftG = ctx.createLinearGradient(0, 0, w * 0.18, 0);
+        leftG.addColorStop(0, `rgba(0, 247, 255, ${0.22 * pulseAmt})`);
+        leftG.addColorStop(1, 'rgba(0, 247, 255, 0)');
+        ctx.fillStyle = leftG;
+        ctx.fillRect(0, 0, w * 0.18, h);
+
+        // Right magenta chromatic edge
+        const rightG = ctx.createLinearGradient(w, 0, w * 0.82, 0);
+        rightG.addColorStop(0, `rgba(255, 42, 133, ${0.22 * pulseAmt})`);
+        rightG.addColorStop(1, 'rgba(255, 42, 133, 0)');
+        ctx.fillStyle = rightG;
+        ctx.fillRect(w * 0.82, 0, w * 0.18, h);
+
+        // Radial vignette flash
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(0, 247, 255, ${0.14 * pulseAmt})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
       if (intensity <= 0.04) return;
 
       const cx = w * 0.5;
@@ -2406,16 +3524,17 @@
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.lineWidth = p.boostTimer > 0 ? 2.2 : 1.4;
+      ctx.lineCap = 'round';
 
       for (let i = 0; i < this.speedLines.length; i++) {
         const sl = this.speedLines[i];
-        const phase = (sl.dist + this.animTime * sl.speed * (p.boostTimer > 0 ? 1.8 : 0.9)) % 1;
-        const r1 = maxR * (0.44 + phase * 0.62);
-        const r2 = r1 + sl.len * (0.5 + intensity);
+        const phase = (sl.dist + this.animTime * sl.speed * (isBoosting ? 2.1 : 0.95)) % 1;
+        const r1 = maxR * (0.42 + phase * 0.62);
+        const r2 = r1 + sl.len * (0.55 + intensity);
 
-        ctx.strokeStyle = i % 2 === 0 ? '#00f3ff' : '#ff2a85';
-        ctx.globalAlpha = intensity * (1 - phase) * 0.55;
+        ctx.lineWidth = isBoosting ? (i % 4 === 0 ? 3.0 : 2.1) : 1.4;
+        ctx.strokeStyle = i % 3 === 0 ? '#00f7ff' : i % 3 === 1 ? '#ff2a85' : '#ffb84d';
+        ctx.globalAlpha = intensity * (1 - phase) * 0.62;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(sl.angle) * r1, cy + Math.sin(sl.angle) * r1);
         ctx.lineTo(cx + Math.cos(sl.angle) * r2, cy + Math.sin(sl.angle) * r2);

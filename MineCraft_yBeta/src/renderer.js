@@ -104,13 +104,19 @@
       if (tex.a < uAlphaDiscard) discard;
 
       vec3 lit = tex.rgb * (vLight * uAmbient);
+      // Warm golden-sunlight vibrancy boost matching vibrant voxel sunrise aesthetic
+      float warmLift = smoothstep(0.45, 1.0, vLight);
+      lit *= mix(vec3(0.94, 0.97, 1.04), vec3(1.07, 1.04, 0.97), warmLift);
+      float luma = dot(lit, vec3(0.299, 0.587, 0.114));
+      lit = clamp(mix(vec3(luma), lit, 1.14), 0.0, 1.0);
 
-      // Subtle animated water flow ripples & sunlit shimmer
+      // Sparkling animated water flow ripples & sunlit specular shimmer
       if (uIsWater > 0.5) {
         float wave1 = sin((vWorldPos.x + vWorldPos.z) * 3.1 + uTime * 3.2);
         float wave2 = cos((vWorldPos.x - vWorldPos.z * 1.4 + vWorldPos.y * 2.0) * 4.2 - uTime * 4.4);
-        float shimmer = (wave1 * 0.5 + wave2 * 0.5) * 0.08;
-        lit = clamp(lit + vec3(shimmer * 0.6, shimmer * 0.9, shimmer * 1.2), 0.0, 1.0);
+        float shimmer = (wave1 * 0.5 + wave2 * 0.5) * 0.11;
+        float sparkle = pow(max(0.0, wave1 * wave2), 4.0) * 0.24;
+        lit = clamp(lit + vec3(shimmer * 0.6 + sparkle, shimmer * 0.95 + sparkle, shimmer * 1.3 + sparkle), 0.0, 1.0);
       }
 
       float fogFactor = clamp((vDist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);

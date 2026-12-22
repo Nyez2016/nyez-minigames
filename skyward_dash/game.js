@@ -1144,12 +1144,10 @@
         blinkTimer: 2.5,
         stepTimer: 0,
         ridingMover: null,
-        scarf: [
-          { x: px + PHYS.PLAYER_W / 2, y: py + 10 },
-          { x: px + PHYS.PLAYER_W / 2 - 5, y: py + 11 },
-          { x: px + PHYS.PLAYER_W / 2 - 10, y: py + 12 },
-          { x: px + PHYS.PLAYER_W / 2 - 15, y: py + 13 },
-        ],
+        scarf: Array.from({ length: 8 }, (_, idx) => ({
+          x: px + PHYS.PLAYER_W / 2 - idx * 4.5,
+          y: py + 10 + idx * 0.6,
+        })),
       };
 
       // Restore stage consumables on respawn so player never gets stranded
@@ -1550,6 +1548,9 @@
             p.scaleY = 1.3;
             this.sfx.playJump();
             this._spawnDust(p.x + p.w / 2, p.y + p.h, 7, "rgba(235,244,255,0.85)", 75, -40);
+            if (this.renderer3d && this.renderer3d.onSnowPuff) {
+              this.renderer3d.onSnowPuff(p.x + p.w / 2, p.y + p.h, 6, 0.85);
+            }
           } else if (p.wallCoyote > 0 && p.lastWallDir !== 0) {
             // Wall Jump
             p.vx = -p.lastWallDir * PHYS.WALL_JUMP_VX;
@@ -1563,6 +1564,9 @@
             this.sfx.playWallJump();
             const wx = p.lastWallDir > 0 ? p.x + p.w : p.x;
             this._spawnDust(wx, p.y + p.h * 0.6, 8, "rgba(170,240,255,0.9)", 65, -55);
+            if (this.renderer3d && this.renderer3d.onSnowPuff) {
+              this.renderer3d.onSnowPuff(wx, p.y + p.h * 0.6, 6, 0.9);
+            }
           }
         }
       }
@@ -1642,6 +1646,9 @@
       const cy = p.y + p.h / 2;
       this._spawnRing(cx, cy, "#4ef2ff", 6, 44, 0.24);
       this._spawnBurst(cx, cy, 12, "#8ef7ff", 70, 210, 0.3, 40);
+      if (this.renderer3d && this.renderer3d.onDashBurst) {
+        this.renderer3d.onDashBurst(cx, cy, p.dashDirX, p.dashDirY, p.dashes >= 1);
+      }
     }
 
     _movePlayerX(dx) {
@@ -1738,6 +1745,9 @@
           p.scaleX = 1.28;
           p.scaleY = 0.74;
           this._spawnDust(p.x + p.w / 2, p.y + p.h, 7, "rgba(225,240,255,0.8)", 85, -35);
+          if (this.renderer3d && this.renderer3d.onSnowPuff) {
+            this.renderer3d.onSnowPuff(p.x + p.w / 2, p.y + p.h, 9, Math.min(1.4, preVy / 280));
+          }
         }
       } else {
         p.coyote = Math.max(0, p.coyote - dt);
@@ -1841,6 +1851,9 @@
           this.sfx.playCrystal();
           this._spawnRing(d.x, d.y, "#4ef2ff", 5, 42, 0.28);
           this._spawnBurst(d.x, d.y, 16, "#6ef7ff", 65, 195, 0.4, 80);
+          if (this.renderer3d && this.renderer3d.onCrystalShatter) {
+            this.renderer3d.onCrystalShatter(d.x, d.y, p.dashes >= 2);
+          }
           const label = p.dashes >= 2 && prevDashes >= 1 ? "2× DASH!" : "DASH READY!";
           this._spawnFloatingText(d.x, d.y - 16, label, "#7ef7ff");
         }
@@ -2012,19 +2025,25 @@
 
     _updateScarf(dt) {
       const p = this.player;
-      const anchorX = p.x + p.w / 2 - p.facing * 4;
-      const anchorY = p.y + 11;
+      const anchorX = p.x + p.w / 2 - p.facing * 3.5;
+      const anchorY = p.y + 10.5;
       p.scarf[0].x = anchorX;
       p.scarf[0].y = anchorY;
 
+      const windX = -p.facing * 5.2 - p.vx * 0.011;
       for (let i = 1; i < p.scarf.length; i++) {
         const prev = p.scarf[i - 1];
         const cur = p.scarf[i];
-        // Wind flutter
-        const targetX = prev.x - p.facing * 5.2 - p.vx * 0.012;
-        const targetY = prev.y + 1.2 + Math.sin(this.time * 12 + i * 1.1) * 1.4 - p.vy * 0.008;
-        cur.x = lerp(cur.x, targetX, Math.min(1, dt * 22));
-        cur.y = lerp(cur.y, targetY, Math.min(1, dt * 22));
+        const flutterAmp = 1.15 + i * 0.44;
+        const targetX = prev.x + windX * (0.92 + i * 0.025);
+        const targetY =
+          prev.y +
+          0.5 +
+          Math.sin(this.time * 13.5 - i * 0.85) * flutterAmp -
+          p.vy * 0.0065;
+        const follow = Math.min(1, dt * Math.max(11, 24 - i * 1.15));
+        cur.x = lerp(cur.x, targetX, follow);
+        cur.y = lerp(cur.y, targetY, follow);
       }
     }
 

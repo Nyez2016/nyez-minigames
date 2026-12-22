@@ -1,22 +1,22 @@
 /* HEX CONQUEST — Zero-Dependency Strategy UI Styles */
 :root {
-  --bg-deep: #071321;
-  --bg-panel: rgba(11, 22, 38, 0.86);
-  --bg-panel-solid: #0c192b;
-  --border-subtle: rgba(148, 184, 224, 0.22);
-  --border-gold: rgba(245, 198, 86, 0.55);
-  --text-main: #eef5ff;
-  --text-muted: #93acc9;
+  --bg-deep: #0b2d48;
+  --bg-panel: rgba(9, 25, 42, 0.84);
+  --bg-panel-solid: #0b2036;
+  --border-subtle: rgba(165, 220, 245, 0.28);
+  --border-gold: rgba(246, 200, 92, 0.65);
+  --text-main: #f2f8ff;
+  --text-muted: #a2c0d8;
   --gold: #f6c453;
-  --gold-bright: #ffe08a;
+  --gold-bright: #ffe599;
 
   --azure: #3b82f6;
   --crimson: #ef4444;
   --amber: #f59e0b;
   --emerald: #10b981;
-  --neutral: #64748b;
+  --neutral: #84a162;
 
-  --shadow-lg: 0 18px 46px rgba(2, 8, 18, 0.65);
+  --shadow-lg: 0 18px 46px rgba(3, 14, 28, 0.58);
   --radius-md: 12px;
   --radius-sm: 8px;
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
@@ -519,18 +519,18 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: radial-gradient(circle at center, rgba(6, 16, 30, 0.62), rgba(3, 9, 18, 0.86));
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: radial-gradient(circle at center, rgba(8, 30, 52, 0.36), rgba(4, 16, 30, 0.72));
+  backdrop-filter: blur(3.5px);
+  -webkit-backdrop-filter: blur(3.5px);
 }
 
 .modal {
   width: min(540px, 100%);
   padding: 28px 28px 24px;
-  background: linear-gradient(180deg, rgba(16, 31, 52, 0.96), rgba(9, 19, 34, 0.98));
-  border: 1px solid rgba(148, 184, 224, 0.28);
+  background: linear-gradient(180deg, rgba(13, 35, 58, 0.94), rgba(8, 22, 38, 0.96));
+  border: 1px solid rgba(246, 200, 92, 0.38);
   border-radius: 18px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 64px rgba(2, 12, 24, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   text-align: center;
 }
 

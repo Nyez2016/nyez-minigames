@@ -1605,15 +1605,15 @@
   const sunHalo = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: TEX_GLOW_SOFT,
-      color: 0xfdba74,
+      color: 0xfde047,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       fog: false,
       depthWrite: false
     })
   );
-  sunHalo.scale.set(34, 34, 1);
+  sunHalo.scale.set(48, 48, 1);
   sunGroup.add(sunOrb, sunHalo);
   skyGroup.add(sunGroup);
 
@@ -1673,32 +1673,34 @@
   const starPoints = new THREE.Points(starGeo, starMat);
   skyGroup.add(starPoints);
 
-  // 3D Low-Poly Drifting Clouds
+  // 3D Low-Poly Sunlit Cumulus Clouds (warm golden-cream sky tint matching cover art)
   const clouds3D = [];
-  const cloudPuffGeo = new THREE.SphereGeometry(1, 10, 8);
+  const cloudPuffGeo = new THREE.SphereGeometry(1, 12, 9);
   const cloudMat = new THREE.MeshLambertMaterial({
-    color: 0xffffff,
+    color: 0xfff7ed,
+    emissive: 0xfdba74,
+    emissiveIntensity: 0.16,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.88,
     fog: false
   });
   {
     const rng = seededRandom(1337);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       const grp = new THREE.Group();
-      const puffs = 3 + Math.floor(rng() * 3);
+      const puffs = 4 + Math.floor(rng() * 4);
       for (let p = 0; p < puffs; p++) {
         const m = new THREE.Mesh(cloudPuffGeo, cloudMat);
-        const sx = 3.2 + rng() * 3.8;
-        const sy = 1.5 + rng() * 1.4;
-        const sz = 2.4 + rng() * 2.2;
+        const sx = 3.8 + rng() * 4.4;
+        const sy = 2.0 + rng() * 1.9;
+        const sz = 2.6 + rng() * 2.4;
         m.scale.set(sx, sy, sz);
-        m.position.set((p - (puffs - 1) * 0.5) * 3.1, (rng() - 0.5) * 0.9, (rng() - 0.5) * 1.4);
+        m.position.set((p - (puffs - 1) * 0.5) * 3.2, (rng() - 0.35) * 1.3, (rng() - 0.5) * 1.6);
         grp.add(m);
       }
-      const x = -90 + rng() * 180;
-      const y = 18 + rng() * 22;
-      const z = -55 - rng() * 65;
+      const x = -95 + rng() * 190;
+      const y = 16 + rng() * 22;
+      const z = -50 - rng() * 68;
       grp.position.set(x, y, z);
       skyGroup.add(grp);
       clouds3D.push({ group: grp, speed: 0.7 + rng() * 1.3 });
@@ -2239,24 +2241,25 @@
   })();
   const sunbeamMat = new THREE.MeshBasicMaterial({
     map: sunbeamTex,
+    color: 0xcffafe,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.36,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
     depthWrite: false
   });
   const sunbeams = [];
   {
-    const beamGeo = new THREE.PlaneGeometry(11, 115);
-    beamGeo.translate(0, -57.5, 0);
-    for (let i = 0; i < 7; i++) {
+    const beamGeo = new THREE.PlaneGeometry(11.5, 130);
+    beamGeo.translate(0, -65, 0);
+    for (let i = 0; i < 10; i++) {
       const mesh = new THREE.Mesh(beamGeo, sunbeamMat);
-      const bx = -22 + i * 7.5;
-      const bz = -6 - (i % 3) * 5;
-      mesh.position.set(bx, -0.8, bz);
-      mesh.rotation.z = -0.22 + (i % 2) * 0.05;
+      const bx = -28 + i * 6.2;
+      const bz = -5 - (i % 3) * 4.8;
+      mesh.position.set(bx, -0.5, bz);
+      mesh.rotation.z = -0.26 + (i % 3) * 0.04;
       sunbeamGroup.add(mesh);
-      sunbeams.push({ mesh, baseX: bx, phase: i * 1.15 });
+      sunbeams.push({ mesh, baseX: bx, phase: i * 0.95 });
     }
   }
   envGroup.add(sunbeamGroup);
@@ -2280,11 +2283,11 @@
     const ventRockMat = new THREE.MeshStandardMaterial({ color: 0x1d131a, roughness: 0.92, flatShading: true });
 
     const coralMats = [
-      new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.65 }),
-      new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.65 }),
-      new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.6 }),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 }),
-      new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.6 })
+      new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0x9f1239, emissiveIntensity: 0.18, roughness: 0.55 }),
+      new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0x9a3412, emissiveIntensity: 0.2, roughness: 0.55 }),
+      new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x0f766e, emissiveIntensity: 0.22, roughness: 0.5 }),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.2, roughness: 0.5 }),
+      new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x6b21a8, emissiveIntensity: 0.24, roughness: 0.5 })
     ];
     const kelpMat = new THREE.MeshStandardMaterial({
       color: 0x15803d,

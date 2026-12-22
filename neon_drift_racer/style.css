@@ -57,11 +57,15 @@ html, body {
 
 .hud-panel {
   position: absolute;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
+  background: linear-gradient(155deg, rgba(16, 10, 42, 0.8), rgba(8, 6, 24, 0.86));
+  border: 1px solid rgba(0, 243, 255, 0.36);
   border-radius: 12px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 0 22px rgba(0, 243, 255, 0.14), inset 0 0 18px rgba(0, 243, 255, 0.05);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 24px rgba(0, 243, 255, 0.16),
+    0 0 36px rgba(255, 42, 133, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 18px rgba(157, 78, 221, 0.08);
   padding: 10px 16px;
 }
 
@@ -414,8 +418,8 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 35%, rgba(28, 12, 58, 0.62), rgba(5, 4, 16, 0.88));
-  backdrop-filter: blur(7px);
+  background: radial-gradient(circle at 50% 26%, rgba(88, 20, 108, 0.36), rgba(6, 4, 18, 0.72));
+  backdrop-filter: blur(5px);
 }
 
 .overlay-card {
@@ -423,14 +427,14 @@ kbd {
   max-width: 860px;
   max-height: 94vh;
   overflow-y: auto;
-  background: linear-gradient(160deg, rgba(16, 13, 40, 0.94), rgba(8, 7, 22, 0.96));
-  border: 1px solid rgba(0, 243, 255, 0.38);
+  background: linear-gradient(160deg, rgba(22, 11, 52, 0.9), rgba(8, 6, 24, 0.94));
+  border: 1px solid rgba(0, 243, 255, 0.42);
   border-radius: 20px;
   padding: 28px 32px;
   box-shadow:
-    0 0 48px rgba(0, 243, 255, 0.18),
-    0 0 90px rgba(255, 42, 133, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 0 54px rgba(0, 243, 255, 0.2),
+    0 0 96px rgba(255, 42, 133, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .modal-card {
@@ -464,11 +468,11 @@ kbd {
   font-style: italic;
   letter-spacing: 0.1em;
   line-height: 1;
-  background: linear-gradient(180deg, #ffffff 0%, #8bf7ff 45%, #ff2a85 100%);
+  background: linear-gradient(180deg, #fff8b8 0%, #8bf7ff 42%, #ff3c8a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 22px rgba(0, 243, 255, 0.45)) drop-shadow(0 4px 18px rgba(255, 42, 133, 0.45));
+  filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5)) drop-shadow(0 4px 20px rgba(255, 42, 133, 0.55));
   margin-bottom: 8px;
 }
 

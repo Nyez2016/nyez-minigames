@@ -23,6 +23,12 @@
     return a + (b - a) * t;
   }
 
+  // Deterministic pseudo-random helper for consistent handcrafted stone/icicle placement
+  function hash2(a, b) {
+    const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+
   // Parse CSS color string (including rgba(...)) into THREE.Color
   function parseColorToThree(css, target) {
     const out = target || new THREE.Color();
@@ -49,7 +55,11 @@
     return out;
   }
 
-  // Create soft radial glow texture for stars/snow/halos
+  // =========================================================================
+  // PROCEDURAL TEXTURE GENERATORS (100% offline, zero external URLs)
+  // =========================================================================
+
+  // Soft radial glow dot for stars, snow, halos, and snow puffs
   function createSoftDotTexture(size = 64) {
     const c = document.createElement("canvas");
     c.width = size;
@@ -58,8 +68,8 @@
     const r = size / 2;
     const g = ctx.createRadialGradient(r, r, 0, r, r, r);
     g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.35, "rgba(255,255,255,0.85)");
-    g.addColorStop(0.7, "rgba(200,235,255,0.28)");
+    g.addColorStop(0.28, "rgba(245,252,255,0.88)");
+    g.addColorStop(0.62, "rgba(180,235,255,0.28)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -68,7 +78,395 @@
     return tex;
   }
 
-  // Procedural twilight sky texture matched to each stage palette
+  // Crisp 4-point crystalline star-flare sprite texture (crystals, stars, hero sky glints)
+  function createStarFlareTexture(size = 128) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    const cx = size / 2;
+    const cy = size / 2;
+
+    // Soft radial aura core
+    const rad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cx);
+    rad.addColorStop(0, "rgba(255,255,255,1)");
+    rad.addColorStop(0.14, "rgba(235,252,255,0.88)");
+    rad.addColorStop(0.36, "rgba(155,235,255,0.28)");
+    rad.addColorStop(1, "rgba(120,210,255,0)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Helper to draw a sharp tapered star ray
+    const drawRay = (angle, len, thick, alpha) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      const grad = ctx.createLinearGradient(-len, 0, len, 0);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.42, `rgba(215,248,255,${alpha * 0.45})`);
+      grad.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+      grad.addColorStop(0.58, `rgba(215,248,255,${alpha * 0.45})`);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.quadraticCurveTo(0, -thick, len, 0);
+      ctx.quadraticCurveTo(0, thick, -len, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // Primary horizontal & vertical flares
+    drawRay(0, cx * 0.96, size * 0.048, 0.98);
+    drawRay(Math.PI / 2, cy * 0.96, size * 0.048, 0.98);
+    // Secondary diagonal crystalline rays
+    drawRay(Math.PI / 4, cx * 0.54, size * 0.026, 0.55);
+    drawRay(-Math.PI / 4, cx * 0.54, size * 0.026, 0.55);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Swirling luminous spiral vortex texture for Goal Portals
+  function createPortalVortexTexture(size = 128) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    const cx = size / 2;
+    const cy = size / 2;
+
+    const bg = ctx.createRadialGradient(cx, cy, 2, cx, cy, cx);
+    bg.addColorStop(0, "rgba(255,255,255,0.95)");
+    bg.addColorStop(0.24, "rgba(130,245,255,0.68)");
+    bg.addColorStop(0.58, "rgba(148,96,255,0.38)");
+    bg.addColorStop(1, "rgba(80,40,180,0)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // Draw 5 curved luminous spiral arms
+    ctx.lineCap = "round";
+    for (let arm = 0; arm < 5; arm++) {
+      const baseA = (arm * Math.PI * 2) / 5;
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) {
+        const t = i / 28;
+        const r = 4 + t * (cx * 0.88);
+        const a = baseA + t * 2.9;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = arm % 2 === 0 ? "rgba(145,250,255,0.52)" : "rgba(218,162,255,0.48)";
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Sweeping luminous vertical-ray Aurora Borealis curtain texture (emerald -> cyan -> violet!)
+  function createAuroraCurtainTexture(w = 512, h = 256, variant = 0) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw overlapping feathered vertical aurora shafts
+    const rayCount = 86;
+    for (let i = 0; i < rayCount; i++) {
+      const u = (i + 0.5) / rayCount;
+      // Smooth envelope so left/right curtain ends fade softly to 0
+      const edgeFade = Math.sin(u * Math.PI);
+      const envelope = Math.pow(Math.max(0, edgeFade), 0.72);
+      const waveHeight =
+        0.55 +
+        0.28 * Math.sin(u * Math.PI * (3.2 + variant * 1.1) + variant * 1.9) +
+        0.17 * Math.cos(u * Math.PI * 7.5 + i * 0.37);
+      const x = u * w + Math.sin(i * 2.13 + variant) * 4;
+      const rw = (w / rayCount) * (2.2 + (i % 4) * 0.75);
+      const topY = h * clamp(1 - waveHeight * 0.96, 0.02, 0.55);
+      const botY = h * (0.86 + Math.sin(u * Math.PI * 4 + variant) * 0.06);
+
+      const alphaPeak = (0.18 + 0.24 * hash2(i + variant * 19, 3.1)) * envelope;
+      const g = ctx.createLinearGradient(0, botY, 0, topY);
+      g.addColorStop(0.0, "rgba(40, 255, 200, 0)");
+      if (variant === 0) {
+        g.addColorStop(0.11, `rgba(68, 255, 210, ${alphaPeak * 1.35})`);
+        g.addColorStop(0.26, `rgba(48, 240, 235, ${alphaPeak * 1.1})`);
+        g.addColorStop(0.55, `rgba(128, 118, 255, ${alphaPeak * 0.78})`);
+        g.addColorStop(0.82, `rgba(195, 92, 255, ${alphaPeak * 0.36})`);
+      } else if (variant === 1) {
+        g.addColorStop(0.12, `rgba(54, 255, 178, ${alphaPeak * 1.4})`);
+        g.addColorStop(0.30, `rgba(62, 224, 255, ${alphaPeak * 1.05})`);
+        g.addColorStop(0.60, `rgba(155, 102, 255, ${alphaPeak * 0.75})`);
+        g.addColorStop(0.85, `rgba(225, 105, 235, ${alphaPeak * 0.3})`);
+      } else {
+        g.addColorStop(0.12, `rgba(88, 246, 255, ${alphaPeak * 1.25})`);
+        g.addColorStop(0.35, `rgba(92, 255, 212, ${alphaPeak * 0.95})`);
+        g.addColorStop(0.65, `rgba(165, 112, 255, ${alphaPeak * 0.65})`);
+        g.addColorStop(0.88, `rgba(210, 98, 255, ${alphaPeak * 0.24})`);
+      }
+      g.addColorStop(1.0, "rgba(160, 80, 255, 0)");
+
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rw / 2, topY, rw, botY - topY);
+    }
+
+    // Add a soft bright bottom ribbon glow along the lower curtain edge
+    const band = ctx.createLinearGradient(0, h, 0, h * 0.56);
+    band.addColorStop(0.0, "rgba(70, 255, 210, 0)");
+    band.addColorStop(0.28, "rgba(88, 255, 218, 0.26)");
+    band.addColorStop(0.58, "rgba(82, 230, 255, 0.14)");
+    band.addColorStop(1.0, "rgba(130, 110, 255, 0)");
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = band;
+    ctx.fillRect(0, h * 0.54, w, h * 0.46);
+    ctx.globalCompositeOperation = "source-over";
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Translucent misty horizon haze band for alpine chasm depth
+  function createHorizonMistTexture(w = 256, h = 128) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(0.45, "rgba(225,240,255,0.48)");
+    g.addColorStop(0.75, "rgba(200,225,255,0.72)");
+    g.addColorStop(1, "rgba(180,205,245,0.05)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft cloud wisps inside the mist
+    for (let i = 0; i < 18; i++) {
+      const wx = hash2(i, 7.2) * w;
+      const wy = h * (0.45 + hash2(i, 12.9) * 0.35);
+      const wr = 26 + hash2(i, 4.1) * 44;
+      const wg = ctx.createRadialGradient(wx, wy, 2, wx, wy, wr);
+      wg.addColorStop(0, "rgba(255,255,255,0.22)");
+      wg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = wg;
+      ctx.fillRect(wx - wr, wy - wr, wr * 2, wr * 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Procedural crisp alpine dark-slate stone cliff texture + bump map
+  function createStoneRockTextures(size = 256) {
+    const diffCanvas = document.createElement("canvas");
+    diffCanvas.width = size;
+    diffCanvas.height = size;
+    const ctx = diffCanvas.getContext("2d");
+
+    const bumpCanvas = document.createElement("canvas");
+    bumpCanvas.width = size;
+    bumpCanvas.height = size;
+    const bctx = bumpCanvas.getContext("2d");
+
+    // Neutral slate base (tinted per stage by instance colors!)
+    ctx.fillStyle = "#b8c4d8";
+    ctx.fillRect(0, 0, size, size);
+    bctx.fillStyle = "#808080";
+    bctx.fillRect(0, 0, size, size);
+
+    // Layered chiseled alpine stone strata polygons
+    for (let i = 0; i < 56; i++) {
+      const px = hash2(i, 1.3) * size;
+      const py = hash2(i, 2.7) * size;
+      const rx = 20 + hash2(i, 4.9) * 52;
+      const ry = 12 + hash2(i, 8.3) * 32;
+      const bright = hash2(i, 5.5);
+
+      const v = Math.floor(132 + bright * 90);
+      const bv = Math.floor(95 + bright * 115);
+
+      const drawFacet = (ox, oy) => {
+        ctx.beginPath();
+        bctx.beginPath();
+        const sides = 5 + (i % 3);
+        for (let s = 0; s < sides; s++) {
+          const ang = (s / sides) * Math.PI * 2 + hash2(i, s * 3.1) * 0.45;
+          const radScale = 0.72 + hash2(i * 2, s * 7.7) * 0.35;
+          const x = px + ox + Math.cos(ang) * rx * radScale;
+          const y = py + oy + Math.sin(ang) * ry * radScale;
+          if (s === 0) {
+            ctx.moveTo(x, y);
+            bctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+            bctx.lineTo(x, y);
+          }
+        }
+        ctx.closePath();
+        bctx.closePath();
+        ctx.fillStyle = `rgb(${Math.max(0, v - 12)}, ${v}, ${Math.min(255, v + 18)})`;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(20, 28, 52, 0.36)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+        bctx.fill();
+        bctx.strokeStyle = "rgb(35,35,35)";
+        bctx.lineWidth = 2.5;
+        bctx.stroke();
+      };
+
+      drawFacet(0, 0);
+      if (px < rx) drawFacet(size, 0);
+      if (px > size - rx) drawFacet(-size, 0);
+      if (py < ry) drawFacet(0, size);
+      if (py > size - ry) drawFacet(0, -size);
+    }
+
+    // Crisp jagged rock fracture crevices & icy-blue edge bevel glints
+    for (let i = 0; i < 18; i++) {
+      let x = hash2(i, 11.1) * size;
+      let y = hash2(i, 14.7) * size;
+      ctx.beginPath();
+      bctx.beginPath();
+      ctx.moveTo(x, y);
+      bctx.moveTo(x, y);
+      for (let seg = 0; seg < 4; seg++) {
+        x += (hash2(i * 5 + seg, 19.3) - 0.5) * 44;
+        y += 8 + hash2(i * 5 + seg, 23.1) * 26;
+        ctx.lineTo(x, y);
+        bctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "rgba(15, 22, 42, 0.52)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      bctx.strokeStyle = "rgb(20,20,20)";
+      bctx.lineWidth = 3;
+      bctx.stroke();
+
+      // Subtle frosted highlight next to crack
+      ctx.strokeStyle = "rgba(210, 242, 255, 0.24)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Subtle frosted granite speckles
+    for (let i = 0; i < 160; i++) {
+      const sx = hash2(i, 31.4) * size;
+      const sy = hash2(i, 41.8) * size;
+      const sr = 1 + hash2(i, 51.2) * 2.2;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(215, 246, 255, 0.28)" : "rgba(28, 36, 62, 0.22)";
+      ctx.fillRect(sx, sy, sr, sr);
+    }
+
+    // Crisp outer bevel border so individual cliff tiles read cleanly
+    ctx.strokeStyle = "rgba(180, 228, 255, 0.16)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, size - 4, size - 4);
+
+    const diffTex = new THREE.CanvasTexture(diffCanvas);
+    diffTex.encoding = THREE.sRGBEncoding;
+    diffTex.wrapS = THREE.RepeatWrapping;
+    diffTex.wrapT = THREE.RepeatWrapping;
+
+    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+    bumpTex.wrapS = THREE.RepeatWrapping;
+    bumpTex.wrapT = THREE.RepeatWrapping;
+
+    return { diffTex, bumpTex };
+  }
+
+  // Powdery alpine snowdrift texture with crystalline micro-sparkles
+  function createSnowTexture(size = 128) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.62, "#e8f6ff");
+    g.addColorStop(1, "#c7e7ff");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    // Gentle wind-sculpted snow ripples
+    for (let i = 0; i < 22; i++) {
+      const x = hash2(i, 2.3) * size;
+      const y = hash2(i, 5.7) * size;
+      const w = 18 + hash2(i, 9.1) * 38;
+      const h = 5 + hash2(i, 12.4) * 10;
+      const rg = ctx.createRadialGradient(x, y, 1, x, y, w * 0.5);
+      rg.addColorStop(0, i % 2 === 0 ? "rgba(255,255,255,0.45)" : "rgba(150,208,248,0.22)");
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(x - w / 2, y - h, w, h * 2);
+    }
+
+    // Tiny glittering snow crystals
+    for (let i = 0; i < 85; i++) {
+      const sx = hash2(i, 61.1) * size;
+      const sy = hash2(i, 71.7) * size;
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillRect(sx, sy, 1.8, 1.8);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  // Brittle cracked cliff texture for crumbling ledges
+  function createCrumbleTexture(size = 128) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#b07452";
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 26; i++) {
+      const x = hash2(i, 3.3) * size;
+      const y = hash2(i, 7.7) * size;
+      const w = 14 + hash2(i, 9.9) * 28;
+      const h = 10 + hash2(i, 13.1) * 22;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(235,175,120,0.26)" : "rgba(62,28,16,0.28)";
+      ctx.fillRect(x, y, w, h);
+    }
+    // Deep cracks
+    ctx.strokeStyle = "rgba(32,12,6,0.75)";
+    ctx.lineWidth = 2.6;
+    for (let i = 0; i < 6; i++) {
+      let x = (i + 0.5) * (size / 6);
+      let y = 0;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 4; s++) {
+        x += (hash2(i * 7 + s, 2.2) - 0.5) * 22;
+        y += size / 4;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Deep alpine twilight sky texture matched to each stage palette + aurora/horizon radiance
   function createSkyTexture(pal) {
     const c = document.createElement("canvas");
     c.width = 512;
@@ -76,16 +474,33 @@
     const ctx = c.getContext("2d");
 
     const sky = ctx.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, pal.top);
-    sky.addColorStop(0.52, pal.mid);
-    sky.addColorStop(0.88, pal.horizon);
-    sky.addColorStop(1, pal.top);
+    sky.addColorStop(0.0, pal.top);
+    sky.addColorStop(0.36, pal.mid);
+    sky.addColorStop(0.68, pal.horizon);
+    sky.addColorStop(0.86, pal.horizon);
+    sky.addColorStop(1.0, pal.top);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 512, 512);
 
-    const glow = ctx.createRadialGradient(256, 430, 12, 256, 430, 340);
-    glow.addColorStop(0, pal.glow + "77");
-    glow.addColorStop(0.5, pal.glow + "24");
+    // Subtle teal/violet high-altitude aurora sky wash behind curtains
+    const wash1 = ctx.createRadialGradient(170, 125, 10, 170, 125, 220);
+    wash1.addColorStop(0, "rgba(48, 220, 210, 0.22)");
+    wash1.addColorStop(0.5, "rgba(110, 92, 230, 0.14)");
+    wash1.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = wash1;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const wash2 = ctx.createRadialGradient(380, 150, 10, 380, 150, 210);
+    wash2.addColorStop(0, "rgba(130, 110, 255, 0.22)");
+    wash2.addColorStop(0.55, "rgba(60, 195, 240, 0.10)");
+    wash2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = wash2;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Luminous atmospheric horizon glow
+    const glow = ctx.createRadialGradient(256, 405, 16, 256, 405, 360);
+    glow.addColorStop(0, pal.glow + "88");
+    glow.addColorStop(0.45, pal.glow + "33");
     glow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 512, 512);
@@ -95,7 +510,78 @@
     return tex;
   }
 
-  // Create beveled 3D 5-pointed star geometry
+  // =========================================================================
+  // PROCEDURAL 3D GEOMETRY GENERATORS
+  // =========================================================================
+
+  // Sculpted plush overhanging snowdrift cap for top of stone ledges
+  function createSnowCapGeometry() {
+    const shape = new THREE.Shape();
+    const hw = 0.525;
+    const h = 0.22;
+    // Rounded pillowy snow cap profile in XY (extruded along Z)
+    shape.moveTo(-hw, -0.05);
+    shape.quadraticCurveTo(-hw - 0.03, h * 0.45, -hw + 0.14, h * 0.92);
+    shape.quadraticCurveTo(0, h * 1.15, hw - 0.14, h * 0.92);
+    shape.quadraticCurveTo(hw + 0.03, h * 0.45, hw, -0.05);
+    shape.quadraticCurveTo(0, -0.08, -hw, -0.05);
+    shape.closePath();
+
+    const geom = new THREE.ExtrudeGeometry(shape, {
+      depth: 1.56,
+      bevelEnabled: true,
+      bevelThickness: 0.075,
+      bevelSize: 0.045,
+      bevelSegments: 2,
+    });
+    geom.center();
+    return geom;
+  }
+
+  // Multifaceted elongated diamond bipyramid crystal (matching cover art hero gem!)
+  function createDiamondCrystalGeometry(r = 0.36, halfH = 0.56) {
+    const sides = 6;
+    const positions = [];
+
+    const pushTri = (a, b, c) => {
+      positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    };
+
+    const topTip = [0, halfH, 0];
+    const botTip = [0, -halfH, 0];
+    const upperRing = [];
+    const midRing = [];
+    const lowerRing = [];
+
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const aMid = ((i + 0.5) / sides) * Math.PI * 2;
+      upperRing.push([Math.cos(a0) * r * 0.72, halfH * 0.38, Math.sin(a0) * r * 0.72]);
+      midRing.push([Math.cos(aMid) * r, 0, Math.sin(aMid) * r]);
+      lowerRing.push([Math.cos(a0) * r * 0.72, -halfH * 0.38, Math.sin(a0) * r * 0.72]);
+    }
+
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      // Upper crown facets (tip -> upperRing)
+      pushTri(topTip, upperRing[next], upperRing[i]);
+      // Upper girdle facets (upperRing <-> midRing)
+      pushTri(upperRing[i], upperRing[next], midRing[i]);
+      pushTri(upperRing[next], midRing[next], midRing[i]);
+      // Lower girdle facets (midRing <-> lowerRing)
+      pushTri(midRing[i], lowerRing[next], lowerRing[i]);
+      pushTri(midRing[i], midRing[next], lowerRing[next]);
+      // Lower pavilion facets (lowerRing -> botTip)
+      pushTri(lowerRing[i], lowerRing[next], botTip);
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  // Beveled 3D 5-pointed star geometry
   function createStarGeometry(outerR = 0.44, innerR = 0.2, depth = 0.14) {
     const shape = new THREE.Shape();
     const spikes = 5;
@@ -120,7 +606,7 @@
     return geom;
   }
 
-  // Create a 3D helical spring coil geometry of unit height [0..1]
+  // 3D helical spring coil geometry of unit height [0..1]
   function createSpringCoilGeometry() {
     const pts = [];
     const turns = 3.2;
@@ -135,50 +621,75 @@
     return new THREE.TubeGeometry(curve, 48, 0.042, 6, false);
   }
 
-  // Build a low-poly faceted mountain range ridge mesh
-  function createMountainRangeMesh(width, height, depth, seed, peakCount, baseColor, snowColor) {
-    const segsX = peakCount * 4;
-    const segsZ = 4;
+  // Dramatic sharp snow-capped faceted alpine mountain range with moonlight rim highlights!
+  function createMountainRangeMesh(width, height, depth, seed, peakCount, baseColor, snowColor, rimColor) {
+    const segsX = peakCount * 6;
+    const segsZ = 6;
     const geom = new THREE.PlaneGeometry(width, depth, segsX, segsZ);
     geom.rotateX(-Math.PI / 2);
 
     const pos = geom.attributes.position;
-    const colors = [];
-    const cBase = new THREE.Color(baseColor);
-    const cMid = cBase.clone().lerp(new THREE.Color(snowColor), 0.35);
-    const cSnow = new THREE.Color(snowColor);
-    const tmp = new THREE.Color();
-
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
       const vz = pos.getZ(i);
       const tx = (vx + width / 2) / width;
-      const tz = 1 - Math.abs(vz) / (depth * 0.5); // 1 along center spine, 0 at front/back edges
+      const tz = 1 - Math.abs(vz) / (depth * 0.5); // 1 along spine, 0 at front/back edges
 
-      const ridge =
-        Math.pow(Math.abs(Math.sin(tx * Math.PI * peakCount + seed)), 1.25) * 0.68 +
-        Math.abs(Math.cos(tx * Math.PI * (peakCount * 1.9) + seed * 1.7)) * 0.32;
-      const jag = Math.sin(vx * 0.73 + vz * 1.1 + seed) * 0.14;
-      const h = Math.max(0, (ridge + jag) * height * Math.pow(clamp(tz, 0, 1), 0.75));
+      // Sharp dramatic alpine triangular peaks + jagged secondary crags
+      const primary = Math.pow(Math.abs(Math.sin(tx * Math.PI * peakCount + seed)), 1.55);
+      const secondary = Math.pow(Math.abs(Math.cos(tx * Math.PI * (peakCount * 1.85) + seed * 1.7)), 1.7) * 0.42;
+      const crag = Math.sin(vx * 1.15 + vz * 1.35 + seed * 2.3) * 0.1;
+      const valley = Math.pow(clamp(tz, 0, 1), 0.78);
+      const h = Math.max(0, (primary * 0.72 + secondary + crag) * height * valley);
       pos.setY(i, h);
+    }
 
-      const hNorm = clamp(h / Math.max(0.01, height * 0.92), 0, 1);
-      if (hNorm > 0.68) {
-        tmp.copy(cMid).lerp(cSnow, (hNorm - 0.68) / 0.32);
+    geom.computeVertexNormals();
+
+    // Slope-aware & moonlight-rim vertex coloring for dramatic alpine snow contrast!
+    const norm = geom.attributes.normal;
+    const colors = [];
+    const cBase = new THREE.Color(baseColor);
+    const cShadow = cBase.clone().multiplyScalar(0.68);
+    const cMid = cBase.clone().lerp(new THREE.Color(snowColor), 0.38);
+    const cSnow = new THREE.Color(snowColor);
+    const cRim = new THREE.Color(rimColor);
+    const tmp = new THREE.Color();
+    const moonDir = new THREE.Vector3(0.58, 0.68, 0.44).normalize();
+
+    for (let i = 0; i < pos.count; i++) {
+      const h = pos.getY(i);
+      const hNorm = clamp(h / Math.max(0.01, height * 0.88), 0, 1);
+      const nx = norm.getX(i);
+      const ny = norm.getY(i);
+      const nz = norm.getZ(i);
+      const moonDot = clamp(nx * moonDir.x + ny * moonDir.y + nz * moonDir.z, 0, 1);
+
+      // Snow clings higher and brighter on moonlit faces, dark dramatic slate in shadows!
+      const snowThreshold = 0.56 - moonDot * 0.24;
+      if (hNorm > snowThreshold) {
+        const s = clamp((hNorm - snowThreshold) / Math.max(0.14, 1 - snowThreshold), 0, 1);
+        tmp.copy(cMid).lerp(cSnow, Math.pow(s, 0.75));
+        // Crisp moonlight rim sheen on high moon-facing ridges
+        if (moonDot > 0.45 && hNorm > 0.42) {
+          tmp.lerp(cRim, clamp((moonDot - 0.45) * 0.95 * hNorm, 0, 0.65));
+        }
       } else {
-        tmp.copy(cBase).lerp(cMid, hNorm / 0.68);
+        tmp.copy(cShadow).lerp(cBase, clamp(hNorm / Math.max(0.05, snowThreshold), 0, 1));
+        if (moonDot > 0.55) {
+          tmp.lerp(cMid, (moonDot - 0.55) * 0.5);
+        }
       }
       colors.push(tmp.r, tmp.g, tmp.b);
     }
 
     geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    geom.computeVertexNormals();
 
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       flatShading: true,
-      roughness: 0.88,
-      metalness: 0.08,
+      roughness: 0.82,
+      metalness: 0.1,
     });
     return new THREE.Mesh(geom, mat);
   }
@@ -200,13 +711,13 @@
       });
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.96;
+      this.renderer.toneMappingExposure = 1.04;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      this.renderer.setClearColor(0x0b0d1e, 1);
+      this.renderer.setClearColor(0x090d1f, 1);
 
       this.scene = new THREE.Scene();
-      this.scene.fog = new THREE.FogExp2(0x141838, 0.0115);
+      this.scene.fog = new THREE.FogExp2(0x141b3d, 0.0105);
 
       this.camera = new THREE.PerspectiveCamera(34, this.viewW / Math.max(1, this.viewH), 0.5, 160);
       this.camOffsetX = 0;
@@ -217,38 +728,62 @@
       this._dummy = new THREE.Object3D();
       this._tmpColor = new THREE.Color();
       this._tmpVec3 = new THREE.Vector3();
+      this._tmpDir = new THREE.Vector3();
+      this._upAxis = new THREE.Vector3(0, 1, 0);
 
-      // Shared textures & geometries
+      // Shared procedural textures
       this.softDotTex = createSoftDotTexture(64);
+      this.starFlareTex = createStarFlareTexture(128);
+      this.portalVortexTex = createPortalVortexTexture(128);
+      this.horizonMistTex = createHorizonMistTexture(256, 128);
+      const stoneMaps = createStoneRockTextures(256);
+      this.stoneTex = stoneMaps.diffTex;
+      this.stoneBumpTex = stoneMaps.bumpTex;
+      this.snowTex = createSnowTexture(128);
+      this.crumbleTex = createCrumbleTexture(128);
+      this.auroraTextures = [
+        createAuroraCurtainTexture(512, 256, 0),
+        createAuroraCurtainTexture(512, 256, 1),
+        createAuroraCurtainTexture(512, 256, 2),
+      ];
+
+      // Shared geometries
+      const diamondGeom = createDiamondCrystalGeometry(0.36, 0.56);
       this.sharedGeoms = {
-        stoneBody: new THREE.BoxGeometry(0.985, 0.985, 1.56),
-        stoneBack: new THREE.BoxGeometry(1.01, 1.01, 0.9),
-        stoneTopCap: new THREE.BoxGeometry(1.035, 0.16, 1.66),
-        stoneTopLip: new THREE.BoxGeometry(1.045, 0.06, 1.70),
+        stoneBody: new THREE.BoxGeometry(0.988, 0.988, 1.56),
+        stoneBack: new THREE.BoxGeometry(1.01, 1.01, 0.92),
+        snowCap: createSnowCapGeometry(),
+        snowMound: new THREE.IcosahedronGeometry(0.24, 1),
+        edgeRim: new THREE.BoxGeometry(0.055, 0.94, 0.09),
+        icicle: new THREE.ConeGeometry(0.068, 1.0, 5),
         spikePyramid: new THREE.ConeGeometry(0.165, 0.54, 4),
         spikeBase: new THREE.BoxGeometry(0.94, 0.11, 0.72),
         springCoil: createSpringCoilGeometry(),
         springPad: new THREE.BoxGeometry(0.86, 0.17, 0.88),
         springBase: new THREE.BoxGeometry(0.82, 0.1, 0.84),
         crumbleMain: new THREE.BoxGeometry(0.95, 0.52, 1.24),
-        crumbleCrust: new THREE.BoxGeometry(0.99, 0.12, 1.3),
+        crumbleCrust: new THREE.BoxGeometry(0.99, 0.13, 1.3),
         crumbleGhost: new THREE.EdgesGeometry(new THREE.BoxGeometry(0.92, 0.48, 1.16)),
-        crystalCore: new THREE.OctahedronGeometry(0.36, 0),
-        crystalInner: new THREE.OctahedronGeometry(0.18, 0),
+        crystalCore: diamondGeom,
+        crystalInner: createDiamondCrystalGeometry(0.19, 0.31),
         crystalShard: new THREE.OctahedronGeometry(0.095, 0),
-        crystalWire: new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.36, 0)),
-        crystalRing: new THREE.TorusGeometry(0.5, 0.022, 8, 28),
-        star: createStarGeometry(0.44, 0.19, 0.14),
-        starRing: new THREE.TorusGeometry(0.56, 0.022, 8, 32),
-        portalOuter: new THREE.TorusGeometry(0.62, 0.085, 12, 36),
-        portalInner: new THREE.TorusGeometry(0.41, 0.055, 10, 28),
+        crystalWire: new THREE.EdgesGeometry(diamondGeom, 12),
+        crystalRing: new THREE.TorusGeometry(0.54, 0.02, 8, 32),
+        star: createStarGeometry(0.45, 0.19, 0.14),
+        starRing: new THREE.TorusGeometry(0.58, 0.022, 8, 32),
+        portalOuter: new THREE.TorusGeometry(0.64, 0.082, 12, 36),
+        portalInner: new THREE.TorusGeometry(0.42, 0.052, 10, 28),
         portalCore: new THREE.IcosahedronGeometry(0.24, 1),
-        portalHalo: new THREE.RingGeometry(0.64, 0.98, 32),
+        portalHalo: new THREE.RingGeometry(0.64, 1.02, 32),
+        portalVortexDisc: new THREE.PlaneGeometry(1.45, 1.45),
         moverRune: new THREE.OctahedronGeometry(0.16, 0),
         particleCube: new THREE.OctahedronGeometry(1, 0),
-        ringTorus: new THREE.TorusGeometry(1, 0.065, 8, 32),
+        ringTorus: new THREE.TorusGeometry(1, 0.062, 8, 36),
         debrisCube: new THREE.BoxGeometry(0.22, 0.22, 0.22),
+        windStreak: new THREE.ConeGeometry(0.055, 1.15, 4),
       };
+      // Point icicle cone tip downward along -Y
+      this.sharedGeoms.icicle.rotateX(Math.PI);
 
       // Stage container groups
       this.envGroup = new THREE.Group();
@@ -267,12 +802,14 @@
       this.starEntry = null;
       this.goalEntry = null;
       this.debrisList = [];
-      this.auroraMesh = null;
-      this.auroraBasePos = null;
+      this.crystalDebrisList = [];
+      this.auroraCurtains = [];
       this.skyMesh = null;
       this.skyTexture = null;
       this.mountainMeshes = [];
+      this.mistPlanes = [];
       this.cloudEntries = [];
+      this.starLayers = [];
 
       // Setup permanent systems
       this._setupLights();
@@ -288,11 +825,11 @@
     // LIGHTING
     // -----------------------------------------------------------------------
     _setupLights() {
-      this.hemiLight = new THREE.HemisphereLight(0x88b8ff, 0x26153d, 0.56);
+      this.hemiLight = new THREE.HemisphereLight(0x9bd2ff, 0x241642, 0.66);
       this.scene.add(this.hemiLight);
 
-      this.keyLight = new THREE.DirectionalLight(0xfff0dc, 0.92);
-      this.keyLight.position.set(-10, 18, 22);
+      this.keyLight = new THREE.DirectionalLight(0xeef6ff, 1.05);
+      this.keyLight.position.set(11, 19, 22);
       this.keyLight.castShadow = true;
       this.keyLight.shadow.mapSize.width = 1024;
       this.keyLight.shadow.mapSize.height = 1024;
@@ -305,39 +842,41 @@
       this.keyLight.shadow.bias = -0.0015;
       this.scene.add(this.keyLight);
 
-      this.rimLight = new THREE.DirectionalLight(0xff8c7a, 0.62);
-      this.rimLight.position.set(12, -4, -14);
+      // Warm twilight horizon rim light
+      this.rimLight = new THREE.DirectionalLight(0xff8c7a, 0.58);
+      this.rimLight.position.set(-14, -4, -14);
       this.scene.add(this.rimLight);
 
-      this.fillLight = new THREE.DirectionalLight(0x6fd7ff, 0.34);
-      this.fillLight.position.set(16, 10, 12);
+      // Crisp aurora cyan-emerald top-side fill light
+      this.fillLight = new THREE.DirectionalLight(0x52f2ff, 0.46);
+      this.fillLight.position.set(-15, 14, 12);
       this.scene.add(this.fillLight);
     }
 
     // -----------------------------------------------------------------------
-    // SKY, MOON, STARS, AURORA, MOUNTAINS & CLOUDS
+    // SKY, CRESCENT MOON, TWINKLING STARS, LAYERED AURORA, MOUNTAINS & MIST
     // -----------------------------------------------------------------------
     _setupBackdropAndEnvironment() {
-      // Sky plane far behind mountains
-      const skyGeom = new THREE.PlaneGeometry(160, 96);
+      // Deep twilight sky plane far behind mountains
+      const skyGeom = new THREE.PlaneGeometry(165, 98);
       const skyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthWrite: false });
       this.skyMesh = new THREE.Mesh(skyGeom, skyMat);
-      this.skyMesh.position.set(0, 1, -46);
+      this.skyMesh.position.set(0, 1, -47);
       this.envGroup.add(this.skyMesh);
 
-      // True geometric crescent moon (hollow arc, zero occluder artifact!)
+      // True geometric glowing crescent moon (bright icy-silver arc, zero occluder artifact!)
       this.moonGroup = new THREE.Group();
-      this.moonGroup.position.set(22, 13.5, -39);
+      this.moonGroup.position.set(17.5, 13.8, -40);
 
       const moonShape = new THREE.Shape();
-      const outerR = 2.35;
-      const innerR = 1.95;
-      const offsetX = 0.85;
-      const segs = 40;
-      // Outer arc from -70deg to +250deg -> build crescent via boolean-like dual arc
-      // Intersection angle where outer circle and shifted inner circle meet:
-      // cos(theta) = (outerR^2 + offsetX^2 - innerR^2) / (2 * outerR * offsetX)
-      const cosA = clamp((outerR * outerR + offsetX * offsetX - innerR * innerR) / (2 * outerR * offsetX), -0.95, 0.95);
+      const outerR = 2.15;
+      const innerR = 1.82;
+      const offsetX = 0.78;
+      const cosA = clamp(
+        (outerR * outerR + offsetX * offsetX - innerR * innerR) / (2 * outerR * offsetX),
+        -0.95,
+        0.95
+      );
       const aOuter = Math.acos(cosA);
       moonShape.absarc(0, 0, outerR, aOuter, Math.PI * 2 - aOuter, false);
       const ix = Math.cos(Math.PI * 2 - aOuter) * outerR - offsetX;
@@ -346,111 +885,199 @@
       const aInnerEnd = Math.atan2(-iy, ix);
       moonShape.absarc(offsetX, 0, innerR, aInnerStart, aInnerEnd, true);
 
-      const moonGeom = new THREE.ShapeGeometry(moonShape, segs);
-      const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff4d0, fog: false });
+      const moonGeom = new THREE.ShapeGeometry(moonShape, 44);
+      const moonMat = new THREE.MeshBasicMaterial({ color: 0xf7fbff, fog: false });
       const moonMesh = new THREE.Mesh(moonGeom, moonMat);
-      moonMesh.rotation.z = 0.42;
+      moonMesh.rotation.z = -0.35;
       this.moonGroup.add(moonMesh);
 
-      const moonHaloMat = new THREE.SpriteMaterial({
-        map: this.softDotTex,
-        color: 0xffebb4,
-        transparent: true,
-        opacity: 0.42,
-        blending: THREE.AdditiveBlending,
-        fog: false,
-        depthWrite: false,
-      });
-      const moonHalo = new THREE.Sprite(moonHaloMat);
-      moonHalo.scale.set(10.5, 10.5, 1);
-      moonHalo.position.z = -0.1;
-      this.moonGroup.add(moonHalo);
+      // Inner tight luminous crescent glow
+      const moonInnerHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.softDotTex,
+          color: 0xd8f0ff,
+          transparent: true,
+          opacity: 0.56,
+          blending: THREE.AdditiveBlending,
+          fog: false,
+          depthWrite: false,
+        })
+      );
+      moonInnerHalo.scale.set(7.6, 7.6, 1);
+      moonInnerHalo.position.z = -0.1;
+      this.moonGroup.add(moonInnerHalo);
+
+      // Wide atmospheric moonlight bloom
+      const moonOuterHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.softDotTex,
+          color: 0x8cc8ff,
+          transparent: true,
+          opacity: 0.28,
+          blending: THREE.AdditiveBlending,
+          fog: false,
+          depthWrite: false,
+        })
+      );
+      moonOuterHalo.scale.set(17.5, 17.5, 1);
+      moonOuterHalo.position.z = -0.2;
+      this.moonGroup.add(moonOuterHalo);
       this.envGroup.add(this.moonGroup);
 
-      // 3D Starfield
-      const starCount = 190;
-      const starPos = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        starPos[i * 3] = (Math.random() - 0.5) * 110;
-        starPos[i * 3 + 1] = -6 + Math.random() * 34;
-        starPos[i * 3 + 2] = -42 + Math.random() * 12;
-      }
-      const starGeom = new THREE.BufferGeometry();
-      starGeom.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-      const starMat = new THREE.PointsMaterial({
-        size: 0.62,
-        map: this.softDotTex,
-        color: 0xeaf4ff,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      });
-      this.starPoints = new THREE.Points(starGeom, starMat);
-      this.envGroup.add(this.starPoints);
+      // Multi-sized twinkling 3D Starfield (3 distinct sparkle layers!)
+      const starSpecs = [
+        { count: 210, size: 0.44, map: this.softDotTex, baseOpacity: 0.82, speed: 1.5, phase: 0.0 },
+        { count: 95, size: 0.84, map: this.softDotTex, baseOpacity: 0.9, speed: 2.3, phase: 2.1 },
+        { count: 28, size: 1.65, map: this.starFlareTex, baseOpacity: 0.85, speed: 3.1, phase: 4.0 },
+      ];
+      const starPalette = [
+        new THREE.Color(0xffffff),
+        new THREE.Color(0xc8ecff),
+        new THREE.Color(0xdcc8ff),
+        new THREE.Color(0x9ef7ff),
+        new THREE.Color(0xfff0d4),
+      ];
 
-      // Undulating 3D Aurora Ribbon
-      const auroraGeom = new THREE.PlaneGeometry(76, 8.5, 36, 4);
-      const aPos = auroraGeom.attributes.position;
-      this.auroraBasePos = new Float32Array(aPos.array);
-      const aColors = [];
-      const cA = new THREE.Color(0x4ef2ff);
-      const cB = new THREE.Color(0xa77dff);
-      const cC = new THREE.Color(0xff6e8c);
-      const tc = new THREE.Color();
-      for (let i = 0; i < aPos.count; i++) {
-        const u = (aPos.getX(i) + 38) / 76;
-        if (u < 0.5) tc.copy(cA).lerp(cB, u * 2);
-        else tc.copy(cB).lerp(cC, (u - 0.5) * 2);
-        aColors.push(tc.r, tc.g, tc.b);
+      for (const spec of starSpecs) {
+        const pos = new Float32Array(spec.count * 3);
+        const col = new Float32Array(spec.count * 3);
+        for (let i = 0; i < spec.count; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 116;
+          pos[i * 3 + 1] = -4 + Math.random() * 34;
+          pos[i * 3 + 2] = -44 + Math.random() * 10;
+          const sc = starPalette[i % starPalette.length];
+          const b = 0.72 + Math.random() * 0.28;
+          col[i * 3] = sc.r * b;
+          col[i * 3 + 1] = sc.g * b;
+          col[i * 3 + 2] = sc.b * b;
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geom.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        const mat = new THREE.PointsMaterial({
+          size: spec.size,
+          map: spec.map,
+          vertexColors: true,
+          transparent: true,
+          opacity: spec.baseOpacity,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        });
+        const pts = new THREE.Points(geom, mat);
+        this.envGroup.add(pts);
+        this.starLayers.push({
+          points: pts,
+          mat,
+          baseOpacity: spec.baseOpacity,
+          speed: spec.speed,
+          phase: spec.phase,
+        });
       }
-      auroraGeom.setAttribute("color", new THREE.Float32BufferAttribute(aColors, 3));
-      this.auroraMat = new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      });
-      this.auroraMesh = new THREE.Mesh(auroraGeom, this.auroraMat);
-      this.auroraMesh.position.set(0, 11.5, -34);
-      this.auroraMesh.rotation.x = 0.22;
-      this.envGroup.add(this.auroraMesh);
 
-      // Drifting 3D Puffy Clouds
+      // 3 Layered Rippling Luminous Aurora Borealis Curtains (emerald-turquoise -> violet!)
+      const curtainDefs = [
+        {
+          w: 94, h: 17.5, x: -4, y: 12.6, z: -38.5, rotX: 0.14, rotZ: -0.06,
+          ampY: 1.55, ampZ: 2.8, freq: 0.11, speed: 0.62, baseOpacity: 0.54, texIdx: 0,
+        },
+        {
+          w: 80, h: 15.0, x: 3, y: 11.4, z: -33.5, rotX: 0.22, rotZ: 0.05,
+          ampY: 1.35, ampZ: 2.4, freq: 0.14, speed: 0.84, baseOpacity: 0.64, texIdx: 1,
+        },
+        {
+          w: 66, h: 12.0, x: -8, y: 13.4, z: -29.0, rotX: 0.28, rotZ: -0.09,
+          ampY: 1.05, ampZ: 1.9, freq: 0.18, speed: 1.06, baseOpacity: 0.44, texIdx: 2,
+        },
+      ];
+
+      for (let idx = 0; idx < curtainDefs.length; idx++) {
+        const d = curtainDefs[idx];
+        const geom = new THREE.PlaneGeometry(d.w, d.h, 42, 6);
+        const basePos = new Float32Array(geom.attributes.position.array);
+        const mat = new THREE.MeshBasicMaterial({
+          map: this.auroraTextures[d.texIdx],
+          color: 0xffffff,
+          transparent: true,
+          opacity: d.baseOpacity,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(d.x, d.y, d.z);
+        mesh.rotation.set(d.rotX, 0, d.rotZ);
+        this.envGroup.add(mesh);
+        this.auroraCurtains.push({
+          mesh,
+          mat,
+          basePos,
+          ampY: d.ampY,
+          ampZ: d.ampZ,
+          freq: d.freq,
+          speed: d.speed,
+          baseOpacity: d.baseOpacity,
+          phase: idx * 2.1,
+        });
+      }
+
+      // Atmospheric misty chasm haze planes (layered between mountain ranges)
+      const mistSpecs = [
+        { w: 120, h: 15, y: -7.5, z: -24.5, baseOpacity: 0.34 },
+        { w: 96, h: 12, y: -8.6, z: -15.5, baseOpacity: 0.24 },
+      ];
+      for (const ms of mistSpecs) {
+        const mat = new THREE.MeshBasicMaterial({
+          map: this.horizonMistTex,
+          color: 0x9ecaff,
+          transparent: true,
+          opacity: ms.baseOpacity,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(ms.w, ms.h), mat);
+        mesh.position.set(0, ms.y, ms.z);
+        this.envGroup.add(mesh);
+        this.mistPlanes.push({ mesh, mat, baseOpacity: ms.baseOpacity });
+      }
+
+      // Drifting 3D Puffy Alpine Clouds
       const puffGeom = new THREE.IcosahedronGeometry(1, 1);
       this.cloudMat = new THREE.MeshStandardMaterial({
-        color: 0xd6e6ff,
-        emissive: 0x26345c,
-        emissiveIntensity: 0.35,
+        color: 0xd6e9ff,
+        emissive: 0x263864,
+        emissiveIntensity: 0.38,
         roughness: 0.92,
         metalness: 0.02,
         flatShading: true,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.24,
       });
 
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 10; i++) {
         const grp = new THREE.Group();
         const puffs = 3 + (i % 3);
         for (let p = 0; p < puffs; p++) {
           const m = new THREE.Mesh(puffGeom, this.cloudMat);
-          const s = 0.75 + Math.random() * 0.9;
-          m.scale.set(s * 1.55, s * 0.55, s * 0.8);
-          m.position.set((p - (puffs - 1) / 2) * 1.45, (Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 0.5);
+          const s = 0.72 + Math.random() * 0.85;
+          m.scale.set(s * 1.55, s * 0.5, s * 0.78);
+          m.position.set(
+            (p - (puffs - 1) / 2) * 1.45,
+            (Math.random() - 0.5) * 0.42,
+            (Math.random() - 0.5) * 0.48
+          );
           grp.add(m);
         }
-        const z = -9 - Math.random() * 17;
-        grp.position.set((Math.random() - 0.5) * 62, 1 + Math.random() * 12, z);
-        const scale = 0.85 + Math.random() * 0.8;
+        const z = -10 - Math.random() * 15;
+        grp.position.set((Math.random() - 0.5) * 62, 1.5 + Math.random() * 11, z);
+        const scale = 0.82 + Math.random() * 0.75;
         grp.scale.setScalar(scale);
         this.envGroup.add(grp);
         this.cloudEntries.push({
           group: grp,
-          speed: 0.45 + Math.random() * 0.75,
+          speed: 0.42 + Math.random() * 0.7,
           bobPhase: Math.random() * Math.PI * 2,
           baseY: grp.position.y,
         });
@@ -470,70 +1097,109 @@
       const cHorizon = new THREE.Color(pal.horizon);
       const cTrim = new THREE.Color(pal.trim);
       const cGlow = new THREE.Color(pal.glow);
+      const snowWhite = new THREE.Color(0xeef8ff);
 
       const layers = [
         {
-          w: 96, h: 16.5, d: 14, seed: 1.1, peaks: 5, z: -29, y: -15.5,
-          base: cMid.clone().multiplyScalar(0.55),
-          snow: cHorizon.clone().lerp(cGlow, 0.45).multiplyScalar(0.82),
+          w: 102, h: 19.5, d: 15, seed: 1.05, peaks: 5, z: -30.5, y: -15.6,
+          base: cMid.clone().multiplyScalar(0.54),
+          snow: cHorizon.clone().lerp(snowWhite, 0.52),
+          rim: cGlow.clone().lerp(snowWhite, 0.55),
         },
         {
-          w: 80, h: 13.0, d: 11, seed: 2.6, peaks: 6, z: -20, y: -14.2,
-          base: cTop.clone().lerp(cMid, 0.5).multiplyScalar(0.75),
-          snow: cMid.clone().lerp(cTrim, 0.42).multiplyScalar(0.85),
+          w: 84, h: 15.2, d: 12, seed: 2.75, peaks: 6, z: -21.0, y: -14.4,
+          base: cTop.clone().lerp(cMid, 0.52).multiplyScalar(0.76),
+          snow: cTrim.clone().lerp(snowWhite, 0.62),
+          rim: snowWhite.clone(),
         },
         {
-          w: 66, h: 9.2, d: 9, seed: 4.3, peaks: 7, z: -12, y: -13.0,
-          base: cTop.clone().multiplyScalar(0.78),
-          snow: cMid.clone().lerp(cTrim, 0.3).multiplyScalar(0.75),
+          w: 68, h: 10.6, d: 9.5, seed: 4.4, peaks: 7, z: -12.8, y: -13.1,
+          base: cTop.clone().multiplyScalar(0.8),
+          snow: cTrim.clone().lerp(snowWhite, 0.52),
+          rim: cTrim.clone().lerp(snowWhite, 0.72),
         },
       ];
 
       for (const L of layers) {
-        const mesh = createMountainRangeMesh(L.w, L.h, L.d, L.seed, L.peaks, L.base, L.snow);
+        const mesh = createMountainRangeMesh(L.w, L.h, L.d, L.seed, L.peaks, L.base, L.snow, L.rim);
         mesh.position.set(0, L.y, L.z);
         this.envGroup.add(mesh);
         this.mountainMeshes.push(mesh);
       }
+
+      // Tint chasm mist bands to match stage horizon glow + icy cyan twilight
+      for (let i = 0; i < this.mistPlanes.length; i++) {
+        const mp = this.mistPlanes[i];
+        mp.mat.color.copy(cHorizon).lerp(cGlow, 0.35).lerp(cTrim, 0.38);
+      }
     }
 
     // -----------------------------------------------------------------------
-    // 3D DRIFTING SNOW
+    // 3D DRIFTING SNOW & GLITTERING DIAMOND DUST
     // -----------------------------------------------------------------------
     _setupSnow3D() {
-      const count = 240;
+      // Layer 1: Soft falling alpine snow
+      const count = 250;
       const positions = new Float32Array(count * 3);
       this.snowData = [];
       for (let i = 0; i < count; i++) {
-        const x = (Math.random() - 0.5) * 44;
-        const y = (Math.random() - 0.5) * 26;
-        const z = -10 + Math.random() * 17; // foreground + midground + background parallax
+        const x = (Math.random() - 0.5) * 46;
+        const y = (Math.random() - 0.5) * 27;
+        const z = -10 + Math.random() * 17;
         positions[i * 3] = x;
         positions[i * 3 + 1] = y;
         positions[i * 3 + 2] = z;
         this.snowData.push({
-          vx: -1.1 - Math.random() * 1.4,
-          vy: -0.9 - Math.random() * 1.35,
+          vx: -1.15 - Math.random() * 1.45,
+          vy: -0.95 - Math.random() * 1.35,
           wobble: Math.random() * Math.PI * 2,
         });
       }
       const geom = new THREE.BufferGeometry();
       geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       const mat = new THREE.PointsMaterial({
-        size: 0.24,
+        size: 0.25,
         map: this.softDotTex,
-        color: 0xe6f6ff,
+        color: 0xeaf7ff,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.76,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       this.snowPoints = new THREE.Points(geom, mat);
       this.scene.add(this.snowPoints);
+
+      // Layer 2: Sparkling diamond dust motes catching aurora & crystal light
+      const dCount = 58;
+      const dPos = new Float32Array(dCount * 3);
+      this.diamondDustData = [];
+      for (let i = 0; i < dCount; i++) {
+        dPos[i * 3] = (Math.random() - 0.5) * 40;
+        dPos[i * 3 + 1] = (Math.random() - 0.5) * 22;
+        dPos[i * 3 + 2] = -3 + Math.random() * 8;
+        this.diamondDustData.push({
+          vx: -0.6 - Math.random() * 0.9,
+          vy: -0.25 - Math.random() * 0.65,
+          wobble: Math.random() * Math.PI * 2,
+        });
+      }
+      const dGeom = new THREE.BufferGeometry();
+      dGeom.setAttribute("position", new THREE.BufferAttribute(dPos, 3));
+      this.diamondDustMat = new THREE.PointsMaterial({
+        size: 0.52,
+        map: this.starFlareTex,
+        color: 0x9ef8ff,
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.diamondDustPoints = new THREE.Points(dGeom, this.diamondDustMat);
+      this.scene.add(this.diamondDustPoints);
     }
 
     // -----------------------------------------------------------------------
-    // 3D PLAYER CHARACTER & SCARF & AFTERIMAGES
+    // HEROIC 3D ALPINE CLIMBER, SILKY FLOWING RIBBON SCARF & AFTERIMAGES
     // -----------------------------------------------------------------------
     _setupPlayer3D() {
       this.playerRoot = new THREE.Group();
@@ -542,34 +1208,73 @@
       this.playerScaleGroup.add(this.playerTurnGroup);
       this.playerRoot.add(this.playerScaleGroup);
 
-      // Materials (hair/scarf material updates dynamically with dash state)
+      // Materials (scarf/beanie accent updates dynamically with dash state!)
       this.playerHairMat = new THREE.MeshStandardMaterial({
-        color: 0xff3558,
+        color: 0xff425c,
         emissive: 0xd91c42,
-        emissiveIntensity: 0.45,
-        roughness: 0.38,
+        emissiveIntensity: 0.5,
+        roughness: 0.36,
         metalness: 0.08,
       });
-      const cloakMat = new THREE.MeshStandardMaterial({
-        color: 0x1b2854,
-        emissive: 0x070d24,
-        roughness: 0.65,
+      this.scarfRibbonMat = new THREE.MeshStandardMaterial({
+        color: 0xff4a64,
+        emissive: 0xe62044,
+        emissiveIntensity: 0.62,
+        roughness: 0.32,
+        metalness: 0.06,
+        side: THREE.DoubleSide,
+      });
+      this.scarfGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xff6b7a,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const jacketMat = new THREE.MeshStandardMaterial({
+        color: 0x384b6e,
+        emissive: 0x0e1830,
+        roughness: 0.62,
         metalness: 0.14,
+      });
+      const jacketTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x627aa6,
+        roughness: 0.52,
+        metalness: 0.2,
+      });
+      const packMat = new THREE.MeshStandardMaterial({
+        color: 0x26324d,
+        roughness: 0.72,
+        metalness: 0.15,
       });
       const skinMat = new THREE.MeshStandardMaterial({
         color: 0xffd5c0,
-        roughness: 0.62,
+        roughness: 0.58,
         metalness: 0.02,
       });
       const bootMat = new THREE.MeshStandardMaterial({
-        color: 0x171d38,
-        roughness: 0.7,
+        color: 0x1a2036,
+        roughness: 0.65,
+        metalness: 0.18,
+      });
+      const goggleFrameMat = new THREE.MeshStandardMaterial({
+        color: 0xdbe6f5,
+        roughness: 0.28,
+        metalness: 0.55,
+      });
+      const goggleLensMat = new THREE.MeshStandardMaterial({
+        color: 0x7ef6ff,
+        emissive: 0x36c8ff,
+        emissiveIntensity: 0.58,
+        roughness: 0.12,
+        metalness: 0.78,
       });
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0x11152b });
       const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-      // Little boots (height 0.14)
-      const bootGeom = new THREE.BoxGeometry(0.14, 0.14, 0.2);
+      // Sturdy alpine boots (height 0.14)
+      const bootGeom = new THREE.BoxGeometry(0.145, 0.14, 0.22);
       this.leftBoot = new THREE.Mesh(bootGeom, bootMat);
       this.leftBoot.position.set(-0.11, 0.07, 0);
       this.leftBoot.castShadow = true;
@@ -578,21 +1283,38 @@
       this.rightBoot.castShadow = true;
       this.playerTurnGroup.add(this.leftBoot, this.rightBoot);
 
-      // Stylized tapered cloak / torso
-      const cloakGeom = new THREE.CylinderGeometry(0.18, 0.27, 0.39, 8);
-      const cloak = new THREE.Mesh(cloakGeom, cloakMat);
-      cloak.position.set(0, 0.29, 0);
-      cloak.castShadow = true;
-      this.playerTurnGroup.add(cloak);
+      // Stylized quilted alpine puffer jacket torso
+      const jacketGeom = new THREE.CylinderGeometry(0.19, 0.26, 0.39, 10);
+      const jacket = new THREE.Mesh(jacketGeom, jacketMat);
+      jacket.position.set(0, 0.29, 0);
+      jacket.castShadow = true;
+      this.playerTurnGroup.add(jacket);
 
-      // Glowing collar / scarf wrap
-      const collarGeom = new THREE.TorusGeometry(0.20, 0.065, 8, 16);
+      // Subtle puffer jacket quilting ridges
+      const quiltGeom = new THREE.TorusGeometry(0.22, 0.024, 6, 14);
+      quiltGeom.rotateX(Math.PI / 2);
+      const q1 = new THREE.Mesh(quiltGeom, jacketTrimMat);
+      q1.position.set(0, 0.24, 0);
+      const q2 = new THREE.Mesh(quiltGeom, jacketTrimMat);
+      q2.position.set(0, 0.35, 0);
+      q2.scale.setScalar(0.92);
+      this.playerTurnGroup.add(q1, q2);
+
+      // Compact climber backpack
+      const packGeom = new THREE.BoxGeometry(0.25, 0.27, 0.14);
+      const pack = new THREE.Mesh(packGeom, packMat);
+      pack.position.set(0, 0.31, -0.21);
+      pack.castShadow = true;
+      this.playerTurnGroup.add(pack);
+
+      // Plush wrapped glowing scarf collar
+      const collarGeom = new THREE.TorusGeometry(0.21, 0.075, 8, 16);
       collarGeom.rotateX(Math.PI / 2);
       const collar = new THREE.Mesh(collarGeom, this.playerHairMat);
       collar.position.set(0, 0.47, 0);
       this.playerTurnGroup.add(collar);
 
-      // Head (cute rounded cube/sphere blend)
+      // Head
       const headGeom = new THREE.SphereGeometry(0.245, 14, 12);
       const head = new THREE.Mesh(headGeom, skinMat);
       head.scale.set(1.06, 0.96, 0.96);
@@ -600,27 +1322,37 @@
       head.castShadow = true;
       this.playerTurnGroup.add(head);
 
-      // Hair crown + bangs + back tuft
-      const crownGeom = new THREE.SphereGeometry(0.265, 12, 10);
+      // Knit alpine beanie + fluffy back hair tuft
+      const crownGeom = new THREE.SphereGeometry(0.268, 14, 10);
       const crown = new THREE.Mesh(crownGeom, this.playerHairMat);
-      crown.scale.set(1.12, 0.72, 1.08);
-      crown.position.set(0, 0.77, -0.02);
+      crown.scale.set(1.1, 0.76, 1.08);
+      crown.position.set(0, 0.78, -0.02);
       crown.castShadow = true;
       this.playerTurnGroup.add(crown);
 
-      const tuftGeom = new THREE.DodecahedronGeometry(0.16, 0);
-      this.hairTuft = new THREE.Mesh(tuftGeom, this.playerHairMat);
-      this.hairTuft.position.set(-0.20, 0.68, -0.04);
-      this.playerTurnGroup.add(this.hairTuft);
+      const beanieRimGeom = new THREE.TorusGeometry(0.242, 0.042, 8, 16);
+      beanieRimGeom.rotateX(Math.PI / 2);
+      const beanieRim = new THREE.Mesh(beanieRimGeom, this.playerHairMat);
+      beanieRim.position.set(0, 0.74, -0.01);
+      this.playerTurnGroup.add(beanieRim);
 
-      const tuft2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), this.playerHairMat);
-      tuft2.position.set(0.16, 0.82, 0.08);
-      this.playerTurnGroup.add(tuft2);
+      // Signature alpine snow goggles resting on forehead (inspired by cover art!)
+      const gogglesGroup = new THREE.Group();
+      gogglesGroup.position.set(0, 0.76, 0.21);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.07), goggleFrameMat);
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.072, 0.082), goggleLensMat);
+      gogglesGroup.add(frame, lens);
+      this.playerTurnGroup.add(gogglesGroup);
+
+      const tuftGeom = new THREE.DodecahedronGeometry(0.145, 0);
+      this.hairTuft = new THREE.Mesh(tuftGeom, this.playerHairMat);
+      this.hairTuft.position.set(-0.2, 0.67, -0.04);
+      this.playerTurnGroup.add(this.hairTuft);
 
       // Expressive eyes group
       this.eyesGroup = new THREE.Group();
-      this.eyesGroup.position.set(0, 0.64, 0.21);
-      const eyeGeom = new THREE.BoxGeometry(0.062, 0.095, 0.04);
+      this.eyesGroup.position.set(0, 0.62, 0.21);
+      const eyeGeom = new THREE.BoxGeometry(0.062, 0.092, 0.04);
       this.leftEye = new THREE.Mesh(eyeGeom, eyeMat);
       this.leftEye.position.set(-0.08, 0, 0);
       this.rightEye = new THREE.Mesh(eyeGeom, eyeMat);
@@ -638,23 +1370,25 @@
       this.playerTurnGroup.add(this.eyesGroup);
 
       // Dynamic glow light attached to player
-      this.playerLight = new THREE.PointLight(0xff5d73, 1.25, 6.2, 1.8);
-      this.playerLight.position.set(0, 0.55, 0.65);
+      this.playerLight = new THREE.PointLight(0xff5d73, 1.35, 6.5, 1.7);
+      this.playerLight.position.set(0, 0.55, 0.68);
       this.playerRoot.add(this.playerLight);
 
       this.scene.add(this.playerRoot);
       this.playerFacingYaw = 0.28;
 
-      // Flowing 3D segmented scarf trail (4 nodes matching game.player.scarf)
-      this.scarfMeshes = [];
-      const scarfGeom = new THREE.SphereGeometry(1, 10, 8);
-      for (let i = 0; i < 4; i++) {
-        const m = new THREE.Mesh(scarfGeom, this.playerHairMat);
-        const rad = Math.max(0.075, 0.145 - i * 0.02);
-        m.scale.set(rad * 1.15, rad, rad);
-        this.scene.add(m);
-        this.scarfMeshes.push(m);
-      }
+      // Long silky connected 3D flowing scarf ribbon (8 smooth trail nodes!)
+      this.scarfNodeCount = 8;
+      this.scarfRibbonGeom = this._createRibbonGeometry(this.scarfNodeCount);
+      this.scarfRibbonMesh = new THREE.Mesh(this.scarfRibbonGeom, this.scarfRibbonMat);
+      this.scarfRibbonMesh.frustumCulled = false;
+      this.scene.add(this.scarfRibbonMesh);
+
+      // Soft luminous energy aura ribbon trailing the scarf (pops during dashes & 2x DASH!)
+      this.scarfGlowGeom = this._createRibbonGeometry(this.scarfNodeCount);
+      this.scarfGlowMesh = new THREE.Mesh(this.scarfGlowGeom, this.scarfGlowMat);
+      this.scarfGlowMesh.frustumCulled = false;
+      this.scene.add(this.scarfGlowMesh);
 
       // Translucent 3D dash afterimage ghost pool
       this.afterimagePool = [];
@@ -674,16 +1408,32 @@
       }
     }
 
+    _createRibbonGeometry(nodeCount) {
+      const geom = new THREE.BufferGeometry();
+      const positions = new Float32Array(nodeCount * 2 * 3);
+      const indices = [];
+      for (let i = 0; i < nodeCount - 1; i++) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+      geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geom.setIndex(indices);
+      return geom;
+    }
+
     // -----------------------------------------------------------------------
-    // 3D PARTICLE, RING & DEBRIS POOLS
+    // 3D PARTICLE, RING, WIND STREAK, SNOW PUFF & DEBRIS POOLS
     // -----------------------------------------------------------------------
     _setupFXPools() {
       // Instanced 3D particles (syncs directly with game.particles)
-      this.maxParticles = 320;
+      this.maxParticles = 340;
       const pMat = new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
       });
       this.particleInstanced = new THREE.InstancedMesh(
         this.sharedGeoms.particleCube,
@@ -697,7 +1447,7 @@
 
       // Pooled 3D expanding shockwave rings
       this.ringPool = [];
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 20; i++) {
         const mat = new THREE.MeshBasicMaterial({
           color: 0x4ef2ff,
           transparent: true,
@@ -728,6 +1478,184 @@
       this.debrisInstanced.frustumCulled = false;
       this.debrisInstanced.count = 0;
       this.fxGroup.add(this.debrisInstanced);
+
+      // Pooled 3D gleaming translucent cyan crystal shatter shards!
+      this.maxCrystalDebris = 64;
+      const cDebrisMat = new THREE.MeshStandardMaterial({
+        color: 0x8efaff,
+        emissive: 0x24e6ff,
+        emissiveIntensity: 0.95,
+        roughness: 0.1,
+        metalness: 0.2,
+        transparent: true,
+        opacity: 0.9,
+        flatShading: true,
+      });
+      this.crystalDebrisInstanced = new THREE.InstancedMesh(
+        this.sharedGeoms.crystalShard,
+        cDebrisMat,
+        this.maxCrystalDebris
+      );
+      this.crystalDebrisInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.crystalDebrisInstanced.frustumCulled = false;
+      this.crystalDebrisInstanced.count = 0;
+      this.fxGroup.add(this.crystalDebrisInstanced);
+
+      // Crisp icy wind-streak blades triggered on dash!
+      this.windStreakPool = [];
+      this.windStreaks = [];
+      for (let i = 0; i < 18; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x9ef9ff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const m = new THREE.Mesh(this.sharedGeoms.windStreak, mat);
+        m.visible = false;
+        this.fxGroup.add(m);
+        this.windStreakPool.push(m);
+      }
+
+      // Glowing landing / jump / wall-kick snow puff sprites!
+      this.snowPuffPool = [];
+      this.snowPuffs = [];
+      for (let i = 0; i < 28; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: this.softDotTex,
+          color: 0xe6f8ff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const sp = new THREE.Sprite(mat);
+        sp.visible = false;
+        this.fxGroup.add(sp);
+        this.snowPuffPool.push(sp);
+      }
+
+      // Vivid crystal-shatter / dash dynamic flash point light + star-flare burst sprite!
+      this.flashLight = new THREE.PointLight(0x5ef8ff, 0, 10.5, 1.5);
+      this.fxGroup.add(this.flashLight);
+      this.flashFlare = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.starFlareTex,
+          color: 0xc8fcff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      this.flashFlare.visible = false;
+      this.fxGroup.add(this.flashFlare);
+      this.flashState = { life: 0, maxLife: 0.28, baseIntensity: 4.5, maxScale: 4.4 };
+    }
+
+    // -----------------------------------------------------------------------
+    // ACTION FX HOOKS (Called cleanly by game.js on dash, crystal shatter, landing)
+    // -----------------------------------------------------------------------
+    onDashBurst(px, py, dirX, dirY, isBoosted) {
+      const wx = toWX(px);
+      const wy = toWY(py);
+      const dVecX = dirX;
+      const dVecY = -dirY; // screen Y down -> world Y up
+
+      // Spawn crisp icy wind-streaks shooting along the dash vector
+      for (let i = 0; i < 9; i++) {
+        if (this.windStreaks.length >= this.windStreakPool.length) {
+          this.windStreaks.shift();
+        }
+        const spreadX = (Math.random() - 0.5) * 1.1;
+        const spreadY = (Math.random() - 0.5) * 1.1;
+        const spd = 9.5 + Math.random() * 8.5;
+        this.windStreaks.push({
+          x: wx + spreadX * 0.45 - dVecX * (0.2 + Math.random() * 0.5),
+          y: wy + spreadY * 0.45 - dVecY * (0.2 + Math.random() * 0.5),
+          z: 0.15 + (Math.random() - 0.5) * 0.7,
+          vx: dVecX * spd + spreadX * 1.2,
+          vy: dVecY * spd + spreadY * 1.2,
+          dirX: dVecX,
+          dirY: dVecY,
+          len: 0.85 + Math.random() * 1.15,
+          life: 0.18 + Math.random() * 0.1,
+          maxLife: 0.28,
+          color: i % 3 === 0 ? (isBoosted ? 0x62fbff : 0xff7b6b) : 0xbcfbff,
+        });
+      }
+
+      // Trigger crisp dash energy light flash
+      this.flashLight.position.set(wx, wy, 0.8);
+      this.flashLight.color.setHex(isBoosted ? 0x4ef6ff : 0xff7d8a);
+      this.flashFlare.position.set(wx, wy, 0.65);
+      this.flashFlare.material.color.setHex(isBoosted ? 0xbefcff : 0xffc6b8);
+      this.flashState.life = 0.2;
+      this.flashState.maxLife = 0.2;
+      this.flashState.baseIntensity = 3.2;
+      this.flashState.maxScale = 3.4;
+    }
+
+    onCrystalShatter(px, py, isDoubleDash) {
+      const wx = toWX(px);
+      const wy = toWY(py);
+
+      // Blazing cyan crystal-shatter light flash + star-flare burst!
+      this.flashLight.position.set(wx, wy, 0.85);
+      this.flashLight.color.setHex(isDoubleDash ? 0x38f8ff : 0x68faff);
+      this.flashFlare.position.set(wx, wy, 0.7);
+      this.flashFlare.material.color.setHex(0xd8feff);
+      this.flashState.life = 0.3;
+      this.flashState.maxLife = 0.3;
+      this.flashState.baseIntensity = isDoubleDash ? 5.6 : 4.4;
+      this.flashState.maxScale = isDoubleDash ? 5.2 : 4.2;
+
+      // Exploding 3D faceted cyan crystal shards!
+      for (let i = 0; i < 12; i++) {
+        if (this.crystalDebrisList.length >= this.maxCrystalDebris) {
+          this.crystalDebrisList.shift();
+        }
+        const ang = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+        const spd = 2.8 + Math.random() * 4.2;
+        this.crystalDebrisList.push({
+          x: wx,
+          y: wy,
+          z: (Math.random() - 0.5) * 0.3,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd + 1.4,
+          vz: (Math.random() - 0.5) * 3.2,
+          rx: Math.random() * Math.PI,
+          ry: Math.random() * Math.PI,
+          vrx: (Math.random() - 0.5) * 14,
+          vry: (Math.random() - 0.5) * 14,
+          scale: 0.75 + Math.random() * 0.85,
+          life: 0.55 + Math.random() * 0.3,
+          maxLife: 0.85,
+        });
+      }
+    }
+
+    onSnowPuff(px, py, count = 7, intensity = 1.0) {
+      const wx = toWX(px);
+      const wy = toWY(py);
+      const n = Math.min(count, 10);
+      for (let i = 0; i < n; i++) {
+        if (this.snowPuffs.length >= this.snowPuffPool.length) {
+          this.snowPuffs.shift();
+        }
+        const side = i % 2 === 0 ? 1 : -1;
+        this.snowPuffs.push({
+          x: wx + (Math.random() - 0.5) * 0.45,
+          y: wy + 0.08 + Math.random() * 0.14,
+          z: 0.25 + (Math.random() - 0.5) * 0.45,
+          vx: side * (0.9 + Math.random() * 2.2) * intensity,
+          vy: (0.45 + Math.random() * 1.15) * intensity,
+          size: (0.42 + Math.random() * 0.42) * clamp(intensity, 0.75, 1.35),
+          life: 0.32 + Math.random() * 0.18,
+          maxLife: 0.5,
+        });
+      }
     }
 
     // -----------------------------------------------------------------------
@@ -749,6 +1677,9 @@
       this.starEntry = null;
       this.goalEntry = null;
       this.debrisList = [];
+      this.crystalDebrisList = [];
+      this.windStreaks = [];
+      this.snowPuffs = [];
 
       const pal = stageDef.palette;
 
@@ -758,41 +1689,48 @@
       this.skyMesh.material.map = this.skyTexture;
       this.skyMesh.material.needsUpdate = true;
 
-      this.scene.fog.color.set(pal.mid);
+      this.scene.fog.color.set(pal.mid).lerp(new THREE.Color(pal.top), 0.35);
       this.renderer.setClearColor(new THREE.Color(pal.top), 1);
 
-      this.hemiLight.color.set(pal.trim).lerp(new THREE.Color(0xdbeeff), 0.3);
+      this.hemiLight.color.set(pal.trim).lerp(new THREE.Color(0xdcf4ff), 0.42);
       this.hemiLight.groundColor.set(pal.horizon);
       this.rimLight.color.set(pal.glow);
-      this.fillLight.color.set(pal.trim);
-      this.auroraMat.opacity = stageIdx >= 5 ? 0.18 + (stageIdx - 5) * 0.025 : 0.07;
+      this.fillLight.color.set(pal.trim).lerp(new THREE.Color(0x52f8ff), 0.35);
+
+      // Keep gorgeous vibrant aurora visible on EVERY stage, intensifying toward the summit!
+      const auroraBoost = 0.88 + stageIdx * 0.045;
+      for (const ac of this.auroraCurtains) {
+        ac.stageScale = clamp(auroraBoost, 0.85, 1.3);
+        ac.mat.opacity = clamp(ac.baseOpacity * ac.stageScale, 0.25, 0.82);
+      }
+
       this.cloudMat.emissive.set(pal.top);
-      this.cloudMat.opacity = 0.24;
+      this.cloudMat.opacity = 0.22;
 
       this._rebuildMountains(pal);
 
-      // 1. SOLID STONE BLOCKS (InstancedMesh for crisp 3D diorama & high FPS)
+      // 1. HANDCRAFTED SNOWY CLIFF DIORAMA (Textured stone + puffy snowcaps + cyan icicles + frosted edges)
       this._buildSolids(game, pal);
 
-      // 2. SPIKES (Sharp gleaming 3D metallic pyramids)
+      // 2. SPIKES (Sharp gleaming 3D crimson metallic pyramids)
       this._buildSpikes(game);
 
       // 3. YELLOW SPRINGS (3D coiled launch pads)
       this._buildSprings(game);
 
-      // 4. CRUMBLING PLATFORMS (3D cracked ledges + respawn wireframe)
+      // 4. CRUMBLING PLATFORMS (Textured cracked ledges + respawn wireframe)
       this._buildCrumbles(game);
 
       // 5. MOVING PLATFORMS & GLOWING 3D RAILS
       this._buildMovers(game);
 
-      // 6. CYAN DASH CRYSTALS (Spinning faceted octahedrons + orbiting shards + point light)
+      // 6. BLAZING CYAN DASH CRYSTALS (Multifaceted diamond + prism shell + star-flare + orbiting shards)
       this._buildCrystals(game);
 
-      // 7. GOLDEN STAR (Spinning beveled 3D 5-pointed star)
+      // 7. GLEAMING GOLDEN STAR (Beveled 3D star + golden star-flare halo)
       this._buildStar(game);
 
-      // 8. GOAL PORTAL (Double rotating luminous torus + vortex core + light)
+      // 8. SHIMMERING VORTEX GOAL PORTAL (Double torus + swirling vortex disc + vortex particles)
       this._buildGoal(game);
     }
 
@@ -805,27 +1743,41 @@
       const solids = game.solids;
       if (solids.length === 0) return;
 
-      const stoneBase = new THREE.Color(pal.stone).multiplyScalar(0.76);
+      const stoneBase = new THREE.Color(pal.stone).multiplyScalar(0.84);
       const trimCol = new THREE.Color(pal.trim);
-      const snowTop = trimCol.clone().lerp(new THREE.Color(0xf2fbff), 0.55);
+      const snowTopCol = trimCol.clone().lerp(new THREE.Color(0xf6fcff), 0.72);
+      const iceRimCol = trimCol.clone().lerp(new THREE.Color(0xb8f7ff), 0.55);
 
-      // Main beveled stone blocks
+      // Build hazard occupancy lookup so decorative icicles NEVER overlap spikes or springs!
+      const hazardCells = new Set();
+      for (const sp of game.spikes) {
+        hazardCells.add(`${sp.r},${sp.c}`);
+      }
+      for (const s of game.springs) {
+        const sr = Math.floor(s.y / TILE);
+        const sc = Math.floor((s.x + s.w / 2) / TILE);
+        hazardCells.add(`${sr},${sc}`);
+      }
+
+      // 1. Textured alpine dark-slate stone blocks
       const bodyMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          roughness: 0.78,
+          map: this.stoneTex,
+          bumpMap: this.stoneBumpTex,
+          bumpScale: 0.045,
+          roughness: 0.76,
           metalness: 0.14,
-          flatShading: true,
         })
       );
       const bodyInst = new THREE.InstancedMesh(this.sharedGeoms.stoneBody, bodyMat, solids.length);
       bodyInst.castShadow = true;
       bodyInst.receiveShadow = true;
 
-      // Deeper recessed dark rock backing for rich diorama thickness
+      // 2. Deep recessed dark rock backing for dramatic cliff diorama thickness
       const backMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: stoneBase.clone().multiplyScalar(0.58),
+          color: stoneBase.clone().multiplyScalar(0.5),
           roughness: 0.92,
           metalness: 0.06,
         })
@@ -833,8 +1785,9 @@
       const backInst = new THREE.InstancedMesh(this.sharedGeoms.stoneBack, backMat, solids.length);
       backInst.receiveShadow = true;
 
-      // Collect exposed top surfaces for snowy/aurora-lit top ledges
       const topTiles = [];
+      const rimEdges = [];
+      const iciclePlacements = [];
       const dummy = this._dummy;
       const cTmp = this._tmpColor;
 
@@ -842,9 +1795,8 @@
         const s = solids[i];
         const wx = toWX(s.x + s.w / 2);
         const wy = toWY(s.y + s.h / 2);
-        // Subtle per-tile stone variation so walls look handcrafted
-        const hash = ((s.c * 73 + s.r * 137) % 17) / 17;
-        const zJitter = (hash - 0.5) * 0.08;
+        const hVal = hash2(s.c, s.r);
+        const zJitter = (hVal - 0.5) * 0.06;
 
         dummy.position.set(wx, wy, zJitter);
         dummy.rotation.set(0, 0, 0);
@@ -852,19 +1804,54 @@
         dummy.updateMatrix();
         bodyInst.setMatrixAt(i, dummy.matrix);
 
-        // Slight shade shift per brick
-        const shade = 0.88 + hash * 0.24;
+        // Handcrafted slate tone shift per cliff block
+        const shade = 0.84 + hVal * 0.28;
         cTmp.copy(stoneBase).multiplyScalar(shade);
         bodyInst.setColorAt(i, cTmp);
 
-        // Deep stone backing behind gameplay plane
-        dummy.position.set(wx, wy, -1.05);
+        // Deep cliff backing
+        dummy.position.set(wx, wy, -1.06);
         dummy.updateMatrix();
         backInst.setMatrixAt(i, dummy.matrix);
 
         const upEmpty = s.r > 0 && !game.solidGrid[s.r - 1][s.c];
+        const downEmpty = s.r < ROWS - 1 && !game.solidGrid[s.r + 1][s.c];
+        const leftEmpty = s.c > 0 && !game.solidGrid[s.r][s.c - 1];
+        const rightEmpty = s.c < COLS - 1 && !game.solidGrid[s.r][s.c + 1];
+
         if (upEmpty) {
-          topTiles.push({ wx, wy, hash });
+          topTiles.push({ wx, wy, hVal, leftEmpty, rightEmpty });
+        }
+
+        // Frosted edge rim highlights on exposed vertical walls for razor-sharp gap readability!
+        if (leftEmpty && s.r > 0 && s.r < ROWS - 1) {
+          rimEdges.push({ x: wx - 0.49, y: wy, z: 0.78 });
+        }
+        if (rightEmpty && s.r > 0 && s.r < ROWS - 1) {
+          rimEdges.push({ x: wx + 0.49, y: wy, z: 0.78 });
+        }
+
+        // Gleaming translucent cyan icicles hanging under overhanging stone blocks!
+        // Skip outer top ceiling border (r === 0) occasionally for organic clustering, and NEVER hang above spikes/springs!
+        if (downEmpty && !hazardCells.has(`${s.r + 1},${s.c}`)) {
+          const isOverhang = s.r > 0;
+          if (isOverhang || hVal > 0.42) {
+            const count = isOverhang ? 2 + (hVal > 0.55 ? 1 : 0) : 1 + (hVal > 0.75 ? 1 : 0);
+            for (let k = 0; k < count; k++) {
+              const hk = hash2(s.c * 3 + k, s.r * 5 + k);
+              const offX = ((k + 0.5) / count - 0.5) * 0.72 + (hk - 0.5) * 0.14;
+              const len = 0.20 + hk * 0.25;
+              const radScale = 0.7 + hk * 0.55;
+              iciclePlacements.push({
+                x: wx + offX,
+                y: wy - 0.49 - len * 0.46,
+                z: 0.62 + (hk - 0.5) * 0.16,
+                len,
+                radScale,
+                rotY: hk * Math.PI * 2,
+              });
+            }
+          }
         }
       }
 
@@ -873,46 +1860,119 @@
       backInst.instanceMatrix.needsUpdate = true;
       this.stageGroup.add(bodyInst, backInst);
 
-      // Overhanging snowy/aurora-lit top ledges
+      // 3. Lush puffy overhanging snowdrifts on top of exposed stone ledges!
       if (topTiles.length > 0) {
-        const capMat = this._track(
+        const snowCapMat = this._track(
           new THREE.MeshStandardMaterial({
-            color: trimCol,
+            color: snowTopCol,
+            map: this.snowTex,
             emissive: trimCol,
-            emissiveIntensity: 0.24,
-            roughness: 0.42,
-            metalness: 0.12,
+            emissiveIntensity: 0.22,
+            roughness: 0.34,
+            metalness: 0.06,
           })
         );
-        const lipMat = this._track(
-          new THREE.MeshStandardMaterial({
-            color: snowTop,
-            emissive: trimCol,
-            emissiveIntensity: 0.16,
-            roughness: 0.3,
-            metalness: 0.08,
-          })
-        );
-        const capInst = new THREE.InstancedMesh(this.sharedGeoms.stoneTopCap, capMat, topTiles.length);
-        const lipInst = new THREE.InstancedMesh(this.sharedGeoms.stoneTopLip, lipMat, topTiles.length);
+        const capInst = new THREE.InstancedMesh(this.sharedGeoms.snowCap, snowCapMat, topTiles.length);
         capInst.receiveShadow = true;
-        lipInst.receiveShadow = true;
+        capInst.castShadow = true;
 
+        // Sculpted overhanging snowdrift pillows along the front ledge rim
+        const moundMat = this._track(
+          new THREE.MeshStandardMaterial({
+            color: 0xf4fbff,
+            emissive: trimCol,
+            emissiveIntensity: 0.18,
+            roughness: 0.32,
+            metalness: 0.04,
+            flatShading: true,
+          })
+        );
+        const moundInst = new THREE.InstancedMesh(
+          this.sharedGeoms.snowMound,
+          moundMat,
+          topTiles.length * 2
+        );
+        moundInst.receiveShadow = true;
+
+        let mIdx = 0;
         for (let i = 0; i < topTiles.length; i++) {
           const t = topTiles[i];
-          dummy.position.set(t.wx, t.wy + 0.43, 0.02);
+          const sx = t.leftEmpty || t.rightEmpty ? 1.03 : 1.01;
+          dummy.position.set(t.wx, t.wy + 0.48, 0.04);
           dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(sx, 0.92 + t.hVal * 0.18, 1.0);
           dummy.updateMatrix();
           capInst.setMatrixAt(i, dummy.matrix);
 
-          dummy.position.set(t.wx, t.wy + 0.505, 0.03);
-          dummy.updateMatrix();
-          lipInst.setMatrixAt(i, dummy.matrix);
+          // Two organic snowdrift pillows hugging the front-top cliff overhang
+          for (let p = 0; p < 2; p++) {
+            const hp = hash2(i * 2 + p, t.wx);
+            const ox = (p === 0 ? -0.26 : 0.26) + (hp - 0.5) * 0.14;
+            dummy.position.set(t.wx + ox, t.wy + 0.45 + hp * 0.04, 0.72 + hp * 0.08);
+            dummy.rotation.set(0.1, hp * Math.PI, (hp - 0.5) * 0.2);
+            dummy.scale.set(1.25 + hp * 0.45, 0.45 + hp * 0.2, 0.62 + hp * 0.25);
+            dummy.updateMatrix();
+            moundInst.setMatrixAt(mIdx++, dummy.matrix);
+          }
         }
         capInst.instanceMatrix.needsUpdate = true;
-        lipInst.instanceMatrix.needsUpdate = true;
-        this.stageGroup.add(capInst, lipInst);
+        moundInst.instanceMatrix.needsUpdate = true;
+        this.stageGroup.add(capInst, moundInst);
+      }
+
+      // 4. Subtle frosted vertical cliff rim highlights
+      if (rimEdges.length > 0) {
+        const rimMat = this._track(
+          new THREE.MeshBasicMaterial({
+            color: iceRimCol,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        );
+        const rimInst = new THREE.InstancedMesh(this.sharedGeoms.edgeRim, rimMat, rimEdges.length);
+        for (let i = 0; i < rimEdges.length; i++) {
+          const e = rimEdges[i];
+          dummy.position.set(e.x, e.y, e.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          rimInst.setMatrixAt(i, dummy.matrix);
+        }
+        rimInst.instanceMatrix.needsUpdate = true;
+        this.stageGroup.add(rimInst);
+      }
+
+      // 5. Gleaming translucent cyan icicles hanging underneath overhanging cliffs!
+      if (iciclePlacements.length > 0) {
+        const icicleMat = this._track(
+          new THREE.MeshStandardMaterial({
+            color: 0xbafaff,
+            emissive: 0x26d4ff,
+            emissiveIntensity: 0.44,
+            roughness: 0.08,
+            metalness: 0.18,
+            transparent: true,
+            opacity: 0.82,
+            flatShading: true,
+          })
+        );
+        const icicleInst = new THREE.InstancedMesh(
+          this.sharedGeoms.icicle,
+          icicleMat,
+          iciclePlacements.length
+        );
+        for (let i = 0; i < iciclePlacements.length; i++) {
+          const ic = iciclePlacements[i];
+          dummy.position.set(ic.x, ic.y, ic.z);
+          dummy.rotation.set(0, ic.rotY, 0);
+          dummy.scale.set(ic.radScale, ic.len, ic.radScale);
+          dummy.updateMatrix();
+          icicleInst.setMatrixAt(i, dummy.matrix);
+        }
+        icicleInst.instanceMatrix.needsUpdate = true;
+        this.stageGroup.add(icicleInst);
       }
     }
 
@@ -922,23 +1982,23 @@
       const spikeMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0xff2b4e,
-          emissive: 0x70081c,
-          emissiveIntensity: 0.65,
-          roughness: 0.22,
-          metalness: 0.62,
+          emissive: 0x8a0a22,
+          emissiveIntensity: 0.72,
+          roughness: 0.2,
+          metalness: 0.65,
           flatShading: true,
         })
       );
       const baseMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0x2a1f36,
-          roughness: 0.55,
-          metalness: 0.65,
+          roughness: 0.52,
+          metalness: 0.68,
         })
       );
 
       const perTile = 3;
-      const totalCones = game.spikes.length * perTile * 2; // front & back row for full 3D depth!
+      const totalCones = game.spikes.length * perTile * 2;
       const coneInst = new THREE.InstancedMesh(this.sharedGeoms.spikePyramid, spikeMat, totalCones);
       const baseInst = new THREE.InstancedMesh(this.sharedGeoms.spikeBase, baseMat, game.spikes.length);
       coneInst.castShadow = true;
@@ -1018,18 +2078,18 @@
         new THREE.MeshStandardMaterial({
           color: 0xffe07d,
           emissive: 0x5a3e00,
-          emissiveIntensity: 0.35,
-          roughness: 0.28,
-          metalness: 0.8,
+          emissiveIntensity: 0.38,
+          roughness: 0.25,
+          metalness: 0.82,
         })
       );
       const padMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0xffd454,
           emissive: 0xffaa1a,
-          emissiveIntensity: 0.55,
-          roughness: 0.25,
-          metalness: 0.3,
+          emissiveIntensity: 0.6,
+          roughness: 0.22,
+          metalness: 0.32,
         })
       );
 
@@ -1061,10 +2121,8 @@
     _buildCrumbles(game) {
       if (game.crumbles.length === 0) return;
 
-      const crackMat = this._track(
-        new THREE.MeshBasicMaterial({ color: 0x2a1410 })
-      );
-      const crackGeom = this._track(new THREE.BoxGeometry(0.06, 0.38, 1.28));
+      const crackMat = this._track(new THREE.MeshBasicMaterial({ color: 0x2a1410 }));
+      const crackGeom = this._track(new THREE.BoxGeometry(0.055, 0.38, 1.28));
 
       for (const c of game.crumbles) {
         const grp = new THREE.Group();
@@ -1074,20 +2132,22 @@
 
         const bodyMat = this._track(
           new THREE.MeshStandardMaterial({
-            color: 0x8c553b,
-            emissive: 0x240b03,
-            emissiveIntensity: 0.22,
-            roughness: 0.84,
+            color: 0xb67b56,
+            map: this.crumbleTex,
+            emissive: 0x290c03,
+            emissiveIntensity: 0.24,
+            roughness: 0.82,
             metalness: 0.06,
             flatShading: true,
           })
         );
         const crustMat = this._track(
           new THREE.MeshStandardMaterial({
-            color: 0xdca068,
+            color: 0xe8b982,
+            map: this.snowTex,
             emissive: 0x3b1a06,
             emissiveIntensity: 0.22,
-            roughness: 0.65,
+            roughness: 0.58,
           })
         );
 
@@ -1102,7 +2162,6 @@
         crust.receiveShadow = true;
         solidGroup.add(crust);
 
-        // Decorative dark crack slits across front face
         const crack1 = new THREE.Mesh(crackGeom, crackMat);
         crack1.position.set(-0.18, -0.02, 0.02);
         crack1.rotation.z = 0.22;
@@ -1111,7 +2170,6 @@
         crack2.rotation.z = -0.28;
         solidGroup.add(crack1, crack2);
 
-        // Wireframe respawn outline
         const ghostMat = this._track(
           new THREE.LineBasicMaterial({
             color: 0xffd7a0,
@@ -1146,7 +2204,7 @@
         new THREE.MeshBasicMaterial({
           color: 0x4ef2ff,
           transparent: true,
-          opacity: 0.45,
+          opacity: 0.48,
           blending: THREE.AdditiveBlending,
         })
       );
@@ -1154,40 +2212,41 @@
         new THREE.MeshStandardMaterial({
           color: 0x76e6ff,
           emissive: 0x2db8e6,
-          emissiveIntensity: 0.65,
-          roughness: 0.3,
+          emissiveIntensity: 0.72,
+          roughness: 0.28,
           metalness: 0.6,
         })
       );
       const deckMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0x2d4570,
+          map: this.stoneTex,
           emissive: 0x0d1b38,
-          roughness: 0.4,
-          metalness: 0.55,
+          roughness: 0.42,
+          metalness: 0.52,
         })
       );
       const rimMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: 0x8ef6ff,
+          color: 0xbaf8ff,
+          map: this.snowTex,
           emissive: 0x4ef2ff,
-          emissiveIntensity: 0.6,
-          roughness: 0.2,
-          metalness: 0.3,
+          emissiveIntensity: 0.58,
+          roughness: 0.22,
+          metalness: 0.25,
         })
       );
       const runeMat = this._track(
         new THREE.MeshStandardMaterial({
           color: 0xffd454,
           emissive: 0xffaa22,
-          emissiveIntensity: 0.75,
-          roughness: 0.2,
-          metalness: 0.7,
+          emissiveIntensity: 0.85,
+          roughness: 0.18,
+          metalness: 0.72,
         })
       );
 
       for (const m of game.movers) {
-        // 3D glowing track rail between endpoints at z = -0.58
         const p1 = new THREE.Vector3(toWX(m.x1 + m.w / 2), toWY(m.y1 + m.h / 2), -0.58);
         const p2 = new THREE.Vector3(toWX(m.x2 + m.w / 2), toWY(m.y2 + m.h / 2), -0.58);
         const dist = p1.distanceTo(p2);
@@ -1207,7 +2266,6 @@
         n2.position.copy(p2);
         this.stageGroup.add(n1, n2);
 
-        // Moving platform body
         const wUnits = m.w / TILE;
         const hUnits = m.h / TILE;
         const grp = new THREE.Group();
@@ -1218,13 +2276,13 @@
         deck.receiveShadow = true;
         grp.add(deck);
 
-        const topStripGeom = this._track(new THREE.BoxGeometry(wUnits + 0.04, 0.1, 1.44));
+        const topStripGeom = this._track(new THREE.BoxGeometry(wUnits + 0.05, 0.11, 1.46));
         const topStrip = new THREE.Mesh(topStripGeom, rimMat);
-        topStrip.position.y = hUnits / 2 - 0.02;
+        topStrip.position.y = hUnits / 2 - 0.015;
         grp.add(topStrip);
 
         const rune = new THREE.Mesh(this.sharedGeoms.moverRune, runeMat);
-        rune.position.set(0, 0, 0.72);
+        rune.position.set(0, 0, 0.73);
         grp.add(rune);
 
         this.stageGroup.add(grp);
@@ -1232,41 +2290,77 @@
       }
     }
 
+    // BLAZING MULTIFACETED CYAN DASH CRYSTALS (Cover Art Hero Focal Point!)
     _buildCrystals(game) {
       if (game.crystals.length === 0) return;
 
       const coreMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: 0x00e5ff,
-          emissive: 0x00d8ff,
-          emissiveIntensity: 1.05,
-          roughness: 0.14,
-          metalness: 0.2,
+          color: 0x3ef8ff,
+          emissive: 0x00dcff,
+          emissiveIntensity: 1.25,
+          roughness: 0.08,
+          metalness: 0.28,
           transparent: true,
-          opacity: 0.94,
+          opacity: 0.92,
           flatShading: true,
         })
       );
-      const innerMat = this._track(
-        new THREE.MeshBasicMaterial({ color: 0xbefaff })
-      );
-      const shardMat = this._track(
-        new THREE.MeshBasicMaterial({ color: 0x4ef2ff })
-      );
-      const ringMat = this._track(
-        new THREE.MeshBasicMaterial({
-          color: 0x00ecff,
+      const outerShellMat = this._track(
+        new THREE.MeshStandardMaterial({
+          color: 0x9efaff,
+          emissive: 0x6280ff, // subtle icy violet-cyan prism tint like the cover art!
+          emissiveIntensity: 0.72,
+          roughness: 0.05,
+          metalness: 0.18,
           transparent: true,
-          opacity: 0.65,
+          opacity: 0.34,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          flatShading: true,
+        })
+      );
+      const innerMat = this._track(new THREE.MeshBasicMaterial({ color: 0xf0ffff }));
+      const edgeGlintMat = this._track(
+        new THREE.LineBasicMaterial({
+          color: 0xd8feff,
+          transparent: true,
+          opacity: 0.82,
           blending: THREE.AdditiveBlending,
         })
       );
-      const haloSpriteMat = this._track(
+      const shardMat = this._track(
+        new THREE.MeshBasicMaterial({
+          color: 0x8ef9ff,
+          transparent: true,
+          opacity: 0.92,
+        })
+      );
+      const ringMat = this._track(
+        new THREE.MeshBasicMaterial({
+          color: 0x3ef6ff,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const auraSpriteMat = this._track(
         new THREE.SpriteMaterial({
           map: this.softDotTex,
-          color: 0x00e5ff,
+          color: 0x26ecff,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.62,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const flareSpriteMat = this._track(
+        new THREE.SpriteMaterial({
+          map: this.starFlareTex,
+          color: 0xc8fdff,
+          transparent: true,
+          opacity: 0.92,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -1279,37 +2373,56 @@
         grp.position.set(wx, wy, 0);
 
         const activeGroup = new THREE.Group();
-        const outer = new THREE.Mesh(this.sharedGeoms.crystalCore, coreMat);
-        outer.scale.set(0.85, 1.18, 0.85);
-        activeGroup.add(outer);
 
+        // Layer 1: Multifaceted glowing cyan crystal body + crisp white-cyan facet edges
+        const bodyGroup = new THREE.Group();
+        const core = new THREE.Mesh(this.sharedGeoms.crystalCore, coreMat);
+        bodyGroup.add(core);
+
+        const edges = new THREE.LineSegments(this.sharedGeoms.crystalWire, edgeGlintMat);
+        edges.scale.setScalar(1.015);
+        bodyGroup.add(edges);
+
+        // Layer 2: Translucent prism outer crystal shell
+        const outerShell = new THREE.Mesh(this.sharedGeoms.crystalCore, outerShellMat);
+        outerShell.scale.setScalar(1.18);
+        bodyGroup.add(outerShell);
+
+        // Layer 3: Blazing icy-white inner diamond heart (counter-rotates for shimmer!)
         const inner = new THREE.Mesh(this.sharedGeoms.crystalInner, innerMat);
-        inner.scale.set(0.85, 1.18, 0.85);
-        activeGroup.add(inner);
+        activeGroup.add(bodyGroup, inner);
 
+        // Layer 4: Orbiting luminous energy halo ring
         const ring = new THREE.Mesh(this.sharedGeoms.crystalRing, ringMat);
-        ring.rotation.x = Math.PI * 0.38;
+        ring.rotation.x = Math.PI * 0.36;
         activeGroup.add(ring);
 
-        const cHalo = new THREE.Sprite(haloSpriteMat);
-        cHalo.scale.set(1.9, 1.9, 1);
-        activeGroup.add(cHalo);
+        // Layer 5: Soft radial cyan aura + crisp 4-point star-flare halo sprite!
+        const aura = new THREE.Sprite(auraSpriteMat);
+        aura.scale.set(2.6, 2.6, 1);
+        activeGroup.add(aura);
 
-        // 3 orbiting cyan crystal shards
+        const flare = new THREE.Sprite(flareSpriteMat);
+        flare.scale.set(2.35, 2.35, 1);
+        flare.position.z = 0.24;
+        activeGroup.add(flare);
+
+        // Layer 6: 4 orbiting glowing ice shards
         const shards = [];
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < 4; k++) {
           const sh = new THREE.Mesh(this.sharedGeoms.crystalShard, shardMat);
           activeGroup.add(sh);
           shards.push({
             mesh: sh,
-            angleOffset: (k * Math.PI * 2) / 3,
-            tilt: 0.45 + k * 0.35,
+            angleOffset: (k * Math.PI * 2) / 4,
+            tilt: 0.4 + k * 0.36,
+            radius: 0.56 + (k % 2) * 0.14,
           });
         }
 
-        // Point light for glowing cyan illumination on nearby stone!
-        const light = new THREE.PointLight(0x4ef2ff, 1.35, 5.5, 1.8);
-        light.position.set(0, 0, 0.5);
+        // Pulsing cyan PointLight illuminating surrounding snowdrifts & cliffs!
+        const light = new THREE.PointLight(0x3af4ff, 1.75, 6.8, 1.65);
+        light.position.set(0, 0, 0.58);
         grp.add(light);
 
         // Wireframe silhouette when on cooldown
@@ -1317,11 +2430,10 @@
           new THREE.LineBasicMaterial({
             color: 0x4ef2ff,
             transparent: true,
-            opacity: 0.4,
+            opacity: 0.42,
           })
         );
         const wire = new THREE.LineSegments(this.sharedGeoms.crystalWire, wireMat);
-        wire.scale.set(0.85, 1.18, 0.85);
         wire.visible = false;
 
         grp.add(activeGroup, wire);
@@ -1331,8 +2443,11 @@
           data: d,
           group: grp,
           activeGroup,
-          outer,
+          bodyGroup,
+          inner,
           ring,
+          aura,
+          flare,
           shards,
           wire,
           wireMat,
@@ -1342,6 +2457,7 @@
       }
     }
 
+    // GLEAMING GOLDEN STAR WITH GOLDEN STAR-FLARE SPRITE
     _buildStar(game) {
       const st = game.starEntity;
       if (!st) return;
@@ -1351,15 +2467,16 @@
       const wy = toWY(st.y);
       grp.position.set(wx, wy, 0);
 
+      const owned = st.previouslyOwned;
       const starMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: 0xffd454,
-          emissive: 0xffa611,
-          emissiveIntensity: st.previouslyOwned ? 0.45 : 0.78,
-          roughness: 0.16,
-          metalness: 0.82,
-          transparent: st.previouslyOwned,
-          opacity: st.previouslyOwned ? 0.72 : 1.0,
+          color: 0xffd85c,
+          emissive: 0xffa814,
+          emissiveIntensity: owned ? 0.5 : 0.92,
+          roughness: 0.14,
+          metalness: 0.85,
+          transparent: owned,
+          opacity: owned ? 0.74 : 1.0,
         })
       );
       const mesh = new THREE.Mesh(this.sharedGeoms.star, starMat);
@@ -1370,21 +2487,62 @@
         new THREE.MeshBasicMaterial({
           color: 0xffe98a,
           transparent: true,
-          opacity: st.previouslyOwned ? 0.28 : 0.55,
+          opacity: owned ? 0.28 : 0.58,
           blending: THREE.AdditiveBlending,
+          depthWrite: false,
         })
       );
       const ring = new THREE.Mesh(this.sharedGeoms.starRing, ringMat);
       grp.add(ring);
 
-      const light = new THREE.PointLight(0xffd454, st.previouslyOwned ? 0.65 : 1.35, 5.5, 1.8);
-      light.position.z = 0.5;
+      const auraSprite = new THREE.Sprite(
+        this._track(
+          new THREE.SpriteMaterial({
+            map: this.softDotTex,
+            color: 0xffc844,
+            transparent: true,
+            opacity: owned ? 0.28 : 0.52,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        )
+      );
+      auraSprite.scale.set(2.3, 2.3, 1);
+      grp.add(auraSprite);
+
+      const flareSprite = new THREE.Sprite(
+        this._track(
+          new THREE.SpriteMaterial({
+            map: this.starFlareTex,
+            color: 0xfff0a0,
+            transparent: true,
+            opacity: owned ? 0.45 : 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        )
+      );
+      flareSprite.scale.set(2.2, 2.2, 1);
+      flareSprite.position.z = 0.24;
+      grp.add(flareSprite);
+
+      const light = new THREE.PointLight(0xffd454, owned ? 0.7 : 1.55, 6.2, 1.7);
+      light.position.z = 0.55;
       grp.add(light);
 
       this.stageGroup.add(grp);
-      this.starEntry = { data: st, group: grp, mesh, ring, light, baseY: wy };
+      this.starEntry = {
+        data: st,
+        group: grp,
+        mesh,
+        ring,
+        flareSprite,
+        light,
+        baseY: wy,
+      };
     }
 
+    // SHIMMERING GOAL PORTAL WITH SWIRLING VORTEX PARTICLES
     _buildGoal(game) {
       const g = game.goal;
       if (!g) return;
@@ -1396,11 +2554,11 @@
 
       const outerMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: 0x6ff5ff,
-          emissive: 0x4ef2ff,
-          emissiveIntensity: 0.9,
-          roughness: 0.18,
-          metalness: 0.55,
+          color: 0x6ff8ff,
+          emissive: 0x42f0ff,
+          emissiveIntensity: 0.98,
+          roughness: 0.16,
+          metalness: 0.58,
         })
       );
       const outerTorus = new THREE.Mesh(this.sharedGeoms.portalOuter, outerMat);
@@ -1408,11 +2566,11 @@
 
       const innerMat = this._track(
         new THREE.MeshStandardMaterial({
-          color: 0xffd454,
+          color: 0xffd85e,
           emissive: 0xffb833,
-          emissiveIntensity: 0.85,
-          roughness: 0.2,
-          metalness: 0.7,
+          emissiveIntensity: 0.92,
+          roughness: 0.18,
+          metalness: 0.72,
         })
       );
       const innerTorus = new THREE.Mesh(this.sharedGeoms.portalInner, innerMat);
@@ -1420,19 +2578,35 @@
 
       const coreMat = this._track(
         new THREE.MeshBasicMaterial({
-          color: 0xf0e4ff,
+          color: 0xf4ecff,
           transparent: true,
-          opacity: 0.92,
+          opacity: 0.95,
         })
       );
       const core = new THREE.Mesh(this.sharedGeoms.portalCore, coreMat);
       grp.add(core);
 
+      // Swirling spiral vortex disc inside the portal
+      const vortexMat = this._track(
+        new THREE.MeshBasicMaterial({
+          map: this.portalVortexTex,
+          color: 0xc8b4ff,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const vortexDisc = new THREE.Mesh(this.sharedGeoms.portalVortexDisc, vortexMat);
+      vortexDisc.position.z = -0.05;
+      grp.add(vortexDisc);
+
       const haloMat = this._track(
         new THREE.MeshBasicMaterial({
           color: 0xa77dff,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.44,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -1447,21 +2621,85 @@
             map: this.softDotTex,
             color: 0x8e6bff,
             transparent: true,
-            opacity: 0.65,
+            opacity: 0.68,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
           })
         )
       );
-      glowSprite.scale.set(3.2, 3.2, 1);
+      glowSprite.scale.set(3.4, 3.4, 1);
       grp.add(glowSprite);
 
-      const light = new THREE.PointLight(0x9a7eff, 2.0, 7.5, 1.6);
-      light.position.z = 0.7;
+      const coreFlare = new THREE.Sprite(
+        this._track(
+          new THREE.SpriteMaterial({
+            map: this.starFlareTex,
+            color: 0xd8f8ff,
+            transparent: true,
+            opacity: 0.82,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        )
+      );
+      coreFlare.scale.set(2.2, 2.2, 1);
+      coreFlare.position.z = 0.25;
+      grp.add(coreFlare);
+
+      // 28 Swirling 3D vortex particles spiraling into the portal!
+      const vCount = 28;
+      const vPos = new Float32Array(vCount * 3);
+      const vCol = new Float32Array(vCount * 3);
+      const vortexParticles = [];
+      const cCyan = new THREE.Color(0x66fbff);
+      const cViolet = new THREE.Color(0xc28cff);
+      const cGold = new THREE.Color(0xffe07d);
+
+      for (let i = 0; i < vCount; i++) {
+        const phase = Math.random();
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.55 + Math.random() * 0.55;
+        const zAmp = (Math.random() - 0.5) * 0.65;
+        vortexParticles.push({ phase, angle, speed, zAmp });
+        const vc = i % 3 === 0 ? cCyan : i % 3 === 1 ? cViolet : cGold;
+        vCol[i * 3] = vc.r;
+        vCol[i * 3 + 1] = vc.g;
+        vCol[i * 3 + 2] = vc.b;
+      }
+      const vGeom = this._track(new THREE.BufferGeometry());
+      vGeom.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
+      vGeom.setAttribute("color", new THREE.BufferAttribute(vCol, 3));
+      const vPtsMat = this._track(
+        new THREE.PointsMaterial({
+          size: 0.26,
+          map: this.starFlareTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const vortexPoints = new THREE.Points(vGeom, vPtsMat);
+      grp.add(vortexPoints);
+
+      const light = new THREE.PointLight(0x9a84ff, 2.2, 8.0, 1.55);
+      light.position.z = 0.72;
       grp.add(light);
 
       this.stageGroup.add(grp);
-      this.goalEntry = { group: grp, outerTorus, innerTorus, core, halo, glowSprite };
+      this.goalEntry = {
+        group: grp,
+        outerTorus,
+        innerTorus,
+        core,
+        vortexDisc,
+        halo,
+        glowSprite,
+        coreFlare,
+        vortexPoints,
+        vortexParticles,
+      };
     }
 
     // -----------------------------------------------------------------------
@@ -1559,16 +2797,16 @@
       this.camera.lookAt(this.camOffsetX * 0.35, this.camOffsetY * 0.32, 0);
       this.camera.updateMatrixWorld();
 
-      // 2. Animate environment (aurora wave, clouds, snow, twinkling stars)
+      // 2. Animate environment (3 aurora curtains, twinkling stars, clouds, snow & diamond dust)
       this._updateEnvironment(t, safeDt);
 
-      // 3. Animate stage objects
-      this._updateStageObjects(game, t);
+      // 3. Animate stage objects (crystals, stars, vortex portal, movers, springs, crumbles)
+      this._updateStageObjects(game, t, safeDt);
 
-      // 4. Sync 3D player character, scarf, afterimages
+      // 4. Sync 3D heroic climber & silky flowing scarf ribbon
       this._updatePlayer3D(game, t, safeDt);
 
-      // 5. Sync 3D particles, rings, and falling crumble debris
+      // 5. Sync 3D particles, rings, wind streaks, snow puffs, crystal shards & flash light
       this._updateFX(game, t, safeDt);
 
       // 6. Render WebGL frame
@@ -1576,17 +2814,31 @@
     }
 
     _updateEnvironment(t, dt) {
-      // Aurora gentle undulation
-      if (this.auroraMesh && this.auroraBasePos) {
-        const pos = this.auroraMesh.geometry.attributes.position;
+      // Animate 3 layered rippling aurora borealis curtains
+      for (const ac of this.auroraCurtains) {
+        const pos = ac.mesh.geometry.attributes.position;
+        const bp = ac.basePos;
         for (let i = 0; i < pos.count; i++) {
-          const bx = this.auroraBasePos[i * 3];
-          const by = this.auroraBasePos[i * 3 + 1];
-          const wave = Math.sin(t * 0.85 + bx * 0.14) * 1.45 + Math.cos(t * 0.5 + bx * 0.08) * 0.7;
-          pos.setY(i, by + wave);
-          pos.setZ(i, Math.sin(t * 0.65 + bx * 0.11) * 1.8);
+          const bx = bp[i * 3];
+          const by = bp[i * 3 + 1];
+          const waveY =
+            Math.sin(t * ac.speed + bx * ac.freq + ac.phase) * ac.ampY +
+            Math.cos(t * ac.speed * 0.62 + bx * ac.freq * 0.55) * (ac.ampY * 0.45);
+          const waveZ =
+            Math.sin(t * ac.speed * 0.8 + bx * (ac.freq * 0.85) + ac.phase) * ac.ampZ +
+            Math.cos(t * ac.speed * 0.45 + by * 0.22) * 0.65;
+          pos.setY(i, by + waveY);
+          pos.setZ(i, waveZ);
         }
         pos.needsUpdate = true;
+        // Subtle shimmering brightness breath
+        const shimmer = 0.88 + Math.sin(t * 0.9 + ac.phase) * 0.12;
+        ac.mat.opacity = clamp(ac.baseOpacity * (ac.stageScale || 1) * shimmer, 0.2, 0.85);
+      }
+
+      // Twinkling star layers
+      for (const sl of this.starLayers) {
+        sl.mat.opacity = sl.baseOpacity * (0.78 + Math.sin(t * sl.speed + sl.phase) * 0.22);
       }
 
       // Drifting 3D clouds
@@ -1602,18 +2854,35 @@
         const sd = this.snowData[i];
         let x = snowPos.getX(i) + (sd.vx + Math.sin(t * 1.3 + sd.wobble) * 0.45) * dt;
         let y = snowPos.getY(i) + sd.vy * dt;
-        if (x < -23) x = 23;
-        if (y < -13) {
-          y = 13;
-          x = (Math.random() - 0.5) * 44;
+        if (x < -23.5) x = 23.5;
+        if (y < -13.5) {
+          y = 13.5;
+          x = (Math.random() - 0.5) * 46;
         }
         snowPos.setX(i, x);
         snowPos.setY(i, y);
       }
       snowPos.needsUpdate = true;
+
+      // Swirling glittering diamond dust
+      const dustPos = this.diamondDustPoints.geometry.attributes.position;
+      for (let i = 0; i < this.diamondDustData.length; i++) {
+        const dd = this.diamondDustData[i];
+        let x = dustPos.getX(i) + (dd.vx + Math.sin(t * 1.8 + dd.wobble) * 0.55) * dt;
+        let y = dustPos.getY(i) + (dd.vy + Math.cos(t * 1.4 + dd.wobble) * 0.22) * dt;
+        if (x < -21) x = 21;
+        if (y < -11.5) {
+          y = 11.5;
+          x = (Math.random() - 0.5) * 40;
+        }
+        dustPos.setX(i, x);
+        dustPos.setY(i, y);
+      }
+      dustPos.needsUpdate = true;
+      this.diamondDustMat.opacity = 0.48 + Math.sin(t * 2.8) * 0.16;
     }
 
-    _updateStageObjects(game, t) {
+    _updateStageObjects(game, t, dt) {
       // Moving platforms
       for (const me of this.moverEntries) {
         const m = me.data;
@@ -1650,21 +2919,21 @@
             (Math.random() - 0.5) * 0.08
           );
           ce.group.rotation.z = (Math.random() - 0.5) * 0.11;
-          ce.bodyMat.color.setHex(0xd4855c);
-          ce.bodyMat.emissive.setHex(0x662208);
-          ce.bodyMat.emissiveIntensity = 0.55;
+          ce.bodyMat.color.setHex(0xe08d60);
+          ce.bodyMat.emissive.setHex(0x782608);
+          ce.bodyMat.emissiveIntensity = 0.62;
         } else {
           ce.solidGroup.visible = true;
           ce.ghost.visible = false;
           ce.group.position.set(ce.baseX, ce.baseY, 0);
           ce.group.rotation.set(0, 0, 0);
-          ce.bodyMat.color.setHex(0x8c553b);
-          ce.bodyMat.emissive.setHex(0x240b03);
-          ce.bodyMat.emissiveIntensity = 0.22;
+          ce.bodyMat.color.setHex(0xb67b56);
+          ce.bodyMat.emissive.setHex(0x290c03);
+          ce.bodyMat.emissiveIntensity = 0.24;
         }
       }
 
-      // Cyan Dash Crystals
+      // Blazing Multifaceted Cyan Dash Crystals
       for (const de of this.crystalEntries) {
         const d = de.data;
         const bob = Math.sin(d.pulse) * 0.14;
@@ -1674,33 +2943,40 @@
           de.activeGroup.visible = false;
           de.wire.visible = true;
           const prog = 1 - d.cooldown / 2.5;
-          de.wireMat.opacity = 0.18 + prog * 0.52;
+          de.wireMat.opacity = 0.18 + prog * 0.54;
           de.wire.rotation.y = t * 1.4;
-          de.wire.scale.set(0.85 * (0.7 + prog * 0.3), 1.18 * (0.7 + prog * 0.3), 0.85 * (0.7 + prog * 0.3));
-          de.light.intensity = 0.15 * prog;
+          de.wire.scale.setScalar(0.68 + prog * 0.32);
+          de.light.intensity = 0.18 * prog;
         } else {
           de.activeGroup.visible = true;
           de.wire.visible = false;
-          de.outer.rotation.y = t * 2.1 + d.pulse * 0.3;
-          de.outer.rotation.z = Math.sin(t * 1.6 + d.pulse) * 0.14;
+          de.bodyGroup.rotation.y = t * 1.9 + d.pulse * 0.3;
+          de.bodyGroup.rotation.z = Math.sin(t * 1.6 + d.pulse) * 0.11;
+          de.inner.rotation.y = -t * 2.8 + d.pulse;
+          de.inner.rotation.x = Math.sin(t * 2.2) * 0.25;
           de.ring.rotation.z = t * 2.5;
-          de.ring.rotation.y = t * 1.1;
-          de.light.intensity = 1.25 + Math.sin(t * 5 + d.pulse) * 0.25;
+          de.ring.rotation.y = t * 1.2;
+
+          const flarePulse = 1 + Math.sin(t * 4.8 + d.pulse) * 0.18;
+          de.flare.scale.set(2.35 * flarePulse, 2.35 * flarePulse, 1);
+          de.flare.material.rotation = t * 0.55 + d.pulse;
+          de.aura.scale.set(2.55 * (0.94 + Math.sin(t * 3.4 + d.pulse) * 0.1), 2.55, 1);
+          de.light.intensity = 1.65 + Math.sin(t * 5.2 + d.pulse) * 0.35;
 
           for (const sh of de.shards) {
             const ang = t * 3.4 + sh.angleOffset;
             sh.mesh.position.set(
-              Math.cos(ang) * 0.54,
-              Math.sin(ang) * Math.sin(sh.tilt) * 0.34,
-              Math.sin(ang) * Math.cos(sh.tilt) * 0.44
+              Math.cos(ang) * sh.radius,
+              Math.sin(ang) * Math.sin(sh.tilt) * 0.38,
+              Math.sin(ang) * Math.cos(sh.tilt) * 0.46
             );
-            sh.mesh.rotation.x = t * 3.2;
-            sh.mesh.rotation.y = t * 2.4;
+            sh.mesh.rotation.x = t * 3.4;
+            sh.mesh.rotation.y = t * 2.6;
           }
         }
       }
 
-      // Golden Star
+      // Gleaming Golden Star
       if (this.starEntry) {
         const st = this.starEntry.data;
         this.starEntry.group.visible = !st.collected;
@@ -1710,10 +2986,13 @@
           this.starEntry.mesh.rotation.z = Math.sin(t * 1.8) * 0.15;
           this.starEntry.ring.rotation.x = Math.PI * 0.28 + Math.sin(t * 1.7) * 0.25;
           this.starEntry.ring.rotation.y = -t * 1.9;
+          const sp = 1 + Math.sin(t * 4.5) * 0.16;
+          this.starEntry.flareSprite.scale.set(2.2 * sp, 2.2 * sp, 1);
+          this.starEntry.flareSprite.material.rotation = -t * 0.6;
         }
       }
 
-      // Goal Portal
+      // Shimmering Swirling Vortex Goal Portal
       if (this.goalEntry) {
         const g = this.goalEntry;
         g.outerTorus.rotation.z = t * 1.7;
@@ -1722,9 +3001,28 @@
         g.innerTorus.rotation.x = Math.cos(t * 1.5) * 0.55;
         g.core.rotation.x = t * 2.2;
         g.core.rotation.y = t * 3.0;
+        g.vortexDisc.rotation.z = -t * 2.3;
         const pulse = 1 + Math.sin(t * 5.5) * 0.16;
         g.core.scale.setScalar(pulse);
         g.halo.scale.setScalar(0.95 + Math.sin(t * 3.4) * 0.12);
+        g.coreFlare.scale.setScalar(2.1 + Math.sin(t * 4.6) * 0.28);
+        g.coreFlare.material.rotation = t * 0.9;
+
+        // Animate swirling vortex particles spiraling inward
+        const vPos = g.vortexPoints.geometry.attributes.position;
+        for (let i = 0; i < g.vortexParticles.length; i++) {
+          const vp = g.vortexParticles[i];
+          vp.phase = (vp.phase + dt * vp.speed) % 1;
+          const rad = lerp(1.18, 0.12, vp.phase);
+          const ang = vp.angle + vp.phase * 4.4 + t * 1.6;
+          vPos.setXYZ(
+            i,
+            Math.cos(ang) * rad,
+            Math.sin(ang) * rad,
+            Math.sin(vp.phase * Math.PI) * vp.zAmp
+          );
+        }
+        vPos.needsUpdate = true;
       }
     }
 
@@ -1732,33 +3030,43 @@
       const p = game.player;
       const visible = !!(p && !p.dead);
       this.playerRoot.visible = visible;
-      for (const sm of this.scarfMeshes) sm.visible = visible;
+      this.scarfRibbonMesh.visible = visible;
+      this.scarfGlowMesh.visible = visible;
       if (!visible) return;
 
-      // Hair/scarf/glow color shifts with dash state
-      let hex = 0x4d6c99;
+      // Scarf / beanie / player glow color shifts cleanly with dash state!
+      let hex = 0x5273a3;
       let emissiveHex = 0x243b61;
       let emissiveIntensity = 0.28;
-      let lightIntensity = 0.65;
+      let lightIntensity = 0.72;
+      let glowOpacity = 0.08;
       if (p.dashFlash > 0) {
         hex = 0xffffff;
-        emissiveHex = 0xffffff;
-        emissiveIntensity = 1.2;
-        lightIntensity = 2.4;
+        emissiveHex = 0xd8fdff;
+        emissiveIntensity = 1.25;
+        lightIntensity = 2.5;
+        glowOpacity = 0.58;
       } else if (p.dashes >= 2) {
-        hex = 0x00ecff;
-        emissiveHex = 0x00c8ff;
-        emissiveIntensity = 1.05;
-        lightIntensity = 2.1;
+        hex = 0x16f4ff;
+        emissiveHex = 0x00d4ff;
+        emissiveIntensity = 1.15;
+        lightIntensity = 2.25;
+        glowOpacity = 0.48;
       } else if (p.dashes === 1) {
-        hex = 0xff3558;
-        emissiveHex = 0xd9183e;
-        emissiveIntensity = 0.55;
-        lightIntensity = 1.25;
+        hex = 0xff425c;
+        emissiveHex = 0xe61c42;
+        emissiveIntensity = 0.58;
+        lightIntensity = 1.35;
+        glowOpacity = p.dashTimer > 0 ? 0.52 : 0.22;
       }
       this.playerHairMat.color.setHex(hex);
       this.playerHairMat.emissive.setHex(emissiveHex);
       this.playerHairMat.emissiveIntensity = emissiveIntensity;
+      this.scarfRibbonMat.color.setHex(hex);
+      this.scarfRibbonMat.emissive.setHex(emissiveHex);
+      this.scarfRibbonMat.emissiveIntensity = emissiveIntensity + 0.12;
+      this.scarfGlowMat.color.setHex(p.dashTimer > 0 ? 0x62f8ff : hex);
+      this.scarfGlowMat.opacity = glowOpacity;
       this.playerLight.color.setHex(hex);
       this.playerLight.intensity = lightIntensity;
 
@@ -1771,50 +3079,89 @@
       const sz = 1 / Math.sqrt(Math.max(0.35, p.scaleX * p.scaleY));
       this.playerScaleGroup.scale.set(p.scaleX, p.scaleY, clamp(sz, 0.72, 1.35));
 
-      // Smooth 3D yaw turn toward facing direction + slight lean when running/dashing
-      const targetYaw = p.facing > 0 ? 0.36 : -0.36;
+      // Smooth 3D yaw turn toward facing direction + athletic lean
+      const targetYaw = p.facing > 0 ? 0.38 : -0.38;
       this.playerFacingYaw = lerp(this.playerFacingYaw, targetYaw, Math.min(1, dt * 18));
       this.playerTurnGroup.rotation.y = this.playerFacingYaw;
-      this.playerTurnGroup.rotation.z = clamp(-p.vx * 0.00055, -0.22, 0.22);
+      this.playerTurnGroup.rotation.z = clamp(-p.vx * 0.00058, -0.24, 0.24);
 
-      // Hair tuft flips to back of head
       this.hairTuft.position.x = -p.facing * 0.2;
 
-      // Running stride / air tuck boots
+      // Running stride / athletic air tuck boots
       if (p.onGround && Math.abs(p.vx) > 35) {
-        const stride = Math.sin(t * 22) * 0.08;
-        this.leftBoot.position.set(-0.10 + stride, 0.07 + Math.max(0, stride * 0.5), 0);
-        this.rightBoot.position.set(0.10 - stride, 0.07 + Math.max(0, -stride * 0.5), 0);
+        const stride = Math.sin(t * 22) * 0.085;
+        this.leftBoot.position.set(-0.1 + stride, 0.07 + Math.max(0, stride * 0.5), 0);
+        this.rightBoot.position.set(0.1 - stride, 0.07 + Math.max(0, -stride * 0.5), 0);
       } else if (!p.onGround) {
-        this.leftBoot.position.set(-0.10, 0.11, 0.03);
-        this.rightBoot.position.set(0.10, 0.09, -0.03);
+        this.leftBoot.position.set(-0.1, 0.11, 0.04);
+        this.rightBoot.position.set(0.1, 0.085, -0.04);
       } else {
-        this.leftBoot.position.set(-0.10, 0.07, 0);
-        this.rightBoot.position.set(0.10, 0.07, 0);
+        this.leftBoot.position.set(-0.1, 0.07, 0);
+        this.rightBoot.position.set(0.1, 0.07, 0);
       }
 
-      // Expressive eyes (look vertically with vy + blink)
+      // Expressive eyes
       const blinking = p.blinkTimer < 0;
-      const eyeY = 0.64 + clamp(-p.vy * 0.00012, -0.04, 0.04);
+      const eyeY = 0.62 + clamp(-p.vy * 0.00012, -0.04, 0.04);
       this.eyesGroup.position.set(p.facing * 0.05, eyeY, 0.21);
       const eyeSy = blinking ? 0.15 : 1.0;
       this.leftEye.scale.y = eyeSy;
       this.rightEye.scale.y = eyeSy;
 
-      // Flowing 3D segmented scarf trail
-      for (let i = 0; i < this.scarfMeshes.length; i++) {
-        const node = p.scarf[i] || p.scarf[0];
-        const sm = this.scarfMeshes[i];
-        sm.position.set(
-          toWX(node.x),
-          toWY(node.y),
-          0.02 - i * 0.05 + Math.sin(t * 11 + i * 1.3) * 0.04
-        );
+      // Update smooth connected 3D flowing scarf ribbon vertices!
+      this._updateScarfRibbon(p, t);
+    }
+
+    _updateScarfRibbon(p, t) {
+      const nodes = p.scarf;
+      const count = Math.min(this.scarfNodeCount, nodes.length);
+      if (count < 2) return;
+
+      const rPos = this.scarfRibbonGeom.attributes.position;
+      const gPos = this.scarfGlowGeom.attributes.position;
+
+      for (let i = 0; i < count; i++) {
+        const cur = nodes[i];
+        const prev = nodes[Math.max(0, i - 1)];
+        const next = nodes[Math.min(count - 1, i + 1)];
+
+        const cx = toWX(cur.x);
+        const cy = toWY(cur.y);
+        const cz = 0.04 - i * 0.025 + Math.sin(t * 11.5 - i * 0.95) * (0.04 + i * 0.015);
+
+        // Compute tangent in XY plane to orient ribbon perpendicular to trail flow
+        let tx = toWX(next.x) - toWX(prev.x);
+        let ty = toWY(next.y) - toWY(prev.y);
+        const len = Math.hypot(tx, ty) || 1;
+        tx /= len;
+        ty /= len;
+        // Normal perpendicular to tangent in XY
+        const nx = -ty;
+        const ny = tx;
+
+        const u = i / (count - 1);
+        // Silky flared-tail alpine scarf silhouette (wider near middle, tapering cleanly at tip)
+        const halfW = (0.115 * (1 - u * 0.58) + Math.sin(u * Math.PI) * 0.032);
+        const glowHalfW = halfW * 1.95;
+
+        const vi = i * 2;
+        rPos.setXYZ(vi, cx + nx * halfW, cy + ny * halfW, cz);
+        rPos.setXYZ(vi + 1, cx - nx * halfW, cy - ny * halfW, cz - 0.02);
+
+        gPos.setXYZ(vi, cx + nx * glowHalfW, cy + ny * glowHalfW, cz - 0.04);
+        gPos.setXYZ(vi + 1, cx - nx * glowHalfW, cy - ny * glowHalfW, cz - 0.06);
       }
+
+      rPos.needsUpdate = true;
+      gPos.needsUpdate = true;
+      this.scarfRibbonGeom.computeVertexNormals();
     }
 
     _updateFX(game, t, dt) {
-      // 1. Translucent 3D dash afterimage ghosts
+      const dummy = this._dummy;
+      const cTmp = this._tmpColor;
+
+      // 1. Translucent 3D dash afterimage ghosts (shifting fiery coral -> blazing cyan!)
       for (let i = 0; i < this.afterimagePool.length; i++) {
         const m = this.afterimagePool[i];
         const a = game.afterimages[i];
@@ -1825,17 +3172,17 @@
         m.visible = true;
         m.position.set(toWX(a.x + a.w / 2), toWY(a.y + a.h / 2), 0.06 - i * 0.015);
         m.scale.set(a.scaleX, a.scaleY, 0.9);
-        m.material.opacity = clamp(a.alpha * 0.55, 0, 0.65);
+        const mixT = clamp(i / 5, 0, 1);
+        m.material.color.setHex(0x4ef6ff).lerp(cTmp.setHex(0xff6b7a), mixT * 0.55);
+        m.material.opacity = clamp(a.alpha * 0.62, 0, 0.72);
       }
 
       // 2. 3D Particles (InstancedMesh synced with game.particles)
       const count = Math.min(game.particles.length, this.maxParticles);
-      const dummy = this._dummy;
-      const cTmp = this._tmpColor;
       for (let i = 0; i < count; i++) {
         const pt = game.particles[i];
         const a = clamp(pt.life / Math.max(0.001, pt.maxLife), 0, 1);
-        const rad = (pt.r / TILE) * (0.45 + 0.75 * a);
+        const rad = (pt.r / TILE) * (0.45 + 0.78 * a);
         const zSpread = Math.sin(i * 1.7 + pt.vx * 0.05) * 0.42;
         dummy.position.set(toWX(pt.x), toWY(pt.y), 0.25 + zSpread);
         dummy.rotation.set(t * 5 + i, t * 4 + i * 0.7, 0);
@@ -1844,8 +3191,7 @@
         this.particleInstanced.setMatrixAt(i, dummy.matrix);
 
         parseColorToThree(pt.color, cTmp);
-        // Brighten slightly so emissive-like particles pop against twilight sky
-        cTmp.multiplyScalar(0.65 + 0.5 * a);
+        cTmp.multiplyScalar(0.72 + 0.48 * a);
         this.particleInstanced.setColorAt(i, cTmp);
       }
       this.particleInstanced.count = count;
@@ -1868,10 +3214,82 @@
         m.position.set(toWX(r.x), toWY(r.y), 0.35);
         m.scale.set(rad, rad, 1);
         parseColorToThree(r.color, m.material.color);
-        m.material.opacity = (1 - k) * 0.9;
+        m.material.opacity = (1 - k) * 0.95;
       }
 
-      // 4. Falling 3D Shattered Crumble Debris
+      // 4. Crisp Icy Dash Wind Streaks
+      for (let i = this.windStreaks.length - 1; i >= 0; i--) {
+        const ws = this.windStreaks[i];
+        ws.life -= dt;
+        if (ws.life <= 0) {
+          this.windStreaks.splice(i, 1);
+          continue;
+        }
+        ws.x += ws.vx * dt;
+        ws.y += ws.vy * dt;
+      }
+      for (let i = 0; i < this.windStreakPool.length; i++) {
+        const m = this.windStreakPool[i];
+        const ws = this.windStreaks[i];
+        if (!ws) {
+          m.visible = false;
+          continue;
+        }
+        const a = clamp(ws.life / ws.maxLife, 0, 1);
+        m.visible = true;
+        m.position.set(ws.x, ws.y, ws.z);
+        this._tmpDir.set(ws.dirX, ws.dirY, 0).normalize();
+        m.quaternion.setFromUnitVectors(this._upAxis, this._tmpDir);
+        m.scale.set(0.65 * a, ws.len * (0.65 + 0.55 * a), 0.65 * a);
+        m.material.color.setHex(ws.color);
+        m.material.opacity = a * 0.88;
+      }
+
+      // 5. Glowing Landing / Jump Snow Puffs
+      for (let i = this.snowPuffs.length - 1; i >= 0; i--) {
+        const sp = this.snowPuffs[i];
+        sp.life -= dt;
+        if (sp.life <= 0) {
+          this.snowPuffs.splice(i, 1);
+          continue;
+        }
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= 0.92;
+        sp.vy *= 0.92;
+      }
+      for (let i = 0; i < this.snowPuffPool.length; i++) {
+        const sprite = this.snowPuffPool[i];
+        const sp = this.snowPuffs[i];
+        if (!sp) {
+          sprite.visible = false;
+          continue;
+        }
+        const a = clamp(sp.life / sp.maxLife, 0, 1);
+        const s = sp.size * (1.45 - a * 0.65);
+        sprite.visible = true;
+        sprite.position.set(sp.x, sp.y, sp.z);
+        sprite.scale.set(s * 1.25, s * 0.85, 1);
+        sprite.material.opacity = a * 0.68;
+      }
+
+      // 6. Vivid Crystal-Shatter / Dash Dynamic Flash Light & Star-Flare Burst
+      if (this.flashState.life > 0) {
+        this.flashState.life = Math.max(0, this.flashState.life - dt);
+        const a = clamp(this.flashState.life / Math.max(0.001, this.flashState.maxLife), 0, 1);
+        const ease = a * a;
+        this.flashLight.intensity = this.flashState.baseIntensity * ease;
+        this.flashFlare.visible = true;
+        const sc = lerp(this.flashState.maxScale, 0.5, a);
+        this.flashFlare.scale.set(sc, sc, 1);
+        this.flashFlare.material.opacity = a * 0.95;
+        this.flashFlare.material.rotation = (1 - a) * 1.6;
+      } else {
+        this.flashLight.intensity = 0;
+        this.flashFlare.visible = false;
+      }
+
+      // 7. Falling 3D Shattered Crumble Debris
       for (let i = this.debrisList.length - 1; i >= 0; i--) {
         const d = this.debrisList[i];
         d.life -= dt;
@@ -1886,7 +3304,6 @@
         d.rx += d.vrx * dt;
         d.ry += d.vry * dt;
       }
-
       const dCount = Math.min(this.debrisList.length, this.maxDebris);
       for (let i = 0; i < dCount; i++) {
         const d = this.debrisList[i];
@@ -1899,6 +3316,34 @@
       }
       this.debrisInstanced.count = dCount;
       this.debrisInstanced.instanceMatrix.needsUpdate = true;
+
+      // 8. Tumbling 3D Cyan Crystal Shatter Shards
+      for (let i = this.crystalDebrisList.length - 1; i >= 0; i--) {
+        const d = this.crystalDebrisList[i];
+        d.life -= dt;
+        if (d.life <= 0) {
+          this.crystalDebrisList.splice(i, 1);
+          continue;
+        }
+        d.vy -= 11 * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.z += d.vz * dt;
+        d.rx += d.vrx * dt;
+        d.ry += d.vry * dt;
+      }
+      const cCount = Math.min(this.crystalDebrisList.length, this.maxCrystalDebris);
+      for (let i = 0; i < cCount; i++) {
+        const d = this.crystalDebrisList[i];
+        const a = clamp(d.life / d.maxLife, 0, 1);
+        dummy.position.set(d.x, d.y, d.z);
+        dummy.rotation.set(d.rx, d.ry, 0);
+        dummy.scale.setScalar(d.scale * (0.2 + 0.8 * a));
+        dummy.updateMatrix();
+        this.crystalDebrisInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      this.crystalDebrisInstanced.count = cCount;
+      this.crystalDebrisInstanced.instanceMatrix.needsUpdate = true;
     }
   }
 

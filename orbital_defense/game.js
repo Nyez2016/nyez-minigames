@@ -1067,27 +1067,93 @@
     neb2.scale.set(38, 24, 1);
     backdropGroup.add(neb2);
 
-    // 3. Distant ringed exoplanet in deep background
+    // 3. Dramatic sunlit ringed sapphire exoplanet sweeping below the station (matching cover art)
+    const planetTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 256;
+      const g = c.getContext("2d");
+      const bg = g.createLinearGradient(0, 0, 0, 256);
+      bg.addColorStop(0.0, "#1d4ed8");
+      bg.addColorStop(0.25, "#0284c7");
+      bg.addColorStop(0.5, "#0369a1");
+      bg.addColorStop(0.78, "#0f3d7a");
+      bg.addColorStop(1.0, "#0b1e47");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 512, 256);
+      // Swirling cyan ocean & atmospheric cloud bands
+      for (let i = 0; i < 42; i++) {
+        const y = 16 + (i / 42) * 224;
+        g.fillStyle = i % 3 === 0 ? "rgba(224,242,254,0.28)" : "rgba(56,189,248,0.18)";
+        g.beginPath();
+        g.ellipse(
+          (i * 97) % 512,
+          y,
+          55 + (i % 5) * 28,
+          4 + (i % 4) * 3.5,
+          (i % 2 ? 0.08 : -0.08),
+          0,
+          Math.PI * 2
+        );
+        g.fill();
+      }
+      // Bright polar & storm swirls
+      for (let s = 0; s < 14; s++) {
+        const sx = (s * 131 + 40) % 512;
+        const sy = 36 + (s * 53) % 184;
+        const rg = g.createRadialGradient(sx, sy, 2, sx, sy, 34);
+        rg.addColorStop(0, "rgba(240,249,255,0.55)");
+        rg.addColorStop(0.5, "rgba(125,211,252,0.22)");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = rg;
+        g.fillRect(sx - 36, sy - 36, 72, 72);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    })();
+
+    const ringTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 16;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 256, 0);
+      grad.addColorStop(0.0, "rgba(56,189,248,0)");
+      grad.addColorStop(0.14, "rgba(186,230,253,0.42)");
+      grad.addColorStop(0.32, "rgba(125,211,252,0.14)");
+      grad.addColorStop(0.48, "rgba(224,242,254,0.62)");
+      grad.addColorStop(0.65, "rgba(56,189,248,0.22)");
+      grad.addColorStop(0.82, "rgba(186,230,253,0.48)");
+      grad.addColorStop(1.0, "rgba(56,189,248,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 16);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    })();
+
     const planetGroup = new THREE.Group();
-    planetGroup.position.set(-22, -13, -24);
+    planetGroup.position.set(-14, -15, -22);
     const planetMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(6.8, 32, 24),
+      new THREE.SphereGeometry(11.5, 42, 32),
       new THREE.MeshStandardMaterial({
-        color: 0x0f2544,
-        emissive: 0x0a1c38,
-        emissiveIntensity: 0.45,
-        roughness: 0.78,
-        metalness: 0.15
+        map: planetTex,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.42,
+        roughness: 0.62,
+        metalness: 0.12
       })
     );
     planetGroup.add(planetMesh);
 
+    // Bright cyan sunlit atmospheric limb halo
     const atmoMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(7.15, 28, 20),
+      new THREE.SphereGeometry(12.2, 36, 26),
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
-        opacity: 0.11,
+        opacity: 0.24,
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
@@ -1095,19 +1161,39 @@
     );
     planetGroup.add(atmoMesh);
 
-    const ringMesh = new THREE.Mesh(
-      new THREE.RingGeometry(8.8, 12.6, 56),
-      new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+    const outerAtmo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: cyanGlowTex,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.52,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    outerAtmo.scale.set(34, 34, 1);
+    planetGroup.add(outerAtmo);
+
+    // Concentric shimmering planetary rings
+    const ringGeo = new THREE.RingGeometry(14.0, 22.5, 72, 1);
+    const rPos = ringGeo.attributes.position;
+    const rUv = ringGeo.attributes.uv;
+    for (let i = 0; i < rPos.count; i++) {
+      const dist = Math.hypot(rPos.getX(i), rPos.getY(i));
+      rUv.setXY(i, (dist - 14.0) / (22.5 - 14.0), 0.5);
+    }
+    const ringMesh = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({
+        map: ringTex,
+        transparent: true,
+        opacity: 0.65,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    ringMesh.rotation.x = Math.PI * 0.44;
-    ringMesh.rotation.y = 0.25;
+    ringMesh.rotation.x = Math.PI * 0.43;
+    ringMesh.rotation.y = 0.28;
     planetGroup.add(ringMesh);
 
     backdropGroup.add(planetGroup);

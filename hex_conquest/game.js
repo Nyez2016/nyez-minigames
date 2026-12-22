@@ -23,10 +23,19 @@
       fillTop: '#3b82f6',
       fillDark: '#173782',
       stroke: '#93c5fd',
-      borderOuter: '#1e3a8a',
+      borderOuter: '#172e6e',
       badgeBg: '#1d4ed8',
       text: '#eff6ff',
       glow: 'rgba(96, 165, 250, 0.55)',
+      turfTop: '#5f9e7e',
+      turfBot: '#387492',
+      tintOverlay: 'rgba(37, 118, 238, 0.34)',
+      ribbonGlow: 'rgba(56, 189, 248, 0.52)',
+      ribbonCore: '#60c5ff',
+      ribbonHot: '#e0f7ff',
+      roofTop: '#3b82f6',
+      roofDark: '#1d4ed8',
+      flagColor: '#60a5fa',
     },
     {
       id: 1,
@@ -37,10 +46,19 @@
       fillTop: '#ef4444',
       fillDark: '#7f1d1d',
       stroke: '#fca5a5',
-      borderOuter: '#7f1d1d',
+      borderOuter: '#6b1818',
       badgeBg: '#b91c1c',
       text: '#fef2f2',
       glow: 'rgba(248, 113, 113, 0.55)',
+      turfTop: '#a76e52',
+      turfBot: '#8b413d',
+      tintOverlay: 'rgba(220, 48, 48, 0.34)',
+      ribbonGlow: 'rgba(251, 113, 85, 0.54)',
+      ribbonCore: '#ff6b57',
+      ribbonHot: '#ffe6dc',
+      roofTop: '#ef4444',
+      roofDark: '#991b1b',
+      flagColor: '#f87171',
     },
     {
       id: 2,
@@ -51,10 +69,19 @@
       fillTop: '#f59e0b',
       fillDark: '#78350f',
       stroke: '#fde68a',
-      borderOuter: '#78350f',
+      borderOuter: '#6d350d',
       badgeBg: '#b45309',
       text: '#fffbeb',
       glow: 'rgba(251, 191, 36, 0.55)',
+      turfTop: '#b79e42',
+      turfBot: '#946e26',
+      tintOverlay: 'rgba(234, 152, 18, 0.32)',
+      ribbonGlow: 'rgba(251, 191, 36, 0.52)',
+      ribbonCore: '#fbbf24',
+      ribbonHot: '#fef9c3',
+      roofTop: '#f59e0b',
+      roofDark: '#b45309',
+      flagColor: '#fcd34d',
     },
     {
       id: 3,
@@ -69,19 +96,37 @@
       badgeBg: '#047857',
       text: '#ecfdf5',
       glow: 'rgba(52, 211, 153, 0.55)',
+      turfTop: '#4aa86f',
+      turfBot: '#217d5a',
+      tintOverlay: 'rgba(16, 185, 129, 0.32)',
+      ribbonGlow: 'rgba(52, 211, 153, 0.52)',
+      ribbonCore: '#34d399',
+      ribbonHot: '#d1fae5',
+      roofTop: '#10b981',
+      roofDark: '#047857',
+      flagColor: '#6ee7b7',
     },
   ];
 
   const NEUTRAL_STYLE = {
     name: 'Neutral',
-    fill: '#475569',
-    fillTop: '#64748b',
-    fillDark: '#263244',
-    stroke: '#94a3b8',
-    borderOuter: '#1e293b',
-    badgeBg: '#334155',
+    fill: '#6b8546',
+    fillTop: '#8aa35c',
+    fillDark: '#3f4f32',
+    stroke: '#cbd5c0',
+    borderOuter: '#394630',
+    badgeBg: '#475569',
     text: '#e2e8f0',
-    glow: 'rgba(148, 163, 184, 0.4)',
+    glow: 'rgba(148, 163, 184, 0.35)',
+    turfTop: '#96b359',
+    turfBot: '#6f8e3d',
+    tintOverlay: 'rgba(120, 148, 72, 0.08)',
+    ribbonGlow: 'rgba(180, 196, 156, 0.16)',
+    ribbonCore: '#b8c4a0',
+    ribbonHot: '#eef2e3',
+    roofTop: '#78716c',
+    roofDark: '#44403c',
+    flagColor: '#cbd5e1',
   };
 
   const MAP_PRESETS = {
@@ -404,11 +449,42 @@
 
     // Visual effects
     particles: [],
+    coins: [],
+    diceFx: [],
     popups: [],
     clashAnims: [],
     captureWaves: [],
+    clouds: [],
+    sparkles: [],
     time: 0,
   };
+
+  // Initialize drifting cloud shadows & sunlit sea glints
+  function initAtmosphere() {
+    state.clouds = [];
+    for (let i = 0; i < 6; i++) {
+      state.clouds.push({
+        u: Math.random(),
+        v: Math.random(),
+        rx: 130 + Math.random() * 140,
+        ry: 55 + Math.random() * 55,
+        speed: 0.008 + Math.random() * 0.009,
+        alpha: 0.045 + Math.random() * 0.04,
+        rot: -0.25 + Math.random() * 0.3,
+      });
+    }
+    state.sparkles = [];
+    for (let i = 0; i < 42; i++) {
+      state.sparkles.push({
+        u: Math.random(),
+        v: Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.4 + Math.random() * 2.2,
+        size: 1.5 + Math.random() * 2.6,
+      });
+    }
+  }
+  initAtmosphere();
 
   // ==================== HEX MATH HELPERS ====================
   function hexKey(q, r) {
@@ -557,10 +633,61 @@
     const cellMap = new Map();
     for (const c of bestMap) cellMap.set(hexKey(c.q, c.r), c);
 
-    // Build final hex objects
+    // Build final hex objects with deterministic diorama props
     state.hexes = [];
     state.hexMap = new Map();
+    const hash2d = (q, r, salt) => {
+      const v = Math.sin(q * 127.1 + r * 311.7 + salt * 74.7) * 43758.5453123;
+      return v - Math.floor(v);
+    };
+
     for (const c of cellMap.values()) {
+      const h1 = hash2d(c.q, c.r, 1);
+      const h2 = hash2d(c.q, c.r, 2);
+      const h3 = hash2d(c.q, c.r, 3);
+      const h4 = hash2d(c.q, c.r, 4);
+
+      // Handcrafted miniature pine trees tucked neatly in hex corners
+      const trees = [];
+      const rockCrag = h2 > 0.78 && h1 < 0.55;
+      if (!rockCrag) {
+        const treeSlots = [
+          { dx: -0.52, dy: -0.22, s: 0.92, side: 'left' },
+          { dx: -0.36, dy: -0.46, s: 0.84, side: 'left' },
+          { dx: 0.46, dy: -0.26, s: 0.9, side: 'right' },
+          { dx: 0.28, dy: -0.5, s: 0.8, side: 'right' },
+          { dx: -0.44, dy: 0.28, s: 0.82, side: 'bottom' },
+          { dx: 0.46, dy: 0.24, s: 0.85, side: 'bottom' },
+        ];
+        const count = h1 < 0.28 ? 3 : h1 < 0.65 ? 2 : 1;
+        const startIdx = Math.floor(h3 * treeSlots.length);
+        for (let tIdx = 0; tIdx < count; tIdx++) {
+          const slot = treeSlots[(startIdx + tIdx * 2) % treeSlots.length];
+          const jx = (hash2d(c.q, c.r, 10 + tIdx) - 0.5) * 0.08;
+          const jy = (hash2d(c.q, c.r, 20 + tIdx) - 0.5) * 0.08;
+          trees.push({
+            dx: slot.dx + jx,
+            dy: slot.dy + jy,
+            s: slot.s * (0.85 + hash2d(c.q, c.r, 30 + tIdx) * 0.3),
+            side: slot.side,
+            tint: hash2d(c.q, c.r, 40 + tIdx),
+          });
+        }
+      }
+
+      // Tiny meadow flowers & grass tufts
+      const tufts = [];
+      for (let fIdx = 0; fIdx < 4; fIdx++) {
+        const ang = hash2d(c.q, c.r, 50 + fIdx) * Math.PI * 2;
+        const rad = 0.22 + hash2d(c.q, c.r, 60 + fIdx) * 0.48;
+        tufts.push({
+          dx: Math.cos(ang) * rad,
+          dy: Math.sin(ang) * rad,
+          flower: hash2d(c.q, c.r, 70 + fIdx) > 0.62,
+          fColor: hash2d(c.q, c.r, 80 + fIdx) > 0.5 ? '#fef08a' : '#ffffff',
+        });
+      }
+
       const h = {
         q: c.q,
         r: c.r,
@@ -572,10 +699,22 @@
         transferredIn: false,
         shade: (Math.sin(c.q * 12.9898 + c.r * 78.233) * 43758.5453) % 1,
         pulse: 0,
+        decor: {
+          trees,
+          rockCrag,
+          rockSide: h3 > 0.5 ? 1 : -1,
+          tufts,
+          windPhase: h1 * Math.PI * 2,
+          flagPhase: h2 * Math.PI * 2,
+          cliffSeed: h4,
+        },
       };
       state.hexes.push(h);
       state.hexMap.set(h.key, h);
     }
+
+    // Painter's order (top rows first, then left-to-right) for authentic 3D diorama overlap
+    state.hexes.sort((a, b) => (a.r - b.r) || (a.q - b.q));
 
     // Place 4 Faction Capitals as far apart as possible
     const capitals = pickSpacedCapitals(state.hexes, 4);
@@ -816,14 +955,52 @@
     });
   }
 
+  function spawnCoinFountain(x, y, count = 7) {
+    for (let i = 0; i < count; i++) {
+      const spread = (Math.random() - 0.5) * 115;
+      state.coins.push({
+        x: x + (Math.random() - 0.5) * 12,
+        y: y - 4,
+        vx: spread,
+        vy: -95 - Math.random() * 75,
+        spin: Math.random() * Math.PI * 2,
+        vspin: 7 + Math.random() * 6,
+        size: 3.4 + Math.random() * 1.8,
+        life: 0.72 + Math.random() * 0.35,
+        maxLife: 1.07,
+      });
+    }
+  }
+
+  function spawnDiceBurst(x, y, atkColor, defColor) {
+    const specs = [
+      { vx: -58 - Math.random() * 35, vy: -85 - Math.random() * 45, color: atkColor, val: 1 + Math.floor(Math.random() * 6) },
+      { vx: 58 + Math.random() * 35, vy: -85 - Math.random() * 45, color: defColor, val: 1 + Math.floor(Math.random() * 6) },
+    ];
+    for (const sp of specs) {
+      state.diceFx.push({
+        x,
+        y,
+        vx: sp.vx,
+        vy: sp.vy,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() > 0.5 ? 1 : -1) * (9 + Math.random() * 6),
+        val: sp.val,
+        color: sp.color,
+        life: 0.62,
+        maxLife: 0.62,
+      });
+    }
+  }
+
   function spawnCaptureWave(hex, color) {
     const pos = axialToPixel(hex.q, hex.r);
     state.captureWaves.push({
       x: pos.x,
       y: pos.y,
       color,
-      life: 0.55,
-      maxLife: 0.55,
+      life: 0.72,
+      maxLife: 0.72,
     });
   }
 
@@ -867,20 +1044,25 @@
     const midX = (pA.x + pD.x) * 0.5;
     const midY = (pA.y + pD.y) * 0.5;
 
-    // Lunge animation
+    // Lunge & crossed-swords clash animation
     state.clashAnims.push({
+      type: 'attack',
       fromX: pA.x,
       fromY: pA.y,
       toX: pD.x,
       toY: pD.y,
-      color: getFactionStyle(atkOwner).fillTop,
+      midX,
+      midY,
+      color: getFactionStyle(atkOwner).ribbonCore || getFactionStyle(atkOwner).fillTop,
       won: atkWon,
-      life: 0.32,
-      maxLife: 0.32,
+      life: 0.44,
+      maxLife: 0.44,
     });
 
     sfx.clash();
-    spawnParticles(midX, midY, '#fde047', 12, 130);
+    spawnParticles(midX, midY, '#fef08a', 14, 155);
+    spawnParticles(midX, midY, '#ffffff', 8, 120);
+    spawnDiceBurst(midX, midY, getFactionStyle(atkOwner).fillTop, getFactionStyle(defOwner).fillTop);
 
     if (atkOwner === 0) {
       state.matchStats.battlesFought++;
@@ -899,6 +1081,7 @@
       // Plunder bonus for capturing enemy territory
       if (defOwner >= 0) {
         state.factions[atkOwner].gold += PLUNDER_GOLD;
+        spawnCoinFountain(pD.x, pD.y, 7);
       }
 
       if (atkOwner === 0) {
@@ -910,8 +1093,8 @@
       sfx.capture();
       triggerShake(5.5, 0.22);
       const atkStyle = getFactionStyle(atkOwner);
-      spawnParticles(pD.x, pD.y, atkStyle.stroke, 18, 165);
-      spawnCaptureWave(defender, atkStyle.stroke);
+      spawnParticles(pD.x, pD.y, atkStyle.ribbonCore || atkStyle.stroke, 22, 180);
+      spawnCaptureWave(defender, atkStyle.ribbonCore || atkStyle.stroke);
       spawnPopup(
         pD.x,
         pD.y - state.hexSize * 0.45,
@@ -975,14 +1158,17 @@
     const pFrom = axialToPixel(fromHex.q, fromHex.r);
     const pTo = axialToPixel(toHex.q, toHex.r);
     state.clashAnims.push({
+      type: 'transfer',
       fromX: pFrom.x,
       fromY: pFrom.y,
       toX: pTo.x,
       toY: pTo.y,
-      color: getFactionStyle(fromHex.owner).stroke,
+      midX: (pFrom.x + pTo.x) * 0.5,
+      midY: (pFrom.y + pTo.y) * 0.5,
+      color: getFactionStyle(fromHex.owner).ribbonCore || getFactionStyle(fromHex.owner).stroke,
       won: true,
-      life: 0.24,
-      maxLife: 0.24,
+      life: 0.26,
+      maxLife: 0.26,
     });
 
     sfx.march();
@@ -1025,6 +1211,7 @@
     const p = axialToPixel(hex.q, hex.r);
     sfx.coin();
     spawnParticles(p.x, p.y, '#fde047', 12, 100);
+    spawnCoinFountain(p.x, p.y, 6);
     spawnPopup(p.x, p.y - state.hexSize * 0.35, 'FARM', '#fde68a', '+2g/turn', 1.0, 1.15);
     updateHUD();
     return true;
@@ -1170,6 +1357,13 @@
     state.isProcessingTurn = false;
     sfx.turnHorn();
     sfx.coin();
+    // Celebratory gold coin fountain from player's farms / territories
+    const playerFarms = state.hexes.filter((h) => h.owner === 0 && h.farm);
+    const coinSources = playerFarms.length ? playerFarms.slice(0, 5) : getOwnedHexes(0).slice(0, 3);
+    for (const src of coinSources) {
+      const sp = axialToPixel(src.q, src.r);
+      spawnCoinFountain(sp.x, sp.y - state.hexSize * 0.2, 4);
+    }
     showToast(`Turn ${state.turn} — Collected +${income} Gold`);
     updateHUD();
   }
@@ -1375,6 +1569,8 @@
     state.selectedKey = null;
     state.hoveredKey = null;
     state.particles = [];
+    state.coins = [];
+    state.diceFx = [];
     state.popups = [];
     state.clashAnims = [];
     state.captureWaves = [];
@@ -1823,7 +2019,7 @@
 
   window.addEventListener('resize', handleResize);
 
-  // ==================== CANVAS RENDERING ====================
+  // ==================== CANVAS RENDERING (SUNLIT DIORAMA) ====================
   function roundRectPath(x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -1857,161 +2053,753 @@
     ctx.closePath();
   }
 
-  function drawOcean(t) {
+  function drawOcean(t, dt) {
     const w = state.width;
     const h = state.height;
 
-    const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-    grad.addColorStop(0, '#0f3052');
-    grad.addColorStop(0.55, '#092038');
-    grad.addColorStop(1, '#040e1a');
-    ctx.fillStyle = grad;
+    // 1. Sunlit turquoise-to-deep-cerulean ocean gradient (warm sun from top-left)
+    const seaGrad = ctx.createLinearGradient(0, 0, w, h);
+    seaGrad.addColorStop(0, '#2c7e9e');
+    seaGrad.addColorStop(0.28, '#1b6489');
+    seaGrad.addColorStop(0.68, '#104468');
+    seaGrad.addColorStop(1, '#092742');
+    ctx.fillStyle = seaGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle animated ocean wave bands
-    ctx.save();
-    ctx.strokeStyle = 'rgba(96, 175, 240, 0.065)';
-    ctx.lineWidth = 1.6;
-    const spacing = 46;
-    for (let y = -20; y < h + 40; y += spacing) {
+    // 2. Warm top-left sunlight glare wash across the water
+    const sunGrad = ctx.createRadialGradient(w * 0.14, h * 0.1, 10, w * 0.24, h * 0.22, Math.max(w, h) * 0.65);
+    sunGrad.addColorStop(0, 'rgba(255, 246, 206, 0.28)');
+    sunGrad.addColorStop(0.35, 'rgba(165, 243, 252, 0.12)');
+    sunGrad.addColorStop(1, 'rgba(165, 243, 252, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 3. Subtle submerged ocean hex grid (signature tabletop diorama look)
+    const size = state.hexSize;
+    if (size >= 16) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(186, 236, 255, 0.075)';
+      ctx.lineWidth = 1;
+      const stepY = size * 1.5;
+      const stepX = size * SQRT3;
+      const minR = Math.floor((-state.offsetY - size * 2) / stepY);
+      const maxR = Math.ceil((h - state.offsetY + size * 2) / stepY);
       ctx.beginPath();
-      const phase = y * 0.03 + t * 0.75;
-      for (let x = 0; x <= w; x += 36) {
-        const wy = y + Math.sin(x * 0.012 + phase) * 7 + Math.cos(x * 0.006 - t * 0.4) * 4;
+      for (let r = minR; r <= maxR; r++) {
+        const py = stepY * r + state.offsetY;
+        const minQ = Math.floor((-state.offsetX - size * 2) / stepX - r * 0.5);
+        const maxQ = Math.ceil((w - state.offsetX + size * 2) / stepX - r * 0.5);
+        for (let q = minQ; q <= maxQ; q++) {
+          const px = stepX * (q + r * 0.5) + state.offsetX;
+          // Draw 3 unique edges per hex to avoid double-drawing seams
+          const c0 = hexCorner(px, py, size, 0);
+          const c1 = hexCorner(px, py, size, 1);
+          const c2 = hexCorner(px, py, size, 2);
+          const c3 = hexCorner(px, py, size, 3);
+          ctx.moveTo(c0.x, c0.y);
+          ctx.lineTo(c1.x, c1.y);
+          ctx.lineTo(c2.x, c2.y);
+          ctx.lineTo(c3.x, c3.y);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Shimmering animated sunlit caustic wave ripples
+    ctx.save();
+    ctx.lineCap = 'round';
+    const rowSpacing = 38;
+    for (let y = -10; y < h + 30; y += rowSpacing) {
+      const sunFactor = Math.max(0.25, 1 - (y / h) * 0.65);
+      ctx.strokeStyle = `rgba(186, 240, 255, ${(0.075 * sunFactor).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const phase = y * 0.035 + t * 0.95;
+      for (let x = 0; x <= w; x += 34) {
+        const wy = y + Math.sin(x * 0.014 + phase) * 5.5 + Math.cos(x * 0.007 - t * 0.55) * 3.5;
         if (x === 0) ctx.moveTo(x, wy);
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
+
+      // Short bright sunlit crest flecks
+      ctx.strokeStyle = `rgba(255, 252, 232, ${(0.11 * sunFactor).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      const drift = ((t * 22 + y * 2.3) % 160);
+      for (let x = -80 + drift; x < w + 40; x += 160) {
+        const segY = y + Math.sin(x * 0.014 + phase) * 5.5 + 2;
+        ctx.beginPath();
+        ctx.moveTo(x, segY);
+        ctx.lineTo(x + 22, segY - 1.5);
+        ctx.stroke();
+      }
     }
 
-    // Subtle cartographic compass/rhumb lines
-    ctx.strokeStyle = 'rgba(148, 184, 224, 0.035)';
-    ctx.lineWidth = 1;
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
+    // 5. Sparkling sunlight glints on the sea
+    for (const sp of state.sparkles) {
+      const sx = sp.u * w;
+      const sy = sp.v * h;
+      const tw = Math.sin(t * sp.speed + sp.phase);
+      if (tw <= 0.25) continue;
+      const alpha = (tw - 0.25) * 0.85 * Math.max(0.2, 1 - (sx / w) * 0.55 - (sy / h) * 0.35);
+      if (alpha <= 0.02) continue;
+      const r = sp.size * (0.7 + tw * 0.5);
+      ctx.fillStyle = `rgba(255, 253, 235, ${alpha.toFixed(3)})`;
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * Math.max(w, h), cy + Math.sin(a) * Math.max(w, h));
+      ctx.moveTo(sx, sy - r * 1.8);
+      ctx.lineTo(sx + r * 0.45, sy - r * 0.45);
+      ctx.lineTo(sx + r * 1.8, sy);
+      ctx.lineTo(sx + r * 0.45, sy + r * 0.45);
+      ctx.lineTo(sx, sy + r * 1.8);
+      ctx.lineTo(sx - r * 0.45, sy + r * 0.45);
+      ctx.lineTo(sx - r * 1.8, sy);
+      ctx.lineTo(sx - r * 0.45, sy - r * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 6. Subtle drifting cloud shadows gliding over the sea
+    for (const cl of state.clouds) {
+      cl.u += cl.speed * dt;
+      cl.v += cl.speed * 0.28 * dt;
+      if (cl.u > 1.25) cl.u = -0.25;
+      if (cl.v > 1.25) cl.v = -0.25;
+      const cx = cl.u * w;
+      const cy = cl.v * h;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(cl.rot);
+      const cg = ctx.createRadialGradient(0, 0, cl.ry * 0.15, 0, 0, cl.rx);
+      cg.addColorStop(0, `rgba(4, 20, 38, ${cl.alpha.toFixed(3)})`);
+      cg.addColorStop(0.65, `rgba(6, 26, 48, ${(cl.alpha * 0.45).toFixed(3)})`);
+      cg.addColorStop(1, 'rgba(6, 26, 48, 0)');
+      ctx.fillStyle = cg;
+      ctx.scale(1, cl.ry / cl.rx);
+      ctx.beginPath();
+      ctx.arc(0, 0, cl.rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCoastalShallows(t, size, cliffDepth) {
+    const foamPulse = Math.sin(t * 2.15) * 2.4;
+
+    ctx.save();
+    // Outer turquoise reef shoal glow
+    ctx.fillStyle = 'rgba(45, 220, 206, 0.23)';
+    for (const hex of state.hexes) {
+      const p = axialToPixel(hex.q, hex.r);
+      traceHex(p.x, p.y + cliffDepth * 0.55, size + 13.5 + foamPulse * 0.9);
+      ctx.fill();
+    }
+
+    // Bright shallow aquamarine lagoon ring
+    ctx.fillStyle = 'rgba(110, 238, 250, 0.28)';
+    for (const hex of state.hexes) {
+      const p = axialToPixel(hex.q, hex.r);
+      traceHex(p.x, p.y + cliffDepth * 0.5, size + 6.8 + foamPulse * 0.5);
+      ctx.fill();
+    }
+
+    // Subtle warm sandy seabed & animated white surf foam hugging every coastline
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const hex of state.hexes) {
+      const p = axialToPixel(hex.q, hex.r);
+      for (let i = 0; i < 6; i++) {
+        const nbr = state.hexMap.get(hexKey(hex.q + HEX_DIRS[i].q, hex.r + HEX_DIRS[i].r));
+        if (nbr) continue;
+
+        const yShift = (i === 0 || i === 1) ? cliffDepth * 0.92 : cliffDepth * 0.35;
+        const wavePhase = t * 2.4 + hex.q * 0.8 + hex.r * 1.15 + i * 0.9;
+        const waveOut = 2.8 + Math.sin(wavePhase) * 1.9;
+
+        // Soft sandy beach rim
+        const s1 = hexCorner(p.x, p.y + yShift, size + 2.6, i);
+        const s2 = hexCorner(p.x, p.y + yShift, size + 2.6, (i + 1) % 6);
+        ctx.beginPath();
+        ctx.moveTo(s1.x, s1.y);
+        ctx.lineTo(s2.x, s2.y);
+        ctx.strokeStyle = 'rgba(242, 220, 168, 0.44)';
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+
+        // Outer translucent surf mist
+        const f1 = hexCorner(p.x, p.y + yShift, size + waveOut + 2.4, i);
+        const f2 = hexCorner(p.x, p.y + yShift, size + waveOut + 2.4, (i + 1) % 6);
+        const mx = (f1.x + f2.x) * 0.5 + Math.cos(wavePhase) * 1.6;
+        const my = (f1.y + f2.y) * 0.5 + Math.sin(wavePhase) * 1.6;
+
+        ctx.beginPath();
+        ctx.moveTo(f1.x, f1.y);
+        ctx.quadraticCurveTo(mx, my, f2.x, f2.y);
+        ctx.strokeStyle = `rgba(224, 249, 255, ${(0.3 + 0.16 * Math.sin(wavePhase)).toFixed(3)})`;
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+
+        // Crisp white foam crest
+        const w1 = hexCorner(p.x, p.y + yShift, size + waveOut * 0.72, i);
+        const w2 = hexCorner(p.x, p.y + yShift, size + waveOut * 0.72, (i + 1) % 6);
+        ctx.beginPath();
+        ctx.moveTo(w1.x, w1.y);
+        ctx.lineTo(w2.x, w2.y);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.56 + 0.28 * Math.sin(wavePhase + 0.4)).toFixed(3)})`;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawHexCliffs(size, cliffDepth) {
+    const lipH = Math.max(2, cliffDepth * 0.24);
+
+    for (const hex of state.hexes) {
+      const p = axialToPixel(hex.q, hex.r);
+      const c0 = hexCorner(p.x, p.y, size - 0.4, 0); // bottom-right
+      const c1 = hexCorner(p.x, p.y, size - 0.4, 1); // bottom
+      const c2 = hexCorner(p.x, p.y, size - 0.4, 2); // bottom-left
+
+      // Soft cast shadow into the turquoise water below
+      ctx.fillStyle = 'rgba(4, 22, 38, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(c2.x, c2.y + cliffDepth * 0.8);
+      ctx.lineTo(c1.x, c1.y + cliffDepth * 0.9);
+      ctx.lineTo(c0.x, c0.y + cliffDepth * 0.8);
+      ctx.lineTo(c0.x + 2, c0.y + cliffDepth + 4.5);
+      ctx.lineTo(c1.x + 2, c1.y + cliffDepth + 5.5);
+      ctx.lineTo(c2.x + 1, c2.y + cliffDepth + 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left-front cliff face (corners 2 -> 1): catches warm top-left sunlight
+      const leftGrad = ctx.createLinearGradient(0, c2.y, 0, c1.y + cliffDepth);
+      leftGrad.addColorStop(0, '#9d7c58');
+      leftGrad.addColorStop(0.55, '#7a5c40');
+      leftGrad.addColorStop(1, '#4d3a2a');
+      ctx.fillStyle = leftGrad;
+      ctx.beginPath();
+      ctx.moveTo(c2.x, c2.y);
+      ctx.lineTo(c1.x, c1.y);
+      ctx.lineTo(c1.x, c1.y + cliffDepth);
+      ctx.lineTo(c2.x, c2.y + cliffDepth);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit mossy overhang lip on left cliff
+      ctx.fillStyle = '#5f8735';
+      ctx.beginPath();
+      ctx.moveTo(c2.x, c2.y);
+      ctx.lineTo(c1.x, c1.y);
+      ctx.lineTo(c1.x, c1.y + lipH);
+      ctx.lineTo(c2.x, c2.y + lipH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right-front cliff face (corners 1 -> 0): cool shaded rock face
+      const rightGrad = ctx.createLinearGradient(0, c0.y, 0, c1.y + cliffDepth);
+      rightGrad.addColorStop(0, '#6a503c');
+      rightGrad.addColorStop(0.55, '#4b382a');
+      rightGrad.addColorStop(1, '#2f231b');
+      ctx.fillStyle = rightGrad;
+      ctx.beginPath();
+      ctx.moveTo(c1.x, c1.y);
+      ctx.lineTo(c0.x, c0.y);
+      ctx.lineTo(c0.x, c0.y + cliffDepth);
+      ctx.lineTo(c1.x, c1.y + cliffDepth);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shaded mossy lip on right cliff
+      ctx.fillStyle = '#3f5f24';
+      ctx.beginPath();
+      ctx.moveTo(c1.x, c1.y);
+      ctx.lineTo(c0.x, c0.y);
+      ctx.lineTo(c0.x, c0.y + lipH);
+      ctx.lineTo(c1.x, c1.y + lipH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle sedimentary strata & vertical cliff facet lines
+      const strataY = cliffDepth * 0.62;
+      ctx.strokeStyle = 'rgba(255, 232, 198, 0.16)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(c2.x, c2.y + strataY);
+      ctx.lineTo(c1.x, c1.y + strataY);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(18, 12, 8, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(c1.x, c1.y);
+      ctx.lineTo(c1.x, c1.y + cliffDepth);
+      const crackT = 0.35 + (hex.decor ? hex.decor.cliffSeed * 0.35 : 0.15);
+      const lx = c2.x + (c1.x - c2.x) * crackT;
+      const ly = c2.y + (c1.y - c2.y) * crackT;
+      ctx.moveTo(lx, ly + lipH);
+      ctx.lineTo(lx, ly + cliffDepth * 0.92);
+      ctx.stroke();
+    }
+  }
+
+  function drawWheatTerrace(cx, cy, size, t, phase) {
+    ctx.save();
+    traceHex(cx, cy, size - 3.6);
+    ctx.clip();
+
+    // Rich sunlit golden base
+    const wGrad = ctx.createLinearGradient(cx - size, cy - size, cx + size, cy + size);
+    wGrad.addColorStop(0, '#f8d35c');
+    wGrad.addColorStop(0.55, '#e6b134');
+    wGrad.addColorStop(1, '#c98e1e');
+    ctx.fillStyle = wGrad;
+    ctx.fillRect(cx - size, cy - size, size * 2, size * 2);
+
+    // Furrowed golden wheat rows with gentle breeze shimmer
+    const stripeSpacing = Math.max(4.5, size * 0.14);
+    const sway = Math.sin(t * 2.2 + phase) * 1.4;
+    ctx.lineWidth = Math.max(1.4, stripeSpacing * 0.38);
+    for (let oy = -size; oy <= size; oy += stripeSpacing) {
+      ctx.strokeStyle = 'rgba(154, 96, 12, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(cx - size, cy + oy);
+      ctx.lineTo(cx + size, cy + oy - size * 0.16);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 247, 178, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(cx - size + sway, cy + oy + stripeSpacing * 0.45);
+      ctx.lineTo(cx + size + sway, cy + oy - size * 0.16 + stripeSpacing * 0.45);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  function drawFarmIcon(x, y, s) {
+  function drawPineTree(x, y, s, tint) {
     ctx.save();
     ctx.translate(x, y);
 
-    // Circular warm emblem
-    ctx.fillStyle = 'rgba(20, 28, 42, 0.72)';
+    // Soft cast shadow
+    ctx.fillStyle = 'rgba(12, 26, 18, 0.34)';
     ctx.beginPath();
-    ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.2, s * 0.15, s * 0.55, s * 0.25, 0.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fcd34d';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
 
-    // Stylized wheat stalk / windmill icon
-    ctx.strokeStyle = '#fde047';
-    ctx.fillStyle = '#fde047';
-    ctx.lineWidth = Math.max(1.3, s * 0.18);
-    ctx.lineCap = 'round';
+    // Trunk
+    ctx.fillStyle = '#5c3c24';
+    ctx.fillRect(-s * 0.12, -s * 0.18, s * 0.24, s * 0.32);
 
-    ctx.beginPath();
-    ctx.moveTo(0, s * 0.45);
-    ctx.lineTo(0, -s * 0.45);
-    ctx.stroke();
+    // 3 stacked conifer tiers (shaded right, sunlit left)
+    const darkGreen = tint > 0.5 ? '#1e522b' : '#1b4a2c';
+    const midGreen = tint > 0.5 ? '#2f7a38' : '#2a6f3a';
+    const litGreen = tint > 0.5 ? '#58a846' : '#4a9845';
 
-    // Wheat grains
-    const offsets = [-0.22, 0.06, 0.3];
-    for (const oy of offsets) {
+    const tiers = [
+      { yBase: -s * 0.12, w: s * 0.58, h: s * 0.62 },
+      { yBase: -s * 0.46, w: s * 0.46, h: s * 0.54 },
+      { yBase: -s * 0.78, w: s * 0.33, h: s * 0.46 },
+    ];
+
+    for (const tr of tiers) {
+      // Full cone
+      ctx.fillStyle = midGreen;
       ctx.beginPath();
-      ctx.ellipse(-s * 0.24, -s * oy, s * 0.18, s * 0.1, -0.6, 0, Math.PI * 2);
+      ctx.moveTo(0, tr.yBase - tr.h);
+      ctx.lineTo(tr.w, tr.yBase);
+      ctx.lineTo(-tr.w, tr.yBase);
+      ctx.closePath();
       ctx.fill();
+
+      // Sunlit left facet
+      ctx.fillStyle = litGreen;
       ctx.beginPath();
-      ctx.ellipse(s * 0.24, -s * oy, s * 0.18, s * 0.1, 0.6, 0, Math.PI * 2);
+      ctx.moveTo(0, tr.yBase - tr.h);
+      ctx.lineTo(0, tr.yBase);
+      ctx.lineTo(-tr.w, tr.yBase);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shaded right edge
+      ctx.fillStyle = darkGreen;
+      ctx.beginPath();
+      ctx.moveTo(0, tr.yBase - tr.h);
+      ctx.lineTo(tr.w, tr.yBase);
+      ctx.lineTo(tr.w * 0.22, tr.yBase);
+      ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
   }
 
-  function drawFortIcon(x, y, s) {
+  function drawRockCrag(x, y, s) {
     ctx.save();
     ctx.translate(x, y);
 
-    ctx.fillStyle = 'rgba(20, 28, 42, 0.78)';
+    // Shadow
+    ctx.fillStyle = 'rgba(14, 24, 30, 0.32)';
     ctx.beginPath();
-    ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.18, s * 0.1, s * 0.8, s * 0.3, 0.1, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
 
-    // Battlement tower silhouette
-    ctx.fillStyle = '#e2e8f0';
-    const w = s * 0.95;
-    const h = s * 0.82;
+    // Sunlit left slope
+    ctx.fillStyle = '#9ca3af';
     ctx.beginPath();
-    ctx.moveTo(-w * 0.5, h * 0.5);
-    ctx.lineTo(-w * 0.5, -h * 0.45);
-    ctx.lineTo(-w * 0.25, -h * 0.45);
-    ctx.lineTo(-w * 0.25, -h * 0.18);
-    ctx.lineTo(-w * 0.12, -h * 0.18);
-    ctx.lineTo(-w * 0.12, -h * 0.45);
-    ctx.lineTo(w * 0.12, -h * 0.45);
-    ctx.lineTo(w * 0.12, -h * 0.18);
-    ctx.lineTo(w * 0.25, -h * 0.18);
-    ctx.lineTo(w * 0.25, -h * 0.45);
-    ctx.lineTo(w * 0.5, -h * 0.45);
-    ctx.lineTo(w * 0.5, h * 0.5);
+    ctx.moveTo(-s * 0.72, s * 0.08);
+    ctx.lineTo(-s * 0.06, -s * 0.95);
+    ctx.lineTo(s * 0.14, s * 0.12);
     ctx.closePath();
     ctx.fill();
+
+    // Shaded right slope
+    ctx.fillStyle = '#5b6472';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.06, -s * 0.95);
+    ctx.lineTo(s * 0.72, s * 0.08);
+    ctx.lineTo(s * 0.14, s * 0.12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp sunlit snow cap
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.06, -s * 0.95);
+    ctx.lineTo(-s * 0.3, -s * 0.56);
+    ctx.lineTo(-s * 0.08, -s * 0.64);
+    ctx.lineTo(s * 0.05, -s * 0.54);
+    ctx.lineTo(s * 0.22, -s * 0.56);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 
-  function drawArmyBadge(cx, cy, hex, style, size) {
-    const r = Math.max(10, size * 0.34);
+  function drawWindmill(x, y, s, angle) {
     ctx.save();
-    ctx.translate(cx, cy + size * 0.03);
+    ctx.translate(x, y);
 
-    // Subtle drop shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(28, 20, 8, 0.32)';
     ctx.beginPath();
-    ctx.moveTo(0, r * 1.15);
-    ctx.quadraticCurveTo(r * 0.92, r * 0.55, r * 0.88, -r * 0.65);
-    ctx.lineTo(0, -r * 0.92);
-    ctx.lineTo(-r * 0.88, -r * 0.65);
-    ctx.quadraticCurveTo(-r * 0.92, r * 0.55, 0, r * 1.15);
-    ctx.closePath();
+    ctx.ellipse(s * 0.22, s * 0.42, s * 0.62, s * 0.26, 0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Heraldic Shield Body
-    ctx.translate(0, -1.5);
-    const shieldGrad = ctx.createLinearGradient(0, -r, 0, r);
-    shieldGrad.addColorStop(0, style.fillTop);
-    shieldGrad.addColorStop(1, style.fillDark);
-    ctx.fillStyle = shieldGrad;
+    // Tapered timber & cream-plaster tower
+    const towerGrad = ctx.createLinearGradient(-s * 0.4, 0, s * 0.4, 0);
+    towerGrad.addColorStop(0, '#f3e5c8');
+    towerGrad.addColorStop(0.55, '#d9bf94');
+    towerGrad.addColorStop(1, '#a68558');
+    ctx.fillStyle = towerGrad;
     ctx.beginPath();
-    ctx.moveTo(0, r * 1.12);
-    ctx.quadraticCurveTo(r * 0.9, r * 0.52, r * 0.85, -r * 0.65);
-    ctx.lineTo(0, -r * 0.92);
-    ctx.lineTo(-r * 0.85, -r * 0.65);
-    ctx.quadraticCurveTo(-r * 0.9, r * 0.52, 0, r * 1.12);
+    ctx.moveTo(-s * 0.42, s * 0.42);
+    ctx.lineTo(-s * 0.28, -s * 0.38);
+    ctx.lineTo(s * 0.28, -s * 0.38);
+    ctx.lineTo(s * 0.42, s * 0.42);
     ctx.closePath();
     ctx.fill();
-
-    // Shield rim (golden rim if fort or maxed, else bright faction rim)
-    ctx.lineWidth = hex.fort ? 2.1 : 1.5;
-    ctx.strokeStyle = hex.fort ? '#fde68a' : style.stroke;
+    ctx.strokeStyle = '#6b4927';
+    ctx.lineWidth = Math.max(0.8, s * 0.06);
     ctx.stroke();
 
-    // Unit count number
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${Math.round(r * 1.05)}px "Segoe UI", system-ui, sans-serif`;
+    // Tiny arched doorway
+    ctx.fillStyle = '#4a2f18';
+    ctx.beginPath();
+    ctx.arc(0, s * 0.26, s * 0.13, Math.PI, 0);
+    ctx.lineTo(s * 0.13, s * 0.42);
+    ctx.lineTo(-s * 0.13, s * 0.42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Conical wooden roof cap
+    ctx.fillStyle = '#8c4b27';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.36, -s * 0.35);
+    ctx.lineTo(0, -s * 0.74);
+    ctx.lineTo(s * 0.36, -s * 0.35);
+    ctx.closePath();
+    ctx.fill();
+
+    // Roof highlight
+    ctx.fillStyle = '#b46738';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.36, -s * 0.35);
+    ctx.lineTo(0, -s * 0.74);
+    ctx.lineTo(0, -s * 0.35);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spinning wooden lattice sails
+    ctx.save();
+    ctx.translate(0, -s * 0.34);
+    ctx.rotate(angle);
+    const bladeLen = s * 0.92;
+    const sailW = s * 0.25;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI * 0.5);
+      // Cream canvas sail
+      ctx.fillStyle = 'rgba(255, 250, 232, 0.9)';
+      ctx.fillRect(s * 0.04, s * 0.2, sailW, bladeLen - s * 0.22);
+      ctx.strokeStyle = '#784922';
+      ctx.lineWidth = Math.max(0.7, s * 0.055);
+      ctx.strokeRect(s * 0.04, s * 0.2, sailW, bladeLen - s * 0.22);
+      // Main wooden spar
+      ctx.strokeStyle = '#5c3618';
+      ctx.lineWidth = Math.max(1.1, s * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, bladeLen);
+      ctx.stroke();
+    }
+    // Center rotor hub
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.5, s * 0.11), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawCastleKeep(x, y, s, style, t, flagPhase) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Cast ground shadow
+    ctx.fillStyle = 'rgba(10, 18, 28, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(s * 0.16, s * 0.44, s * 0.92, s * 0.32, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Central high stone keep behind curtain wall
+    const keepW = s * 0.62;
+    const keepH = s * 0.88;
+    const keepGrad = ctx.createLinearGradient(-keepW * 0.5, 0, keepW * 0.5, 0);
+    keepGrad.addColorStop(0, '#eef2f6');
+    keepGrad.addColorStop(0.55, '#cbd5e1');
+    keepGrad.addColorStop(1, '#8b99ab');
+    ctx.fillStyle = keepGrad;
+    ctx.fillRect(-keepW * 0.5, -keepH * 0.85, keepW, keepH);
+
+    // Faction-colored pitched spire roof on central keep
+    ctx.fillStyle = style.roofTop || '#3b82f6';
+    ctx.beginPath();
+    ctx.moveTo(-keepW * 0.58, -keepH * 0.84);
+    ctx.lineTo(0, -keepH * 1.24);
+    ctx.lineTo(keepW * 0.58, -keepH * 0.84);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = style.roofDark || '#1d4ed8';
+    ctx.beginPath();
+    ctx.moveTo(0, -keepH * 1.24);
+    ctx.lineTo(keepW * 0.58, -keepH * 0.84);
+    ctx.lineTo(0, -keepH * 0.84);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front curtain wall & flanking turrets
+    const wallW = s * 1.18;
+    const wallH = s * 0.64;
+    const wallGrad = ctx.createLinearGradient(-wallW * 0.5, 0, wallW * 0.5, 0);
+    wallGrad.addColorStop(0, '#e5e9f0');
+    wallGrad.addColorStop(0.5, '#cbd5e1');
+    wallGrad.addColorStop(1, '#7c8a9e');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(-wallW * 0.5, -wallH * 0.32, wallW, wallH * 1.02);
+
+    // Left & right corner towers
+    const tw = s * 0.34;
+    const th = s * 0.78;
+    const towerXs = [-wallW * 0.5, wallW * 0.5 - tw];
+    for (let idx = 0; idx < 2; idx++) {
+      const tx = towerXs[idx];
+      ctx.fillStyle = idx === 0 ? '#e2e8f0' : '#94a3b8';
+      ctx.fillRect(tx, -th * 0.5, tw, th * 1.08);
+      // Crenellations atop tower
+      const merlonW = tw / 3;
+      ctx.fillRect(tx, -th * 0.64, merlonW * 0.85, th * 0.16);
+      ctx.fillRect(tx + merlonW * 2.15, -th * 0.64, merlonW * 0.85, th * 0.16);
+      // Tiny arrow slit
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(tx + tw * 0.42, -th * 0.18, Math.max(1.2, tw * 0.18), th * 0.26);
+    }
+
+    // Center wall merlons
+    ctx.fillStyle = '#e2e8f0';
+    for (let m = -1; m <= 1; m++) {
+      ctx.fillRect(m * s * 0.19 - s * 0.06, -wallH * 0.46, s * 0.12, wallH * 0.16);
+    }
+
+    // Recessed arched castle gatehouse
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, s * 0.16, s * 0.18, Math.PI, 0);
+    ctx.lineTo(s * 0.18, s * 0.45);
+    ctx.lineTo(-s * 0.18, s * 0.45);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stone outline polish
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.52)';
+    ctx.lineWidth = Math.max(0.8, s * 0.055);
+    ctx.strokeRect(-wallW * 0.5, -wallH * 0.32, wallW, wallH * 1.02);
+
+    // Waving faction pennant atop central keep spire
+    const poleBaseY = -keepH * 1.22;
+    const poleTopY = poleBaseY - s * 0.48;
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = Math.max(1.0, s * 0.065);
+    ctx.beginPath();
+    ctx.moveTo(0, poleBaseY);
+    ctx.lineTo(0, poleTopY);
+    ctx.stroke();
+
+    const wave = Math.sin(t * 5.2 + flagPhase) * s * 0.11;
+    ctx.fillStyle = style.flagColor || style.fillTop;
+    ctx.beginPath();
+    ctx.moveTo(0, poleTopY);
+    ctx.quadraticCurveTo(s * 0.28, poleTopY - wave * 0.6, s * 0.56, poleTopY + s * 0.08 + wave);
+    ctx.lineTo(0, poleTopY + s * 0.24);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawArmyBadge(cx, cy, hex, style, size, t, isReadyAttacker) {
+    const hasStruct = hex.farm || hex.fort;
+    const r = Math.max(9.8, size * (hasStruct ? 0.295 : 0.32));
+    const baseY = cy + (hasStruct ? size * 0.24 : size * 0.06);
+    const pulseAmt = isReadyAttacker ? Math.sin(t * 5.2 + hex.q * 0.7) : 0;
+    const scale = 1 + (isReadyAttacker ? pulseAmt * 0.045 : 0);
+
+    ctx.save();
+    ctx.translate(cx, baseY);
+    ctx.scale(scale, scale);
+
+    // Subtle golden readiness halo for player's frontline attackers
+    if (isReadyAttacker) {
+      ctx.fillStyle = `rgba(253, 224, 71, ${(0.18 + 0.12 * pulseAmt).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Miniature crossed steel swords peeking behind the shield
+    ctx.save();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = Math.max(1.5, r * 0.16);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.85, -r * 0.92);
+    ctx.lineTo(r * 0.65, r * 0.58);
+    ctx.moveTo(r * 0.85, -r * 0.92);
+    ctx.lineTo(-r * 0.65, r * 0.58);
+    ctx.stroke();
+    // Golden sword pommels
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(-r * 0.88, -r * 0.95, Math.max(1.3, r * 0.12), 0, Math.PI * 2);
+    ctx.arc(r * 0.88, -r * 0.95, Math.max(1.3, r * 0.12), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Miniature Knight Helmet crest perched on top of shield
+    if (hex.owner >= 0) {
+      ctx.save();
+      ctx.translate(0, -r * 0.95);
+      // Plume
+      ctx.fillStyle = style.flagColor || style.stroke;
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.24, r * 0.26, r * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Steel helm dome
+      ctx.fillStyle = '#dbe4ef';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, Math.PI, 0);
+      ctx.lineTo(r * 0.26, r * 0.22);
+      ctx.lineTo(-r * 0.26, r * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      // Visor slit
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-r * 0.18, -r * 0.02, r * 0.36, Math.max(1.1, r * 0.09));
+      ctx.restore();
+    }
+
+    // Soft drop shadow beneath shield
+    ctx.fillStyle = 'rgba(5, 12, 22, 0.48)';
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.18);
+    ctx.quadraticCurveTo(r * 0.95, r * 0.58, r * 0.9, -r * 0.62);
+    ctx.lineTo(0, -r * 0.9);
+    ctx.lineTo(-r * 0.9, -r * 0.62);
+    ctx.quadraticCurveTo(-r * 0.95, r * 0.58, 0, r * 1.18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glossy 3D Heraldic Kite Shield
+    ctx.translate(0, -1.6);
+    const traceShield = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, r * 1.12);
+      ctx.quadraticCurveTo(r * 0.92, r * 0.52, r * 0.86, -r * 0.64);
+      ctx.lineTo(0, -r * 0.92);
+      ctx.lineTo(-r * 0.86, -r * 0.64);
+      ctx.quadraticCurveTo(-r * 0.92, r * 0.52, 0, r * 1.12);
+      ctx.closePath();
+    };
+
+    const shieldGrad = ctx.createLinearGradient(-r * 0.5, -r, r * 0.5, r);
+    shieldGrad.addColorStop(0, style.fillTop);
+    shieldGrad.addColorStop(0.55, style.badgeBg);
+    shieldGrad.addColorStop(1, style.fillDark);
+    traceShield();
+    ctx.fillStyle = shieldGrad;
+    ctx.fill();
+
+    // Glossy metallic top-left sheen clipped inside shield
+    ctx.save();
+    traceShield();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(-r, -r);
+    ctx.lineTo(r * 0.25, -r);
+    ctx.lineTo(-r * 0.45, r * 0.7);
+    ctx.lineTo(-r, r * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Shield metallic bevel rim (ornate gold if Fort or ready attacker)
+    traceShield();
+    ctx.lineWidth = hex.fort ? 2.4 : isReadyAttacker ? 2.0 : 1.6;
+    ctx.strokeStyle = hex.fort ? '#fde047' : isReadyAttacker ? '#fef08a' : style.stroke;
+    ctx.stroke();
+
+    // Troop count numeral with crisp drop shadow
+    ctx.font = `900 ${Math.round(r * 1.06)}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(hex.troops), 0, 0.5);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillText(String(hex.troops), 0, 1.8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(hex.troops), 0, 0.4);
+
+    // Subtle elite gold pips for large stacks (>=6)
+    if (hex.troops >= 6) {
+      ctx.fillStyle = '#fde047';
+      const pipY = r * 0.72;
+      ctx.beginPath();
+      ctx.arc(-r * 0.22, pipY, Math.max(1.1, r * 0.08), 0, Math.PI * 2);
+      ctx.arc(0, pipY + r * 0.09, Math.max(1.2, r * 0.09), 0, Math.PI * 2);
+      ctx.arc(r * 0.22, pipY, Math.max(1.1, r * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -2025,64 +2813,194 @@
     const ux = dx / len;
     const uy = dy / len;
 
-    // Slight curve perpendicular to segment
-    const mx = (p1.x + p2.x) * 0.5 - uy * 12;
-    const my = (p1.y + p2.y) * 0.5 + ux * 12;
+    // Arch nicely over terrain
+    const curve = Math.min(22, len * 0.22);
+    const mx = (p1.x + p2.x) * 0.5 - uy * curve;
+    const my = (p1.y + p2.y) * 0.5 + ux * curve;
 
-    const startX = p1.x + ux * (state.hexSize * 0.32);
-    const startY = p1.y + uy * (state.hexSize * 0.32);
-    const endX = p2.x - ux * (state.hexSize * 0.35);
-    const endY = p2.y - uy * (state.hexSize * 0.35);
+    const startX = p1.x + ux * (state.hexSize * 0.3);
+    const startY = p1.y + uy * (state.hexSize * 0.3);
+    const endX = p2.x - ux * (state.hexSize * 0.32);
+    const endY = p2.y - uy * (state.hexSize * 0.32);
 
     const color = isAttack ? '#fb7185' : '#38bdf8';
-    const glow = isAttack ? 'rgba(244, 63, 94, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+    const core = isAttack ? '#ffe4e6' : '#e0f2fe';
+    const glow = isAttack ? 'rgba(244, 63, 94, 0.7)' : 'rgba(56, 189, 248, 0.7)';
 
     ctx.save();
+    // Glowing outer ribbon
     ctx.shadowColor = glow;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 14;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
-    ctx.setLineDash([8, 6]);
-    ctx.lineDashOffset = -t * 36;
-
     ctx.beginPath();
     ctx.moveTo(startX, startY);
     ctx.quadraticCurveTo(mx, my, endX, endY);
     ctx.stroke();
 
-    // Arrowhead
-    ctx.setLineDash([]);
+    // Inner bright core
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = core;
+    ctx.lineWidth = 1.8;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo(mx, my, endX, endY);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Animated flowing chevrons along the curved path
+    const numChevrons = 4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.0;
+    for (let i = 0; i < numChevrons; i++) {
+      const u = ((i / numChevrons) + (t * 1.15) % 1) % 1;
+      if (u < 0.08 || u > 0.88) continue;
+      const inv = 1 - u;
+      const bx = inv * inv * startX + 2 * inv * u * mx + u * u * endX;
+      const by = inv * inv * startY + 2 * inv * u * my + u * u * endY;
+      const tx = 2 * inv * (mx - startX) + 2 * u * (endX - mx);
+      const ty = 2 * inv * (my - startY) + 2 * u * (endY - my);
+      const ang = Math.atan2(ty, tx);
+      const cs = 5.2;
+      ctx.globalAlpha = Math.sin(u * Math.PI);
+      ctx.beginPath();
+      ctx.moveTo(bx - cs * Math.cos(ang - 0.65), by - cs * Math.sin(ang - 0.65));
+      ctx.lineTo(bx, by);
+      ctx.lineTo(bx - cs * Math.cos(ang + 0.65), by - cs * Math.sin(ang + 0.65));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Crisp glowing arrowhead
     const angle = Math.atan2(endY - my, endX - mx);
-    const headLen = 12;
+    const headLen = 14;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 10;
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(endX, endY);
-    ctx.lineTo(endX - headLen * Math.cos(angle - 0.5), endY - headLen * Math.sin(angle - 0.5));
-    ctx.lineTo(endX - headLen * Math.cos(angle + 0.5), endY - headLen * Math.sin(angle + 0.5));
+    ctx.moveTo(endX + Math.cos(angle) * 3, endY + Math.sin(angle) * 3);
+    ctx.lineTo(endX - headLen * Math.cos(angle - 0.52), endY - headLen * Math.sin(angle - 0.52));
+    ctx.lineTo(endX - headLen * 0.65 * Math.cos(angle), endY - headLen * 0.65 * Math.sin(angle));
+    ctx.lineTo(endX - headLen * Math.cos(angle + 0.52), endY - headLen * Math.sin(angle + 0.52));
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
 
-    // Win probability badge on arrow midpoint if attack
+    // Win probability pill badge on arrow midpoint if attack
     if (isAttack) {
       const chance = Math.round(getWinChance(fromHex.troops, toHex.troops, toHex.fort) * 100);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(9, 18, 32, 0.9)';
-      const bw = 42;
-      const bh = 20;
-      roundRectPath(mx - bw / 2, my - bh / 2, bw, bh, 6);
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.fillStyle = 'rgba(9, 18, 32, 0.94)';
+      const bw = 48;
+      const bh = 22;
+      roundRectPath(mx - bw / 2, my - bh / 2, bw, bh, 8);
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = chance >= 65 ? '#86efac' : chance >= 45 ? '#fde047' : '#fca5a5';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.7;
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${chance}%`, mx, my + 0.5);
     }
 
+    ctx.restore();
+  }
+
+  function drawCrossedSwordsFlash(x, y, prog, color) {
+    const burst = Math.sin(prog * Math.PI);
+    const sc = (0.7 + prog * 0.55) * Math.max(0.85, state.hexSize / 40);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    ctx.globalAlpha = Math.max(0, burst);
+
+    // Radiant impact starburst
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + prog * 1.4;
+      const rad = i % 2 === 0 ? 22 * burst : 7 * burst;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Two slashing gleaming steel blades
+    const slashAng = 0.68 + (1 - prog) * 0.35;
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.rotate(dir * slashAng);
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(3.2, 6);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-3.2, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Gold crossguard
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-6, 5, 12, 2.5);
+      ctx.restore();
+    }
+
+    // White-hot center clash spark
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5 * burst, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawDieToken(d) {
+    const alpha = Math.min(1, (d.life / d.maxLife) * 1.6);
+    const sz = 11;
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.rot);
+    ctx.globalAlpha = Math.max(0, alpha);
+
+    ctx.fillStyle = '#fffdf7';
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 1.7;
+    roundRectPath(-sz / 2, -sz / 2, sz, sz, 2.6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp pips
+    ctx.fillStyle = '#1e293b';
+    const pipR = 1.15;
+    const o = 2.6;
+    const pipLayouts = {
+      1: [[0, 0]],
+      2: [[-o, -o], [o, o]],
+      3: [[-o, -o], [0, 0], [o, o]],
+      4: [[-o, -o], [o, -o], [-o, o], [o, o]],
+      5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]],
+      6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]],
+    };
+    const pts = pipLayouts[d.val] || pipLayouts[1];
+    for (const [px, py] of pts) {
+      ctx.beginPath();
+      ctx.arc(px, py, pipR, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -2103,104 +3021,183 @@
     ctx.save();
     ctx.scale(state.dpr, state.dpr);
 
-    // 1. Ocean backdrop
-    drawOcean(t);
+    // 1. Sunlit Ocean Backdrop, Subtle Hex Grid, Ripples & Drifting Cloud Shadows
+    drawOcean(t, dt);
 
     ctx.translate(shakeX, shakeY);
 
     const size = state.hexSize;
-    const cliffDepth = Math.max(4, size * 0.14);
+    const cliffDepth = Math.max(6, size * 0.21);
     const selHex = state.selectedKey ? state.hexMap.get(state.selectedKey) : null;
     const hovHex = state.hoveredKey ? state.hexMap.get(state.hoveredKey) : null;
 
-    // 2. Coastal Shoals & Animated Foam Rings behind archipelago
-    const foamPulse = Math.sin(t * 2.1) * 2.2;
-    ctx.save();
-    for (const hex of state.hexes) {
-      const p = axialToPixel(hex.q, hex.r);
-      traceHex(p.x, p.y + cliffDepth * 0.5, size + 7 + foamPulse);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.fill();
-    }
-    for (const hex of state.hexes) {
-      const p = axialToPixel(hex.q, hex.r);
-      traceHex(p.x, p.y + cliffDepth * 0.4, size + 2.5 + foamPulse * 0.5);
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
-      ctx.fill();
-    }
-    ctx.restore();
+    // 2. Layered Turquoise Coastal Shallows & Animated White Surf Foam
+    drawCoastalShallows(t, size, cliffDepth);
 
-    // 3. 3D Extruded Island Base / Cliffs
-    for (const hex of state.hexes) {
-      const p = axialToPixel(hex.q, hex.r);
-      const st = getFactionStyle(hex.owner);
-      traceHex(p.x, p.y + cliffDepth, size - 0.5);
-      ctx.fillStyle = st.fillDark;
-      ctx.fill();
-    }
+    // 3. Multi-Layered 3D Extruded Rocky Cliff Faces
+    drawHexCliffs(size, cliffDepth);
 
-    // 4. Hex Top Faces
+    // 4. Tactile Beveled Hex Tops, Lush Grassy Surfaces & Golden Wheat Fields
     for (const hex of state.hexes) {
       if (hex.pulse > 0) hex.pulse = Math.max(0, hex.pulse - dt * 2.2);
 
       const p = axialToPixel(hex.q, hex.r);
       const st = getFactionStyle(hex.owner);
 
-      traceHex(p.x, p.y, size - 0.8);
-      const grad = ctx.createLinearGradient(p.x, p.y - size, p.x, p.y + size);
-      grad.addColorStop(0, st.fillTop);
-      grad.addColorStop(1, st.fill);
-      ctx.fillStyle = grad;
+      traceHex(p.x, p.y, size - 0.5);
+      const turfGrad = ctx.createLinearGradient(p.x - size * 0.7, p.y - size * 0.9, p.x + size * 0.7, p.y + size * 0.9);
+      turfGrad.addColorStop(0, st.turfTop);
+      turfGrad.addColorStop(1, st.turfBot);
+      ctx.fillStyle = turfGrad;
       ctx.fill();
 
-      // Subtle per-hex tonal variation
-      ctx.fillStyle = hex.shade > 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.055)';
-      ctx.fill();
-
-      // Subtle action pulse glow
-      if (hex.pulse > 0) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${hex.pulse * 0.28})`;
+      // Smooth faction heraldry tint overlay
+      if (st.tintOverlay) {
+        ctx.fillStyle = st.tintOverlay;
         ctx.fill();
       }
 
-      // Soft inner seam
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 1;
+      // Per-hex hand-painted tonal variation
+      ctx.fillStyle = hex.shade > 0 ? 'rgba(255, 250, 215, 0.06)' : 'rgba(10, 22, 18, 0.065)';
+      ctx.fill();
+
+      // Golden terraced wheat field stripes on Farm hexes
+      if (hex.farm) {
+        drawWheatTerrace(p.x, p.y, size, t, hex.decor ? hex.decor.windPhase : 0);
+      } else if (hex.decor && size >= 24) {
+        // Subtle meadow grass tufts & tiny wildflower specks
+        for (const tf of hex.decor.tufts) {
+          const tx = p.x + tf.dx * size;
+          const ty = p.y + tf.dy * size;
+          if (tf.flower) {
+            ctx.fillStyle = tf.fColor;
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath();
+            ctx.arc(tx, ty, Math.max(1.0, size * 0.03), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          } else {
+            ctx.strokeStyle = 'rgba(255, 255, 220, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tx - 2, ty);
+            ctx.lineTo(tx, ty - 2.6);
+            ctx.lineTo(tx + 2, ty);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Action pulse glow overlay
+      if (hex.pulse > 0) {
+        traceHex(p.x, p.y, size - 0.8);
+        ctx.fillStyle = `rgba(255, 255, 240, ${(hex.pulse * 0.32).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Tactile 3D top bevel highlight (sunlit top-left edges, shaded bottom-right)
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = 'rgba(255, 252, 224, 0.28)';
+      ctx.beginPath();
+      const b2 = hexCorner(p.x, p.y, size - 1.3, 2);
+      const b3 = hexCorner(p.x, p.y, size - 1.3, 3);
+      const b4 = hexCorner(p.x, p.y, size - 1.3, 4);
+      const b5 = hexCorner(p.x, p.y, size - 1.3, 5);
+      ctx.moveTo(b2.x, b2.y);
+      ctx.lineTo(b3.x, b3.y);
+      ctx.lineTo(b4.x, b4.y);
+      ctx.lineTo(b5.x, b5.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(12, 24, 18, 0.24)';
+      ctx.beginPath();
+      const b0 = hexCorner(p.x, p.y, size - 1.3, 0);
+      const b1 = hexCorner(p.x, p.y, size - 1.3, 1);
+      ctx.moveTo(b5.x, b5.y);
+      ctx.lineTo(b0.x, b0.y);
+      ctx.lineTo(b1.x, b1.y);
+      ctx.lineTo(b2.x, b2.y);
       ctx.stroke();
     }
 
-    // 5. Crisp Faction Borders (draw strong border only on edges between DIFFERENT owners or coast)
+    // 5. Vibrant Glowing Outer Faction Border Ribbons (cover-art signature!)
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const activePulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+
     for (const hex of state.hexes) {
       const p = axialToPixel(hex.q, hex.r);
       const st = getFactionStyle(hex.owner);
+      const isOwned = hex.owner >= 0;
+      const isActive = isOwned && state.mode === 'playing' && hex.owner === state.activeFaction;
 
       for (let i = 0; i < 6; i++) {
         const nbr = state.hexMap.get(hexKey(hex.q + HEX_DIRS[i].q, hex.r + HEX_DIRS[i].r));
-        if (nbr && nbr.owner === hex.owner) continue;
+        if (nbr && nbr.owner === hex.owner) {
+          // Subtle recessed interior turf seam
+          if (i < 3) {
+            const s1 = hexCorner(p.x, p.y, size - 0.8, i);
+            const s2 = hexCorner(p.x, p.y, size - 0.8, (i + 1) % 6);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.strokeStyle = 'rgba(16, 32, 24, 0.18)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          continue;
+        }
 
-        const c1 = hexCorner(p.x, p.y, size - 1.2, i);
-        const c2 = hexCorner(p.x, p.y, size - 1.2, (i + 1) % 6);
+        const c1 = hexCorner(p.x, p.y, size - 1.1, i);
+        const c2 = hexCorner(p.x, p.y, size - 1.1, (i + 1) % 6);
 
-        // Dark outer crisp line
+        // Dark outer anchor edge
         ctx.beginPath();
         ctx.moveTo(c1.x, c1.y);
         ctx.lineTo(c2.x, c2.y);
         ctx.strokeStyle = st.borderOuter;
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = isOwned ? 3.5 : 2.3;
         ctx.stroke();
 
-        // Bright inner faction trim
         const ic1 = hexCorner(p.x, p.y, size - 3.0, i);
         const ic2 = hexCorner(p.x, p.y, size - 3.0, (i + 1) % 6);
-        ctx.beginPath();
-        ctx.moveTo(ic1.x, ic1.y);
-        ctx.lineTo(ic2.x, ic2.y);
-        ctx.strokeStyle = st.stroke;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
+
+        if (isOwned) {
+          // Luminous outer ribbon aura (layered translucent stroke = 60fps glow!)
+          ctx.beginPath();
+          ctx.moveTo(ic1.x, ic1.y);
+          ctx.lineTo(ic2.x, ic2.y);
+          ctx.strokeStyle = st.ribbonGlow;
+          ctx.lineWidth = isActive ? 6.6 + activePulse * 1.8 : 5.6;
+          ctx.stroke();
+
+          // Bright saturated neon ribbon core
+          ctx.beginPath();
+          ctx.moveTo(ic1.x, ic1.y);
+          ctx.lineTo(ic2.x, ic2.y);
+          ctx.strokeStyle = st.ribbonCore;
+          ctx.lineWidth = isActive ? 2.9 : 2.5;
+          ctx.stroke();
+
+          // White-hot inner gleam
+          ctx.beginPath();
+          ctx.moveTo(ic1.x, ic1.y);
+          ctx.lineTo(ic2.x, ic2.y);
+          ctx.strokeStyle = st.ribbonHot;
+          ctx.globalAlpha = isActive ? 0.9 : 0.72;
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        } else {
+          // Crisp warm sunlit rim on neutral island shores
+          ctx.beginPath();
+          ctx.moveTo(ic1.x, ic1.y);
+          ctx.lineTo(ic2.x, ic2.y);
+          ctx.strokeStyle = 'rgba(226, 238, 198, 0.42)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
       }
     }
     ctx.restore();
@@ -2219,19 +3216,19 @@
         const np = axialToPixel(nbr.q, nbr.r);
         if (nbr.owner !== 0) {
           // Valid Attack Target
-          traceHex(np.x, np.y, size - 3.5);
-          ctx.fillStyle = `rgba(251, 113, 133, ${0.12 + pulse * 0.1})`;
+          traceHex(np.x, np.y, size - 4.0);
+          ctx.fillStyle = `rgba(251, 113, 133, ${(0.14 + pulse * 0.12).toFixed(3)})`;
           ctx.fill();
-          ctx.strokeStyle = `rgba(251, 113, 133, ${0.65 + pulse * 0.35})`;
-          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = `rgba(254, 205, 211, ${(0.72 + pulse * 0.28).toFixed(3)})`;
+          ctx.lineWidth = 2.8;
           ctx.stroke();
         } else if (nbr.troops < MAX_TROOPS && !selHex.transferredIn) {
           // Valid Reinforce Target
-          traceHex(np.x, np.y, size - 3.5);
-          ctx.fillStyle = `rgba(56, 189, 248, ${0.1 + pulse * 0.08})`;
+          traceHex(np.x, np.y, size - 4.0);
+          ctx.fillStyle = `rgba(56, 189, 248, ${(0.12 + pulse * 0.1).toFixed(3)})`;
           ctx.fill();
-          ctx.strokeStyle = `rgba(125, 211, 252, ${0.55 + pulse * 0.35})`;
-          ctx.lineWidth = 2.3;
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(0.65 + pulse * 0.35).toFixed(3)})`;
+          ctx.lineWidth = 2.4;
           ctx.stroke();
         }
       }
@@ -2240,11 +3237,11 @@
     // 7. Hover & Selection Outlines
     if (hovHex && state.mode === 'playing') {
       const hp = axialToPixel(hovHex.q, hovHex.r);
-      traceHex(hp.x, hp.y, size - 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+      traceHex(hp.x, hp.y, size - 2.2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.13)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 2.3;
       ctx.stroke();
     }
 
@@ -2252,49 +3249,57 @@
       const sp = axialToPixel(selHex.q, selHex.r);
       const pulse = 0.6 + 0.4 * Math.sin(t * 5.5);
       ctx.save();
-      traceHex(sp.x, sp.y, size - 2.2);
-      ctx.shadowColor = 'rgba(253, 224, 71, 0.75)';
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = `rgba(254, 240, 138, ${0.75 + pulse * 0.25})`;
-      ctx.lineWidth = 3.4;
+      traceHex(sp.x, sp.y, size - 2.4);
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = `rgba(254, 240, 138, ${(0.78 + pulse * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 3.6;
       ctx.stroke();
       ctx.restore();
     }
 
-    // 8. Structures (Farm / Fort) & Army Badges
-    const iconSize = Math.max(6.5, size * 0.2);
+    // 8. Miniature Terrain Props, Handcrafted Structures & Heroic Armies (Painter's Order!)
+    const propScale = Math.max(8.5, size * 0.28);
+    const structScale = Math.max(11.5, size * 0.36);
+    const playerTurnActive = state.mode === 'playing' && state.activeFaction === 0 && !state.isProcessingTurn;
+
     for (const hex of state.hexes) {
       const p = axialToPixel(hex.q, hex.r);
       const st = getFactionStyle(hex.owner);
+      const dec = hex.decor;
 
-      // Draw Farm on top-left shoulder, Fort on top-right shoulder
-      if (hex.farm) {
-        drawFarmIcon(p.x - size * 0.36, p.y - size * 0.38, iconSize);
-      }
-      if (hex.fort) {
-        drawFortIcon(p.x + size * 0.36, p.y - size * 0.38, iconSize);
+      // Miniature pine trees & alpine rocky crags on uncluttered corners
+      if (dec && !hex.farm) {
+        if (dec.rockCrag && !hex.fort) {
+          drawRockCrag(p.x + dec.rockSide * size * 0.34, p.y - size * 0.26, propScale * 1.28);
+        } else if (dec.trees.length) {
+          for (const tr of dec.trees) {
+            // Skip trees that would sit behind a Fort castle
+            if (hex.fort && tr.side === 'right') continue;
+            drawPineTree(p.x + tr.dx * size, p.y + tr.dy * size, propScale * tr.s, tr.tint);
+          }
+        }
       }
 
-      // Draw central Army Shield Badge
-      drawArmyBadge(p.x, p.y, hex, st, size);
-
-      // Subtle ready-dot on player's active attackers (>=2 troops) during player's turn
-      if (
-        state.mode === 'playing' &&
-        state.activeFaction === 0 &&
-        !state.isProcessingTurn &&
-        hex.owner === 0 &&
-        hex.troops >= 2 &&
-        isFrontlineHex(hex)
-      ) {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y + size * 0.56, Math.max(2.2, size * 0.065), 0, Math.PI * 2);
-        ctx.fill();
+      // Handcrafted Structures: Farm Windmill & Fort Stone Castle Keep
+      if (hex.farm && hex.fort) {
+        // Harmonious side-by-side placement when a hex has both
+        const windAng = t * 1.85 + (dec ? dec.windPhase : 0);
+        drawWindmill(p.x - size * 0.34, p.y - size * 0.34, structScale * 0.88, windAng);
+        drawCastleKeep(p.x + size * 0.32, p.y - size * 0.32, structScale * 0.88, st, t, dec ? dec.flagPhase : 0);
+      } else if (hex.farm) {
+        const windAng = t * 1.85 + (dec ? dec.windPhase : 0);
+        drawWindmill(p.x - size * 0.22, p.y - size * 0.35, structScale * 1.02, windAng);
+      } else if (hex.fort) {
+        drawCastleKeep(p.x + size * 0.14, p.y - size * 0.34, structScale * 1.05, st, t, dec ? dec.flagPhase : 0);
       }
+
+      // Heroic Army Token (Knight Helm + Crossed Swords + Glossy Heraldic Shield)
+      const isReadyAttacker = playerTurnActive && hex.owner === 0 && hex.troops >= 2 && isFrontlineHex(hex);
+      drawArmyBadge(p.x, p.y, hex, st, size, t, isReadyAttacker);
     }
 
-    // 9. Tactical Arrow from Selected Hex to Hovered Valid Neighbor
+    // 9. Tactical Curved Glowing Arrow from Selected Hex to Hovered Valid Neighbor
     if (canPlayerMove && selHex.troops >= 2 && hovHex && hovHex.key !== selHex.key && areAdjacent(selHex, hovHex)) {
       if (hovHex.owner !== 0) {
         drawTacticalArrow(selHex, hovHex, true, t);
@@ -2303,7 +3308,7 @@
       }
     }
 
-    // 10. Capture Waves
+    // 10. Smooth Radial & Hexagonal Territory-Capture Ripple Waves
     for (let i = state.captureWaves.length - 1; i >= 0; i--) {
       const w = state.captureWaves[i];
       w.life -= dt;
@@ -2312,16 +3317,26 @@
         continue;
       }
       const prog = 1 - w.life / w.maxLife;
+      const easeOut = 1 - Math.pow(1 - prog, 2.2);
       ctx.save();
-      traceHex(w.x, w.y, size * (0.9 + prog * 0.65));
+      // Expanding hex ripple
+      traceHex(w.x, w.y, size * (0.92 + easeOut * 0.85));
       ctx.strokeStyle = w.color;
-      ctx.globalAlpha = (1 - prog) * 0.85;
-      ctx.lineWidth = 4 * (1 - prog) + 1;
+      ctx.globalAlpha = (1 - prog) * 0.88;
+      ctx.lineWidth = 4.5 * (1 - prog) + 1;
+      ctx.stroke();
+
+      // Secondary inner radial shockwave ring
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, size * (0.4 + easeOut * 1.15), 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = (1 - prog) * 0.5;
+      ctx.lineWidth = 2.2 * (1 - prog) + 0.5;
       ctx.stroke();
       ctx.restore();
     }
 
-    // 11. Battle Lunge Animations
+    // 11. Battle Lunge Trails & Dramatic Crossed-Sword Clash Flashes
     for (let i = state.clashAnims.length - 1; i >= 0; i--) {
       const c = state.clashAnims[i];
       c.life -= dt;
@@ -2339,12 +3354,31 @@
       ctx.shadowColor = c.color;
       ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(x, y, 7 * (1 - prog * 0.35), 0, Math.PI * 2);
+      ctx.arc(x, y, 7.5 * (1 - prog * 0.35), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      if (c.type === 'attack') {
+        drawCrossedSwordsFlash(c.midX, c.midY, prog, c.color);
+      }
     }
 
-    // 12. Particles
+    // 12. Flying Dice Cubes on Combat Impact
+    for (let i = state.diceFx.length - 1; i >= 0; i--) {
+      const d = state.diceFx[i];
+      d.life -= dt;
+      if (d.life <= 0) {
+        state.diceFx.splice(i, 1);
+        continue;
+      }
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vy += 260 * dt;
+      d.rot += d.vrot * dt;
+      drawDieToken(d);
+    }
+
+    // 13. Impact Spark Particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
       p.life -= dt;
@@ -2354,17 +3388,51 @@
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 180 * dt; // subtle gravity
+      p.vy += 190 * dt;
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size * (0.4 + alpha * 0.6), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
 
-    // 13. Animated Battle Clash & Feedback Popups
+    // 14. Spinning Gold Coin Fountain Particles
+    for (let i = state.coins.length - 1; i >= 0; i--) {
+      const cn = state.coins[i];
+      cn.life -= dt;
+      if (cn.life <= 0) {
+        state.coins.splice(i, 1);
+        continue;
+      }
+      cn.x += cn.vx * dt;
+      cn.y += cn.vy * dt;
+      cn.vy += 310 * dt;
+      cn.spin += cn.vspin * dt;
+      const alpha = Math.min(1, (cn.life / cn.maxLife) * 1.8);
+      const flip = Math.max(0.22, Math.abs(Math.cos(cn.spin)));
+
+      ctx.save();
+      ctx.translate(cn.x, cn.y);
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, cn.size * flip, cn.size, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Coin glint highlight
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.ellipse(-cn.size * 0.2 * flip, -cn.size * 0.22, cn.size * 0.35 * flip, cn.size * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 15. Animated Battle Clash & Feedback Popups
     for (let i = state.popups.length - 1; i >= 0; i--) {
       const pop = state.popups[i];
       pop.life -= dt;
@@ -2390,13 +3458,13 @@
       ctx.font = subFont;
       const wSub = pop.subtext ? ctx.measureText(pop.subtext).width : 0;
 
-      const boxW = Math.max(wMain, wSub) + 16;
-      const boxH = pop.subtext ? 34 : 23;
+      const boxW = Math.max(wMain, wSub) + 18;
+      const boxH = pop.subtext ? 35 : 24;
 
-      ctx.fillStyle = 'rgba(8, 17, 30, 0.88)';
+      ctx.fillStyle = 'rgba(8, 17, 30, 0.9)';
       ctx.strokeStyle = pop.color;
-      ctx.lineWidth = 1.4;
-      roundRectPath(pop.x - boxW / 2, pop.y - boxH / 2, boxW, boxH, 7);
+      ctx.lineWidth = 1.5;
+      roundRectPath(pop.x - boxW / 2, pop.y - boxH / 2, boxW, boxH, 8);
       ctx.fill();
       ctx.stroke();
 

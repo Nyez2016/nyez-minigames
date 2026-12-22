@@ -50,7 +50,7 @@
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if ('ACESFilmicToneMapping' in THREE) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.12;
+        this.renderer.toneMappingExposure = 1.22;
       }
       if ('sRGBEncoding' in THREE) {
         this.renderer.outputEncoding = THREE.sRGBEncoding;

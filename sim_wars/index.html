@@ -4733,14 +4733,16 @@ window.Renderer3D = (() => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.16;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // Dynamic lighting (adapts smoothly to active 3D weather!)
-    hemiLight = new THREE.HemisphereLight(0xfff4df, 0x453220, 0.68);
+    // Dynamic lighting (warm sunlit bedroom-desk glow + crisp rim fill!)
+    hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x523922, 0.78);
     scene.add(hemiLight);
 
-    sunLight = new THREE.DirectionalLight(0xfff0d4, 1.18);
+    sunLight = new THREE.DirectionalLight(0xffebd0, 1.32);
     sunLight.position.set(82, 138, 78);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;

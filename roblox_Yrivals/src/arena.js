@@ -342,9 +342,9 @@
       sun.shadow.bias = -0.00045;
       this.mapGroup.add(sun);
 
-      // Opposite cool Rim Light so avatars, cover & weapons pop in 3D!
-      const rim = new THREE.DirectionalLight(stars ? 0xa855f7 : 0x93c5fd, stars ? 0.55 : 0.42);
-      rim.position.set(-sunPos[0], sunPos[1] * 0.6, -sunPos[2]);
+      // Opposite vibrant neon Rim Light so avatars, cover & weapons pop in 3D!
+      const rim = new THREE.DirectionalLight(stars ? 0xc084fc : 0x38e8ff, stars ? 0.78 : 0.62);
+      rim.position.set(-sunPos[0], sunPos[1] * 0.65, -sunPos[2]);
       this.mapGroup.add(rim);
 
       if (clouds) {
