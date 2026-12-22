@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MineCraft_yBeta — Survival &amp; 3D Voxel World</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="MineCraft_yBeta 3D world canvas"></canvas>
+  <div id="underwater-tint" aria-hidden="true"></div>
+  <div id="hurt-tint" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div id="top-bar">
+      <div id="title-badge">MineCraft_yBeta</div>
+      <div id="mode-badge" class="survival">Survival</div>
+      <div id="village-badge">Village</div>
+    </div>
+
+    <div id="debug-panel" class="hidden"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="mining-bar-wrap" class="hidden" aria-hidden="true">
+      <div id="mining-bar-fill"></div>
+    </div>
+    <div id="interact-prompt" class="hidden"></div>
+
+    <div id="hotbar-wrap">
+      <div id="selected-label">Wood Pickaxe</div>
+      <div id="survival-bars">
+        <div id="hearts-row" class="stat-row" aria-label="Health"></div>
+        <div class="stat-right">
+          <div id="air-row" class="stat-row hidden" aria-label="Oxygen"></div>
+          <div id="hunger-row" class="stat-row" aria-label="Hunger"></div>
+        </div>
+      </div>
+      <div id="hotbar" role="toolbar" aria-label="Hotbar"></div>
+    </div>
+  </div>
+
+  <!-- Inventory / Chest / Villager Modal -->
+  <div id="modal-overlay" class="hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Inventory</h2>
+        <button id="modal-close-btn" class="mc-btn small" type="button">Close (E)</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div id="cursor-item" class="hidden" aria-hidden="true"></div>
+
+  <!-- Death Overlay -->
+  <div id="death-overlay" class="hidden">
+    <div class="death-card">
+      <h1>You Died!</h1>
+      <p id="death-reason">Defeated by Adventure</p>
+      <button id="respawn-btn" class="mc-btn primary" type="button">Respawn</button>
+    </div>
+  </div>
+
+  <!-- Start / Pause Menu -->
+  <div id="menu-overlay">
+    <div class="menu-card">
+      <h1>MineCraft_yBeta</h1>
+      <p class="menu-subtitle">3D Voxel World • Flowing Water • Villages • NPCs • Survival</p>
+
+      <div class="mode-toggle">
+        <button id="mode-survival-btn" class="mc-btn active" type="button">Survival Mode</button>
+        <button id="mode-creative-btn" class="mc-btn" type="button">Creative Mode</button>
+      </div>
+
+      <div class="menu-actions">
+        <button id="play-btn" class="mc-btn primary" type="button">Play World</button>
+        <div class="menu-row-2">
+          <button id="mods-btn" class="mc-btn mod-btn" type="button">Mods (3 Active)</button>
+          <button id="new-world-btn" class="mc-btn" type="button">Generate New World</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
+        <div><kbd>Mouse</kbd> Look around</div>
+        <div><kbd>Space</kbd> Jump / Swim</div>
+        <div><kbd>E</kbd> Inventory &amp; Crafting</div>
+        <div><kbd>Left Click</kbd> Mine / Attack</div>
+        <div><kbd>Right Click</kbd> Place / Eat / Open / Trade</div>
+        <div><kbd>1</kbd>–<kbd>9</kbd> / <kbd>Scroll</kbd> Hotbar</div>
+        <div><kbd>G</kbd> Switch Survival / Creative</div>
+        <div><kbd>2× Space</kbd> or <kbd>F</kbd> Fly (Creative)</div>
+        <div><kbd>M</kbd> Mods &amp; Add-ons</div>
+        <div><kbd>F3</kbd> Coordinates &amp; Debug</div>
+      </div>
+
+      <p class="menu-hint">Look for <strong>Oakbrook Village</strong> (shown in top-left) to loot chests &amp; trade with villagers!</p>
+    </div>
+  </div>
+
+  <script src="src/blocks.js" defer></script>
+  <script src="src/mods.js" defer></script>
+  <script src="src/noise.js" defer></script>
+  <script src="src/inventory.js" defer></script>
+  <script src="src/world.js" defer></script>
+  <script src="src/entities.js" defer></script>
+  <script src="src/renderer.js" defer></script>
+  <script src="src/player.js" defer></script>
+  <script src="src/ui.js" defer></script>
+  <script src="src/main.js" defer></script>
+</body>
+</html>

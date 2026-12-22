@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COSMOS GOLF — Planetary Gravity Mini-Golf</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Cosmos Golf playing field"></canvas>
+
+  <!-- Top HUD -->
+  <header id="hud" class="hud">
+    <div class="hud-group hud-left">
+      <div class="brand">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-title">COSMOS GOLF</span>
+      </div>
+      <div class="divider"></div>
+      <div class="hole-meta">
+        <span id="hudHoleNum" class="pill pill-accent">HOLE 1 / 12</span>
+        <span id="hudHoleName" class="hole-name">First Orbit</span>
+        <span id="hudPar" class="pill pill-subtle">PAR 2</span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-right">
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">STROKES</span>
+          <span id="hudStrokes" class="stat-val">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">SCORE</span>
+          <span id="hudTotal" class="stat-val score-even">E</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">BEST</span>
+          <span id="hudBest" class="stat-val stat-best">—</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="controls">
+        <button id="btnResetShot" class="hud-btn" title="Reset current shot (R)">
+          <span class="btn-icon">&#8634;</span>
+          <span class="btn-text">Reset Shot</span>
+          <kbd>R</kbd>
+        </button>
+        <button id="btnRestartHole" class="hud-btn" title="Restart current hole">
+          <span class="btn-icon">&#10226;</span>
+          <span class="btn-text">Restart</span>
+        </button>
+        <button id="btnLevels" class="hud-btn" title="Select Hole (L)">
+          <span class="btn-icon">&#9783;</span>
+          <span class="btn-text">Holes</span>
+          <kbd>L</kbd>
+        </button>
+        <button id="btnMute" class="hud-btn hud-btn-icon" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="muteIcon">&#128266;</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle Hint Bar -->
+  <div id="hintBar" class="hint-bar">
+    Click &amp; drag anywhere like a slingshot to aim &amp; shoot (or <kbd>&larr;&rarr;</kbd> aim, <kbd>&uarr;&darr;</kbd> power, <kbd>Space</kbd> shoot) &bull; Press <kbd>R</kbd> to reset shot
+  </div>
+
+  <!-- Floating Status Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Hole Complete Overlay -->
+  <div id="holeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="holeCallout">
+    <div class="modal-card hole-card">
+      <div id="holeBadge" class="callout-badge">HOLE COMPLETE</div>
+      <h2 id="holeCallout" class="callout-title">BIRDIE!</h2>
+      <p id="holeSubtitle" class="callout-sub">Hole 1 &bull; First Orbit</p>
+
+      <div class="hole-summary-grid">
+        <div class="summary-cell">
+          <span class="summary-label">PAR</span>
+          <span id="sumPar" class="summary-val">2</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">STROKES</span>
+          <span id="sumStrokes" class="summary-val">1</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">HOLE</span>
+          <span id="sumDiff" class="summary-val">-1</span>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-label">TOTAL</span>
+          <span id="sumTotal" class="summary-val">-1</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnReplayHole" class="btn btn-secondary">Replay Hole</button>
+        <button id="btnNextHole" class="btn btn-primary">Next Hole &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="levelsModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+    <div class="modal-card levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="levelsTitle">Select Hole</h2>
+          <p class="modal-desc">12 orbital courses &bull; Click any hole to warp there</p>
+        </div>
+        <button id="btnCloseLevels" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div id="levelsGrid" class="levels-grid"></div>
+      <div class="modal-footer">
+        <button id="btnNewRound" class="btn btn-secondary">Start Fresh 12-Hole Round</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Scorecard Modal -->
+  <div id="scorecardModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scorecardTitle">
+    <div class="modal-card scorecard-card">
+      <div class="callout-badge badge-gold">GALACTIC TOUR COMPLETE</div>
+      <h2 id="scorecardTitle" class="callout-title">FINAL SCORECARD</h2>
+      <div id="newBestBanner" class="new-best-banner hidden">&#9733; NEW PERSONAL BEST! &#9733;</div>
+
+      <div class="scorecard-totals">
+        <div class="total-box">
+          <span class="summary-label">TOTAL STROKES</span>
+          <span id="finalStrokes" class="total-big">32</span>
+        </div>
+        <div class="total-box">
+          <span class="summary-label">VS PAR</span>
+          <span id="finalVsPar" class="total-big score-under">-2</span>
+        </div>
+        <div class="total-box">
+          <span class="summary-label">BEST RECORD</span>
+          <span id="finalBest" class="total-big stat-best">-2</span>
+        </div>
+      </div>
+
+      <div class="scorecard-table-wrap">
+        <table class="scorecard-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Course</th>
+              <th>Par</th>
+              <th>Score</th>
+              <th>+/-</th>
+            </tr>
+          </thead>
+          <tbody id="scorecardBody"></tbody>
+        </table>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnScorecardLevels" class="btn btn-secondary">Select Hole</button>
+        <button id="btnPlayAgain" class="btn btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

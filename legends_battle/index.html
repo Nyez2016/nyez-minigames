@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Legends Arena 3D | 群仙传奇·神话乱斗</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="canvas3d"></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <!-- Left: Player & Ally Cards -->
+      <div class="hud-left">
+        <div class="hero-card player-card" id="hud-player-card">
+          <div class="avatar" id="hud-player-avatar">吒</div>
+          <div class="hero-bars">
+            <div class="hero-header">
+              <span class="hero-name" id="hud-player-name">哪吒</span>
+              <span id="player-hp-text" class="hp-text">120 / 120</span>
+            </div>
+            <div class="bar-track hp-track">
+              <div id="player-hp-fill" class="bar-fill nezha-hp-fill" style="width: 100%"></div>
+              <div id="player-shield-fill" class="bar-fill shield-fill" style="width: 0%"></div>
+            </div>
+            <div class="bar-track stamina-track">
+              <div id="player-stamina-fill" class="bar-fill stamina-fill" style="width: 100%"></div>
+            </div>
+            <div class="sub-bars">
+              <span class="tag-pill fire-pill" id="player-element-tag">烈焰</span>
+              <span class="tag-pill shield-pill hidden" id="shield-tag">护盾</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card ally-card" id="hud-ally-card">
+          <div class="avatar" id="hud-ally-avatar">丙</div>
+          <div class="hero-bars">
+            <div class="hero-header">
+              <span class="hero-name" id="hud-ally-name">敖丙</span>
+              <span id="ally-state-text" class="ally-state">协同作战</span>
+            </div>
+            <div class="bar-track energy-track">
+              <div id="ally-assist-fill" class="bar-fill aobing-fill" style="width: 100%"></div>
+            </div>
+            <div class="ally-hint" id="hud-ally-hint">按 <kbd>F</kbd> 召唤援护</div>
+          </div>
+        </div>
+
+        <!-- Joined Co-op Human Teammates (AI Partner stays active above!) -->
+        <div id="hud-team-list" class="hud-team-list"></div>
+      </div>
+
+      <!-- Center: Wave & Boss Bar / PvP 1-99v1-99 Scoreboard -->
+      <div class="hud-center">
+        <div id="wave-badge" class="wave-badge">
+          <span id="wave-label">Wave 1 / 5</span>
+          <span class="divider">·</span>
+          <span id="enemy-count-label">Enemies: 0</span>
+        </div>
+        <div id="pvp-scoreboard" class="pvp-scoreboard hidden">
+          <div class="pvp-team-pill pvp-red-pill">
+            <span>⚔️</span>
+            <span id="pvp-red-label">ALIVE</span>
+            <strong id="pvp-red-count">10</strong>
+          </div>
+          <div class="pvp-vs-center">
+            <span class="pvp-vs-tag">FREE-FOR-ALL</span>
+            <small id="pvp-map-tag">East Sea</small>
+          </div>
+          <div class="pvp-team-pill pvp-blue-pill">
+            <span>💀</span>
+            <span id="pvp-blue-label">KILLS</span>
+            <strong id="pvp-blue-count">0</strong>
+          </div>
+        </div>
+        <div id="boss-bar-container" class="boss-bar-container hidden">
+          <div class="boss-title">
+            <span id="boss-name">Abyssal Sea Dragon</span>
+            <span id="boss-phase-tag">RAGE</span>
+          </div>
+          <div class="boss-track">
+            <div id="boss-hp-fill" class="boss-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Score, Combo, Buttons -->
+      <div class="hud-right">
+        <div class="score-panel">
+          <div class="score-row">
+            <span class="label" id="hud-score-label">SCORE</span>
+            <span id="score-value" class="value">0</span>
+          </div>
+          <div id="combo-box" class="combo-box hidden">
+            <span id="combo-count">0x</span>
+            <small id="hud-combo-label">COMBO</small>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-host-hud" class="icon-btn host-mini-btn" title="Host Co-op Link / 联机邀请链接">🔗 Host</button>
+          <button id="btn-lang-hud" class="icon-btn lang-mini-btn" title="Switch Language / 切换语言">中/EN</button>
+          <button id="btn-cam-toggle" class="icon-btn lang-mini-btn" title="Switch Black Myth 3P / 1st Person (V)">👁️ 3P</button>
+          <button id="btn-touch-toggle" class="icon-btn" title="Toggle Touch Controls / 开关触屏按键">🎮</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (Esc / P)">⏸</button>
+          <button id="btn-leave-hud" class="icon-btn leave-mini-btn" title="Leave Match & Start New / 退出本局开始新局">🚪</button>
+        </div>
+
+        <!-- Floating Co-op Host Link Popover -->
+        <div id="host-popover" class="host-popover hidden">
+          <div class="host-pop-head">
+            <span id="host-pop-title">🔗 Co-op Host Link</span>
+            <button type="button" id="btn-close-host-pop" class="host-pop-close">✕</button>
+          </div>
+          <div class="host-pop-meta">
+            <span id="host-pop-room-badge" class="coop-room-badge">ROOM: ----</span>
+            <span id="host-pop-team-badge" class="coop-team-badge">Team: You + AI</span>
+          </div>
+          <div class="host-link-group">
+            <label id="host-pop-lan-lbl">Wi-Fi / LAN Link (Friends &amp; Phones)</label>
+            <div class="host-link-row">
+              <input id="host-pop-lan-input" class="host-link-input" type="text" readonly value="" />
+              <button type="button" id="btn-copy-lan-hud" class="copy-mini-btn">📋 Copy</button>
+            </div>
+          </div>
+          <div class="host-link-group">
+            <label id="host-pop-local-lbl">Same-PC Link (Another Browser Tab)</label>
+            <div class="host-link-row">
+              <input id="host-pop-local-input" class="host-link-input" type="text" readonly value="" />
+              <button type="button" id="btn-copy-local-hud" class="copy-mini-btn">📋 Copy</button>
+            </div>
+          </div>
+          <p id="host-pop-note" class="host-pop-note">Friends join your team in 3D while your AI Partner keeps fighting alongside you!</p>
+          <button type="button" id="btn-leave-coop" class="danger-btn full-width-btn">🚪 Leave Match &amp; Start New</button>
+        </div>
+      </div>
+
+      <!-- Bottom: Black Myth: Wukong Inspired Skill Bar (Gourd, Spells, Focus Orbs & Ultimate) -->
+      <div class="hud-bottom">
+        <div class="skill-bar bmw-skill-bar">
+          <!-- Healing Gourd (葫芦 · H) -->
+          <div class="skill-slot gourd-slot" id="slot-gourd" title="Drink Gourd to Heal (H) / 饮葫芦回血">
+            <div class="gourd-liquid" id="gourd-liquid"></div>
+            <div class="skill-icon">🏺</div>
+            <div class="skill-name" id="name-gourd">葫芦</div>
+            <div class="skill-key">H · <span id="gourd-charges">5</span></div>
+          </div>
+
+          <div class="skill-slot" id="slot-basic">
+            <div class="skill-icon" id="icon-basic">🏏</div>
+            <div class="skill-name" id="name-basic">如意金箍棒</div>
+            <div class="skill-key" id="key-basic">LMB / J</div>
+            <div class="skill-cd-overlay" id="cd-basic"></div>
+          </div>
+
+          <div class="skill-slot" id="slot-skill1">
+            <div class="skill-icon" id="icon-skill1">🌀</div>
+            <div class="skill-name" id="name-skill1">旋风金箍棒</div>
+            <div class="skill-key" id="key-skill1">RMB / K</div>
+            <div class="skill-cd-overlay" id="cd-skill1"></div>
+            <div class="skill-cd-text" id="cd-skill1-text"></div>
+          </div>
+
+          <div class="skill-slot" id="slot-dash">
+            <div class="skill-icon" id="icon-dash">💨</div>
+            <div class="skill-name" id="name-dash">闪身</div>
+            <div class="skill-key">Shift / L</div>
+            <div class="skill-cd-overlay" id="cd-dash"></div>
+            <div class="skill-cd-text" id="cd-dash-text"></div>
+          </div>
+
+          <!-- Black Myth Spell 1: Immobilize (定身法 · 1) -->
+          <div class="skill-slot spell-slot" id="slot-immobilize" title="Immobilize Spell (1) / 定身法">
+            <div class="skill-icon seal-char">定</div>
+            <div class="skill-name" id="name-immobilize">定身法</div>
+            <div class="skill-key">1</div>
+            <div class="skill-cd-overlay" id="cd-immobilize"></div>
+            <div class="skill-cd-text" id="cd-immobilize-text"></div>
+          </div>
+
+          <!-- Hero Signature Transformation / Special Move (Key 2: Wukong Clones, Nezha 6 Arms, Ao Bing Dragon, etc.!) -->
+          <div class="skill-slot spell-slot" id="slot-clones" title="Hero Signature Special (2) / 英雄专属绝技">
+            <div class="skill-icon" id="icon-clones">✨</div>
+            <div class="skill-name" id="name-clones">身外身法</div>
+            <div class="skill-key">2</div>
+            <div class="skill-cd-overlay" id="cd-clones"></div>
+            <div class="skill-cd-text" id="cd-clones-text"></div>
+          </div>
+
+          <div class="skill-slot ally-slot" id="slot-ally">
+            <div class="skill-icon" id="icon-ally">🔥</div>
+            <div class="skill-name" id="name-ally">伙伴援护</div>
+            <div class="skill-key">F</div>
+            <div class="skill-cd-overlay" id="cd-ally"></div>
+            <div class="skill-cd-text" id="cd-ally-text"></div>
+          </div>
+
+          <!-- Black Myth Focus Orbs (棍势 1-3) & Heavy Smash (R) -->
+          <div class="focus-panel" id="slot-heavy" title="Focus Heavy Smash (R) / 蓄力重击">
+            <div class="focus-orbs">
+              <span class="focus-orb" id="focus-orb-1"></span>
+              <span class="focus-orb" id="focus-orb-2"></span>
+              <span class="focus-orb" id="focus-orb-3"></span>
+            </div>
+            <div class="focus-meter-track">
+              <div class="focus-meter-fill" id="focus-meter-fill" style="width: 0%"></div>
+            </div>
+            <div class="focus-label"><span id="name-heavy">棍势重击</span> <kbd>R</kbd></div>
+          </div>
+
+          <!-- Centerpiece Ultimate Orb -->
+          <div class="ult-container" id="slot-ult">
+            <div class="ult-orb" id="ult-orb">
+              <div class="ult-fill" id="ult-fill"></div>
+              <div class="ult-symbol" id="ult-symbol">👑</div>
+            </div>
+            <div class="ult-info">
+              <div class="ult-title"><span id="name-ult">法天象地</span> <small id="ult-pct">0%</small></div>
+              <div class="ult-key" id="key-ult">Press <kbd>Q</kbd> / <kbd>E</kbd></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Black Myth Ink Calligraphy Boss Intro Banner & Perfect Dodge Vignette -->
+      <div id="dodge-flash" class="dodge-flash"></div>
+      <div id="boss-intro-banner" class="boss-intro-banner hidden">
+        <div class="boss-intro-seal" id="boss-intro-seal">妖王</div>
+        <div class="boss-intro-text">
+          <div class="boss-intro-sub" id="boss-intro-sub">YAOGUAI KING · 东海妖王</div>
+          <div class="boss-intro-title" id="boss-intro-title">孽海妖龙</div>
+        </div>
+      </div>
+      <!-- First-Person Crosshair Reticle -->
+      <div id="fp-crosshair" class="fp-crosshair">
+        <div class="ch-dot"></div>
+        <div class="ch-line ch-top"></div>
+        <div class="ch-line ch-bottom"></div>
+        <div class="ch-line ch-left"></div>
+        <div class="ch-line ch-right"></div>
+      </div>
+      <div id="fp-hint" class="fp-hint">Click screen to lock mouse look · V: 1P/3P</div>
+
+      <!-- Spectator Mode Overlay (Shown when eliminated in Free-For-All!) -->
+      <div id="spectator-hud" class="spectator-hud hidden">
+        <div class="spec-killed-by" id="spec-killed-by">☠️ Eliminated by Rival</div>
+        <div class="spec-watching-row">
+          <span class="spec-badge">👁️ SPECTATING</span>
+          <strong id="spec-target-name">Thor</strong>
+          <span id="spec-target-meta" class="spec-meta">HP 160/160 · 3 Kills</span>
+        </div>
+        <div class="spec-actions">
+          <button type="button" id="btn-spec-next" class="copy-mini-btn">⏭️ Next Fighter</button>
+          <button type="button" id="btn-spec-cam" class="copy-mini-btn secondary-copy">👁️ Toggle 1P/3P</button>
+          <button type="button" id="btn-spec-leave" class="copy-mini-btn danger-copy">🚪 Leave Match</button>
+        </div>
+      </div>
+
+      <!-- Touch Controls (Auto-shown on touch screens or via 🎮 toggle) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <!-- Left Virtual Joystick -->
+        <div id="touch-joy-zone" class="touch-joy-zone">
+          <div id="touch-joy-base" class="touch-joy-base">
+            <div id="touch-joy-stick" class="touch-joy-stick"></div>
+          </div>
+        </div>
+
+        <!-- Right Ergonomic Action Pad -->
+        <div class="touch-action-pad">
+          <button type="button" id="tbtn-ult" class="tbtn tbtn-ult">
+            <span class="tbtn-icon" id="ticon-ult">☯</span>
+            <span class="tbtn-sub" id="tpct-ult">0%</span>
+          </button>
+
+          <button type="button" id="tbtn-ally" class="tbtn tbtn-ally">
+            <span class="tbtn-icon" id="ticon-ally">❄️</span>
+            <span class="tbtn-cd" id="tcd-ally"></span>
+          </button>
+
+          <button type="button" id="tbtn-skill1" class="tbtn tbtn-skill1">
+            <span class="tbtn-icon" id="ticon-skill1">⭕</span>
+            <span class="tbtn-cd" id="tcd-skill1"></span>
+          </button>
+
+          <button type="button" id="tbtn-dash" class="tbtn tbtn-dash">
+            <span class="tbtn-icon" id="ticon-dash">💨</span>
+            <span class="tbtn-cd" id="tcd-dash"></span>
+          </button>
+
+          <button type="button" id="tbtn-attack" class="tbtn tbtn-attack">
+            <span class="tbtn-icon" id="ticon-attack">🔥</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SCREEN 1: LANGUAGE SELECT ================= -->
+    <div id="screen-lang" class="overlay-screen">
+      <div class="lang-card">
+        <div class="emblem-row">
+          <span class="emblem-fire">🔥 哪吒 · Nezha</span>
+          <span class="emblem-taiji">☯</span>
+          <span class="emblem-ice">敖丙 · Ao Bing ❄️</span>
+          <span class="emblem-purple">⚡ World Legends</span>
+        </div>
+        <h1 class="game-title">神话群英传</h1>
+        <p class="game-subtitle">WORLD LEGENDS &amp; MYTHOLOGY 3D</p>
+        <p class="lang-prompt">Choose Your Username &amp; Language / 输入昵称并选择语言</p>
+        <div id="lang-join-banner" class="coop-join-banner hidden"></div>
+
+        <div class="start-username-box">
+          <label for="start-username-input" class="start-username-lbl">👤 Username / 游戏昵称</label>
+          <input id="start-username-input" class="start-username-input" type="text" maxlength="16" placeholder="Enter your username / 输入昵称..." autocomplete="off" />
+        </div>
+
+        <div class="lang-buttons">
+          <button id="btn-choose-en" class="lang-choice-btn">
+            <span class="lang-flag">🌐</span>
+            <span class="lang-main">English</span>
+            <span class="lang-sub">Play in English</span>
+          </button>
+          <button id="btn-choose-zh" class="lang-choice-btn">
+            <span class="lang-flag">🏮</span>
+            <span class="lang-main">中文</span>
+            <span class="lang-sub">使用简体中文游玩</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SCREEN 2: CHARACTER & PARTNER SELECT ================= -->
+    <div id="screen-char" class="overlay-screen hidden">
+      <div class="char-select-card">
+        <div class="char-top-bar">
+          <div>
+            <h2 id="cs-title" class="cs-title">选择你的出战英雄</h2>
+            <p id="cs-subtitle" class="cs-subtitle">挑选主战角色与助战伙伴，迎战东海妖魔！</p>
+          </div>
+          <div class="mode-switch-row">
+            <button type="button" id="btn-mode-coop" class="mode-tab-btn active">🌊 Co-op Waves</button>
+            <button type="button" id="btn-mode-pvp" class="mode-tab-btn">⚔️ Free-For-All (Friends)</button>
+            <button id="btn-switch-lang-cs" class="secondary-btn small-btn">🌐 English</button>
+          </div>
+        </div>
+
+        <!-- Free-For-All Friend Battle Settings Bar (Shown in FFA Mode!) -->
+        <div id="pvp-setup-bar" class="pvp-setup-bar hidden">
+          <div class="pvp-team-pick">
+            <span id="pvp-pick-team-lbl" class="pvp-setup-lbl">⚔️ FREE-FOR-ALL · Every Friend &amp; Legend For Themselves!</span>
+          </div>
+          <div class="pvp-size-controls">
+            <span id="pvp-size-lbl" class="pvp-setup-lbl">Total Fighters (2–99):</span>
+            <label class="pvp-num-wrap red-wrap">⚔️ <input id="pvp-red-size" type="number" min="2" max="99" value="10" /></label>
+            <button type="button" class="preset-size-btn" data-n="2">2 (1v1)</button>
+            <button type="button" class="preset-size-btn" data-n="10">10</button>
+            <button type="button" class="preset-size-btn" data-n="25">25</button>
+            <button type="button" class="preset-size-btn" data-n="50">50</button>
+            <button type="button" class="preset-size-btn" data-n="99">99</button>
+          </div>
+        </div>
+
+        <!-- 4-Map Voting Bar (Synced Across Server Room!) -->
+        <div id="map-vote-bar" class="map-vote-bar">
+          <div class="map-vote-head">
+            <span id="map-vote-title">🗺️ Vote for 3D Battle Map:</span>
+            <span id="map-winner-badge" class="map-winner-badge">Winning: 🌊 East Sea Sanctuary</span>
+          </div>
+          <div id="map-vote-grid" class="map-vote-grid">
+            <button type="button" class="map-vote-card selected" data-map="east_sea">
+              <span class="map-icon">🌊</span>
+              <span class="map-name" id="map-name-east_sea">East Sea Sanctuary</span>
+              <span class="map-votes-pill" id="map-votes-east_sea">1 vote</span>
+            </button>
+            <button type="button" class="map-vote-card" data-map="volcano">
+              <span class="map-icon">🌋</span>
+              <span class="map-name" id="map-name-volcano">Volcanic Caldera</span>
+              <span class="map-votes-pill" id="map-votes-volcano">0</span>
+            </button>
+            <button type="button" class="map-vote-card" data-map="glacier">
+              <span class="map-icon">❄️</span>
+              <span class="map-name" id="map-name-glacier">Frozen Glacier</span>
+              <span class="map-votes-pill" id="map-votes-glacier">0</span>
+            </button>
+            <button type="button" class="map-vote-card" data-map="desert">
+              <span class="map-icon">🏜️</span>
+              <span class="map-name" id="map-name-desert">Golden Heliopolis</span>
+              <span class="map-votes-pill" id="map-votes-desert">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 8-Hero Legend Roster Grid -->
+        <div id="hero-grid" class="hero-grid"></div>
+
+        <!-- Co-op Host Link & Team Bar (Human Friends + AI Partner!) -->
+        <div id="coop-bar" class="coop-bar">
+          <div class="coop-bar-left">
+            <span class="coop-title" id="coop-bar-title">🔗 Co-op Host Link · Friends Join Your Team + Keep AI!</span>
+            <div class="coop-controls-row">
+              <input id="player-name-input" class="coop-name-input" type="text" maxlength="16" placeholder="Your Name / 昵称" />
+              <button type="button" id="btn-create-host" class="coop-host-btn">🔗 Create Host Link</button>
+              <div id="coop-link-box" class="coop-link-box hidden">
+                <input id="coop-lan-url" class="coop-url-input" type="text" readonly />
+                <button type="button" id="btn-copy-host-cs" class="copy-mini-btn">📋 Copy LAN Link</button>
+                <button type="button" id="btn-copy-local-cs" class="copy-mini-btn secondary-copy">🖥️ Tab Link</button>
+                <button type="button" id="btn-leave-room-cs" class="copy-mini-btn danger-copy">✕ Leave</button>
+              </div>
+              <div id="coop-join-inline" class="coop-join-inline">
+                <input id="join-room-input" class="coop-code-input" type="text" maxlength="8" placeholder="Room Code" />
+                <button type="button" id="btn-join-room" class="copy-mini-btn">Join</button>
+              </div>
+            </div>
+          </div>
+          <div class="coop-bar-right">
+            <span id="coop-status-pill" class="coop-status-pill">Solo + AI Partner</span>
+          </div>
+        </div>
+
+        <!-- Selected Hero Preview + Partner Picker -->
+        <div class="selection-footer">
+          <div class="hero-preview-box">
+            <div class="preview-header">
+              <span id="preview-name" class="preview-name">哪吒</span>
+              <span id="preview-role" class="preview-role">烈焰战士</span>
+            </div>
+            <p id="preview-desc" class="preview-desc"></p>
+            <div id="preview-skills" class="preview-skills"></div>
+          </div>
+
+          <div class="partner-box">
+            <div class="partner-header-row">
+              <div class="partner-label" id="partner-label">助战伙伴 (AI 协同):</div>
+              <span class="partner-chosen-badge" id="partner-chosen-badge">❄️ 敖丙</span>
+            </div>
+            <div id="partner-pills" class="partner-pills"></div>
+            <p id="partner-preview-desc" class="partner-preview-desc"></p>
+            <div class="controls-mini" id="controls-mini">
+              WASD Move · LMB/J Attack · RMB/K Skill · Shift Dash · F Ally · Q/E Ultimate
+            </div>
+            <button id="btn-start" class="primary-btn start-big-btn">踏火出战 · START</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= UPGRADE SCREEN (BETWEEN WAVES) ================= -->
+    <div id="screen-upgrade" class="overlay-screen hidden">
+      <div class="upgrade-card">
+        <div id="up-badge" class="upgrade-badge">WAVE CLEARED</div>
+        <h2 id="up-title" class="upgrade-title">Choose a Power-Up!</h2>
+        <p id="up-sub" class="upgrade-sub">Select one blessing for the next wave:</p>
+        <div id="upgrade-options" class="upgrade-options"></div>
+      </div>
+    </div>
+
+    <!-- ================= PAUSE OVERLAY ================= -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card">
+        <h2 id="pause-title">PAUSED</h2>
+        <p id="pause-sub" class="modal-sub">Catch your breath before returning to battle.</p>
+        <div class="modal-buttons">
+          <button id="btn-resume" class="primary-btn">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn">Restart</button>
+          <button id="btn-change-hero-pause" class="secondary-btn">Change Hero</button>
+          <button id="btn-leave-pause" class="danger-btn">🚪 Leave Match</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= END / VICTORY OVERLAY ================= -->
+    <div id="screen-end" class="overlay-screen hidden">
+      <div class="modal-card end-card">
+        <div id="end-badge" class="end-badge">VICTORY</div>
+        <h2 id="end-title">Victory!</h2>
+        <p id="end-desc" class="modal-sub"></p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label" id="stat-lbl-score">Score</span>
+            <span id="stat-score" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" id="stat-lbl-kills">Kills</span>
+            <span id="stat-kills" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" id="stat-lbl-shatters">Combos</span>
+            <span id="stat-shatters" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" id="stat-lbl-combo">Max Hit</span>
+            <span id="stat-combo" class="stat-val">0</span>
+          </div>
+        </div>
+        <!-- Match Final Leaderboard (Shown after FFA Winner!) -->
+        <div id="end-leaderboard" class="end-leaderboard hidden">
+          <div class="lb-title" id="lb-title">🏆 MATCH LEADERBOARD</div>
+          <div id="lb-rows" class="lb-rows"></div>
+        </div>
+        <div class="modal-buttons">
+          <button id="btn-endless" class="primary-btn hidden">Endless Mode</button>
+          <button id="btn-restart" class="primary-btn">Play Again</button>
+          <button id="btn-change-hero-end" class="secondary-btn">Change Hero</button>
+          <button id="btn-leave-end" class="danger-btn">🚪 New Match</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="renderer3d.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON DRIFT — Synthwave Arcade Racer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Neon Drift Racing Canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Position & Lap -->
+      <div class="hud-panel hud-top-left">
+        <div class="pos-block">
+          <span class="hud-label">POS</span>
+          <div class="pos-value">
+            <span id="hudPos">1</span><span id="hudPosSuffix" class="pos-suffix">ST</span>
+            <span class="pos-total">/4</span>
+          </div>
+        </div>
+        <div class="divider-v"></div>
+        <div class="lap-block">
+          <span class="hud-label">LAP</span>
+          <div class="lap-value"><span id="hudLap">1</span><span class="lap-total">/3</span></div>
+        </div>
+        <div class="track-tag" id="hudTrackName">NEON LOOP</div>
+      </div>
+
+      <!-- Top Center: Timers -->
+      <div class="hud-panel hud-top-center">
+        <div class="timer-col">
+          <span class="hud-label">CURRENT LAP</span>
+          <span id="hudLapTime" class="timer-val">00:00.00</span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="timer-col">
+          <span class="hud-label">BEST LAP</span>
+          <span id="hudBestLap" class="timer-val best-val">--:--.--</span>
+        </div>
+      </div>
+
+      <!-- Top Right: Minimap & Quick Buttons -->
+      <div class="hud-top-right">
+        <div class="hud-controls-bar">
+          <button id="btnMute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+            <span id="muteIcon">🔊</span>
+          </button>
+          <button id="btnPause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">
+            ⏸
+          </button>
+          <button id="btnRestartHud" class="icon-btn" title="Restart Race (R)" aria-label="Restart Race">
+            ↻
+          </button>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimapCanvas" width="160" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Center Notifications (Countdown, Lap Flash, Wrong Way) -->
+      <div id="countdownDisplay" class="countdown hidden">3</div>
+      <div id="bannerToast" class="banner-toast hidden">FINAL LAP!</div>
+      <div id="wrongWayAlert" class="wrong-way hidden">⚠ WRONG WAY</div>
+
+      <!-- Bottom Right: Speedometer & Drift Boost Bar -->
+      <div class="hud-panel hud-bottom-right">
+        <div class="speedo-row">
+          <span id="hudSpeed" class="speed-num">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="speed-bar-bg">
+          <div id="hudSpeedBar" class="speed-bar-fill"></div>
+        </div>
+        <div class="drift-section">
+          <div class="drift-header">
+            <span class="hud-label">DRIFT BOOST</span>
+            <span id="hudBoostState" class="boost-state">READY</span>
+          </div>
+          <div class="boost-bar-bg">
+            <div id="hudBoostBar" class="boost-bar-fill"></div>
+            <div class="boost-tier-mark" style="left: 35%"></div>
+            <div class="boost-tier-mark" style="left: 72%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Subtle Key Hints -->
+      <div class="hud-key-hints">
+        <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> Drive</span>
+        <span><kbd>SPACE</kbd>/<kbd>SHIFT</kbd> Drift</span>
+        <span><kbd>R</kbd> Restart</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="titleScreen" class="overlay">
+      <div class="overlay-card title-card">
+        <div class="title-header">
+          <div class="title-eyebrow">SYNTHWAVE ARCADE RACER</div>
+          <h1 class="game-title" data-text="NEON DRIFT">NEON DRIFT</h1>
+          <p class="title-sub">Slide corners to charge turbo boost. Beat 3 neon rivals across 3 laps.</p>
+        </div>
+
+        <div class="section-label">SELECT CIRCUIT</div>
+        <div id="trackGrid" class="track-grid">
+          <!-- Populated dynamically with track preview canvases -->
+        </div>
+
+        <div class="controls-guide">
+          <div class="control-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> <span>Steer &amp; Throttle</span></div>
+          <div class="control-item"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd> <span>Hold to Drift &bull; Release for Turbo</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd> <span>Pause</span></div>
+          <div class="control-item"><kbd>R</kbd> <span>Restart</span></div>
+          <div class="control-item"><kbd>M</kbd> <span>Mute SFX</span></div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btnStartRace" class="btn-primary">START RACE</button>
+          <button id="btnTitleMute" class="btn-secondary">SFX: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseScreen" class="overlay hidden">
+      <div class="overlay-card modal-card">
+        <h2 class="modal-title">RACE PAUSED</h2>
+        <p class="modal-sub" id="pauseTrackLabel">NEON LOOP</p>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn-primary">RESUME</button>
+          <button id="btnPauseRestart" class="btn-secondary">RESTART RACE</button>
+          <button id="btnPauseMenu" class="btn-secondary">CHANGE TRACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Race Finish Overlay -->
+    <div id="finishScreen" class="overlay hidden">
+      <div class="overlay-card finish-card">
+        <div class="finish-eyebrow" id="finishTrackName">NEON LOOP — 3 LAPS COMPLETE</div>
+        <div class="finish-rank-wrap">
+          <span id="finishRankBadge" class="finish-rank">1ST PLACE</span>
+          <span id="finishRecordBadge" class="record-badge hidden">★ NEW BEST LAP!</span>
+        </div>
+
+        <div class="finish-stats">
+          <div class="stat-box">
+            <span class="hud-label">TOTAL TIME</span>
+            <span id="finishTotalTime" class="stat-val">00:00.00</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">YOUR BEST LAP</span>
+            <span id="finishBestLap" class="stat-val">00:00.00</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">TRACK RECORD</span>
+            <span id="finishTrackRecord" class="stat-val best-val">00:00.00</span>
+          </div>
+        </div>
+
+        <div class="standings-wrap">
+          <div class="section-label">RACE STANDINGS</div>
+          <div id="standingsList" class="standings-list"></div>
+        </div>
+
+        <div class="modal-actions horizontal">
+          <button id="btnRaceAgain" class="btn-primary">RACE AGAIN</button>
+          <button id="btnChangeTrack" class="btn-secondary">CHANGE TRACK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NYEZ MINIGAMES — Play 13 Original Browser Games</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand" id="brandHome" aria-label="Nyez Minigames Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#nyezGrad)"/>
+            <path d="M11 25V11L21 21V11M25 11V25" stroke="#08101c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="nyezGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38e8ff"/>
+                <stop offset="0.55" stop-color="#00e08a"/>
+                <stop offset="1" stop-color="#ffd166"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">NYEZ</span>
+          <span class="brand-sub">MINIGAMES</span>
+        </span>
+      </a>
+
+      <div class="search-wrap" role="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Search 13 games, 3D, racing, strategy..."
+          autocomplete="off"
+          aria-label="Search games"
+        />
+        <kbd class="search-kbd">/</kbd>
+        <button id="clearSearchBtn" class="clear-search hidden" aria-label="Clear search">✕</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="randomGameBtn" class="action-pill" title="Jump into a random game">
+          <span>🎲</span>
+          <span>Surprise Me</span>
+        </button>
+        <div class="count-pill" id="totalGamesPill">13 Games</div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="page">
+    <!-- Hero Featured Spotlight -->
+    <section class="hero-section" aria-label="Featured 3D Games">
+      <div class="hero-card" id="heroCard">
+        <div class="hero-bg" id="heroBg"></div>
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div class="hero-badges" id="heroBadges"></div>
+          <h1 class="hero-title" id="heroTitle">Bistro Blitz 3D</h1>
+          <p class="hero-desc" id="heroDesc"></p>
+          <div class="hero-actions">
+            <a id="heroPlayBtn" class="btn-play-lg" href="./bistro_blitz/index.html">
+              <span class="play-tri">▶</span>
+              <span>Play Now</span>
+            </a>
+            <button id="heroDetailsBtn" class="btn-ghost-lg" type="button">Details &amp; Controls</button>
+          </div>
+        </div>
+        <div class="hero-nav">
+          <button id="heroPrev" class="hero-arrow" aria-label="Previous featured game">‹</button>
+          <div class="hero-dots" id="heroDots" role="tablist" aria-label="Featured slides"></div>
+          <button id="heroNext" class="hero-arrow" aria-label="Next featured game">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Filter Bar -->
+    <section class="filter-bar" aria-label="Game categories">
+      <div class="tabs" id="categoryTabs" role="tablist">
+        <button class="tab active" data-cat="all" role="tab" aria-selected="true">All Games</button>
+        <button class="tab" data-cat="3d" role="tab" aria-selected="false">✦ 3D Worlds</button>
+        <button class="tab" data-cat="action" role="tab" aria-selected="false">⚡ Action &amp; FPS</button>
+        <button class="tab" data-cat="strategy" role="tab" aria-selected="false">♟ Strategy &amp; Sim</button>
+        <button class="tab" data-cat="arcade" role="tab" aria-selected="false">★ Arcade &amp; Chill</button>
+        <button class="tab" data-cat="favorites" role="tab" aria-selected="false">♥ Favorites</button>
+      </div>
+      <div class="sort-wrap">
+        <label for="sortSelect" class="sr-only">Sort games</label>
+        <select id="sortSelect" class="sort-select">
+          <option value="featured">Sort: Featured</option>
+          <option value="3d">Sort: 3D First</option>
+          <option value="az">Sort: A → Z</option>
+          <option value="played">Sort: Most Played</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Continue Playing Shelf (shown once user plays a game) -->
+    <section id="recentSection" class="shelf hidden" aria-label="Jump Back In">
+      <div class="section-head">
+        <h2>Jump Back In</h2>
+        <button id="clearRecentBtn" class="link-btn" type="button">Clear history</button>
+      </div>
+      <div class="recent-row" id="recentRow"></div>
+    </section>
+
+    <!-- Main Discover Grid -->
+    <section class="discover-section" aria-label="Discover Games">
+      <div class="section-head">
+        <h2 id="gridHeading">Discover Experiences</h2>
+        <span class="result-meta" id="resultMeta">Showing 13 games</span>
+      </div>
+      <div class="games-grid" id="gamesGrid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🎮</div>
+        <h3>No matching games found</h3>
+        <p>Try clearing your search or switching back to All Games.</p>
+        <button id="resetFiltersBtn" class="btn-play-sm" type="button">Show All Games</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>NYEZ MINIGAMES</strong>
+        <span>• 13 Original Browser Experiences</span>
+      </div>
+      <div class="footer-note">Built for instant browser play — no installs required.</div>
+    </div>
+  </footer>
+
+  <!-- Game Detail Preview Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="modalCloseBtn" class="modal-close" aria-label="Close details">✕</button>
+      <div class="modal-media">
+        <img id="modalThumb" src="" alt="" />
+        <div class="modal-media-fade"></div>
+        <div class="modal-media-badges" id="modalBadges"></div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-top">
+          <div>
+            <h2 id="modalTitle">Game Title</h2>
+            <p class="modal-creator" id="modalCreator">By Nyez Studio • 3D Experience</p>
+          </div>
+          <button id="modalFavBtn" class="fav-btn-lg" type="button" aria-label="Toggle favorite">
+            <span id="modalFavIcon">♡</span>
+            <span id="modalFavLabel">Favorite</span>
+          </button>
+        </div>
+
+        <p class="modal-desc" id="modalDesc"></p>
+
+        <div class="modal-info-grid">
+          <div class="info-box">
+            <span class="info-label">CONTROLS</span>
+            <span class="info-val" id="modalControls"></span>
+          </div>
+          <div class="info-box">
+            <span class="info-label">GENRE</span>
+            <span class="info-val" id="modalGenre"></span>
+          </div>
+          <div class="info-box">
+            <span class="info-label">YOUR PLAYS</span>
+            <span class="info-val" id="modalPlays">0</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <a id="modalPlayBtn" class="btn-play-modal" href="#">
+            <span>▶</span>
+            <span>Play Game</span>
+          </a>
+          <a id="modalNewTabBtn" class="btn-secondary-modal" href="#" target="_blank" rel="noopener">
+            <span>Open in New Tab ↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="hub.js"></script>
+</body>
+</html>

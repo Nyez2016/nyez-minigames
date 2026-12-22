@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITAL DEFENSE — Sci-Fi Tower Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Tactical Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>ORBITAL DEFENSE</h1>
+        <span id="sectorBadge" class="sector-badge">OUTPOST ALPHA</span>
+      </div>
+
+      <div class="stats-strip" role="status" aria-live="polite">
+        <div class="stat-pill credits" title="Credits available for building and upgrading">
+          <span class="stat-label">CREDITS</span>
+          <span id="creditsVal" class="stat-value">220</span>
+        </div>
+        <div class="stat-pill core" title="Base Core Integrity">
+          <span class="stat-label">CORE</span>
+          <span id="livesVal" class="stat-value">20/20</span>
+        </div>
+        <div class="stat-pill wave" title="Current Wave">
+          <span class="stat-label">WAVE</span>
+          <span id="waveVal" class="stat-value">0 / 15</span>
+        </div>
+        <div class="stat-pill score" title="Score and Best Score">
+          <span class="stat-label">SCORE</span>
+          <span id="scoreVal" class="stat-value">0</span>
+          <span id="bestVal" class="stat-sub">BEST 0</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="speedBtn" class="ctrl-btn" title="Toggle Game Speed (F)">1x</button>
+        <button id="autoWaveBtn" class="ctrl-btn" title="Toggle Auto-Wave">AUTO: OFF</button>
+        <button id="muteBtn" class="ctrl-btn" title="Toggle Sound (M)">SFX: ON</button>
+        <button id="pauseBtn" class="ctrl-btn" title="Pause Game (Esc / P)">PAUSE</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Canvas + Side/Bottom HUD -->
+    <main class="main-layout">
+      <section class="battlefield-wrap">
+        <div class="canvas-frame">
+          <canvas id="gameCanvas" width="960" height="600" aria-label="Orbital Defense 3D Battlefield"></canvas>
+          <canvas id="hudOverlayCanvas" aria-hidden="true"></canvas>
+          <div class="cam-controls" aria-label="3D Camera Controls">
+            <span class="cam-hint" title="Right-click drag or Q/E to orbit, mouse wheel to zoom">RMB / Q·E ORBIT · SCROLL ZOOM</span>
+            <button id="resetCamBtn" class="cam-btn" title="Reset Camera View (R)">RESET CAM</button>
+          </div>
+          <div id="waveBanner" class="wave-banner hidden" aria-live="polite">
+            <span id="waveBannerTitle" class="banner-title">WAVE 1</span>
+            <span id="waveBannerSub" class="banner-sub">SCOUT RECON</span>
+          </div>
+          <div id="placementHint" class="placement-hint hidden">
+            Click a deck tile to deploy · Right-click or Esc to cancel
+          </div>
+        </div>
+      </section>
+
+      <aside class="hud-panel" aria-label="Command HUD">
+        <!-- Wave Launch & Intel -->
+        <section class="panel-card wave-card">
+          <div class="panel-header">
+            <h2>WAVE CONTROL</h2>
+            <span id="waveStatusTag" class="status-tag">STANDBY</span>
+          </div>
+          <button id="sendWaveBtn" class="primary-action-btn" title="Start or Send Next Wave Early (Space)">
+            <span id="sendWaveLabel">START WAVE 1</span>
+            <span id="sendWaveBonus" class="bonus-chip hidden">+0 CR</span>
+          </button>
+          <div class="wave-intel">
+            <div class="intel-label">INCOMING INTEL</div>
+            <div id="waveIntelText" class="intel-body">Wave 1: Scout Drones approaching.</div>
+          </div>
+        </section>
+
+        <!-- Tower Shop -->
+        <section class="panel-card shop-card">
+          <div class="panel-header">
+            <h2>DEFENSE TURRETS</h2>
+            <span class="hotkey-tip">KEYS 1–4</span>
+          </div>
+          <div id="towerShop" class="tower-grid">
+            <button class="tower-btn" data-tower="pulse" title="Pulse Turret (Hotkey 1)">
+              <span class="hk-badge">1</span>
+              <span class="tower-icon icon-pulse" aria-hidden="true"></span>
+              <span class="tower-meta">
+                <span class="tower-name">Pulse Turret</span>
+                <span class="tower-role">Fast Laser</span>
+              </span>
+              <span class="tower-cost">60 CR</span>
+            </button>
+
+            <button class="tower-btn" data-tower="mortar" title="Plasma Mortar (Hotkey 2)">
+              <span class="hk-badge">2</span>
+              <span class="tower-icon icon-mortar" aria-hidden="true"></span>
+              <span class="tower-meta">
+                <span class="tower-name">Plasma Mortar</span>
+                <span class="tower-role">Splash AoE</span>
+              </span>
+              <span class="tower-cost">110 CR</span>
+            </button>
+
+            <button class="tower-btn" data-tower="cryo" title="Cryo Emitter (Hotkey 3)">
+              <span class="hk-badge">3</span>
+              <span class="tower-icon icon-cryo" aria-hidden="true"></span>
+              <span class="tower-meta">
+                <span class="tower-name">Cryo Emitter</span>
+                <span class="tower-role">Slow Field</span>
+              </span>
+              <span class="tower-cost">85 CR</span>
+            </button>
+
+            <button class="tower-btn" data-tower="railgun" title="Railgun Spire (Hotkey 4)">
+              <span class="hk-badge">4</span>
+              <span class="tower-icon icon-railgun" aria-hidden="true"></span>
+              <span class="tower-meta">
+                <span class="tower-name">Railgun Spire</span>
+                <span class="tower-role">Piercing Beam</span>
+              </span>
+              <span class="tower-cost">145 CR</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Inspector Panel -->
+        <section class="panel-card inspector-card">
+          <div class="panel-header">
+            <h2 id="inspectorTitle">TACTICAL INSPECTOR</h2>
+            <span id="inspectorLevel" class="level-badge hidden">LVL 1</span>
+          </div>
+
+          <div id="inspectorEmpty" class="inspector-empty">
+            <p>Select a turret on the station deck to inspect, upgrade, change target priority, or sell.</p>
+            <div class="mini-legend">
+              <span><strong>U</strong> Upgrade</span>
+              <span><strong>T</strong> Priority</span>
+              <span><strong>S</strong> Sell</span>
+              <span><strong>Space</strong> Wave</span>
+              <span><strong>Q / E</strong> Orbit</span>
+              <span><strong>R</strong> Reset Cam</span>
+            </div>
+          </div>
+
+          <div id="inspectorActive" class="inspector-active hidden">
+            <p id="inspectorDesc" class="inspector-desc"></p>
+            <div id="inspectorStats" class="stats-grid"></div>
+
+            <div class="priority-row">
+              <span class="priority-label">TARGET PRIORITY</span>
+              <button id="priorityBtn" class="priority-btn" title="Cycle Target Priority (T)">FIRST</button>
+            </div>
+
+            <div class="inspector-actions">
+              <button id="upgradeBtn" class="upgrade-btn" title="Upgrade Turret (U)">
+                <span id="upgradeBtnText">UPGRADE</span>
+                <span id="upgradeBtnCost">75 CR</span>
+              </button>
+              <button id="sellBtn" class="sell-btn" title="Sell Turret for 70% Refund (S)">
+                <span>SELL</span>
+                <span id="sellBtnVal">+42 CR</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Start / Map Selection Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="modal-card start-modal">
+        <div class="modal-kicker">ORBITAL COMMAND SYSTEM // ONLINE</div>
+        <h2 class="modal-title">ORBITAL DEFENSE</h2>
+        <p class="modal-subtitle">
+          Deploy modular turret arrays across the station grid to intercept 15 escalating hostile waves and protect the Base Core.
+        </p>
+
+        <div class="map-picker" role="radiogroup" aria-label="Select Sector Map">
+          <button class="map-option selected" data-map="alpha" role="radio" aria-checked="true">
+            <div class="map-preview">
+              <svg viewBox="0 0 160 100" aria-hidden="true">
+                <rect x="0" y="0" width="160" height="100" fill="#08111f" rx="6" />
+                <path d="M 5 15 L 125 15 L 125 35 L 35 35 L 35 65 L 125 65 L 125 85 L 155 85"
+                      fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="8" cy="15" r="4.5" fill="#f43f5e" />
+                <circle cx="152" cy="85" r="5" fill="#22d3ee" />
+              </svg>
+            </div>
+            <div class="map-info">
+              <div class="map-name">OUTPOST ALPHA</div>
+              <div class="map-tag">Winding S-Path · Standard</div>
+              <div class="map-desc">Long serpentine reactor corridor with high-value inner bends ideal for splash &amp; cryo synergies.</div>
+            </div>
+          </button>
+
+          <button class="map-option" data-map="twin" role="radio" aria-checked="false">
+            <div class="map-preview">
+              <svg viewBox="0 0 160 100" aria-hidden="true">
+                <rect x="0" y="0" width="160" height="100" fill="#08111f" rx="6" />
+                <path d="M 5 45 L 25 45 L 25 8 L 65 8 L 65 35 L 105 35 L 105 8 L 135 8 L 135 45 L 155 45"
+                      fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M 25 45 L 25 92 L 65 92 L 65 65 L 105 65 L 105 92 L 135 92 L 135 45"
+                      fill="none" stroke="#a855f7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="8" cy="45" r="4.5" fill="#f43f5e" />
+                <circle cx="152" cy="45" r="5" fill="#22d3ee" />
+              </svg>
+            </div>
+            <div class="map-info">
+              <div class="map-name">TWIN SECTOR</div>
+              <div class="map-tag">Forked Dual-Lane · Tactical</div>
+              <div class="map-desc">Hostiles split across twin reactor lanes around a central command island before converging at the Core.</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="start-footer">
+          <div class="best-readout">HIGHEST RECORD: <strong id="startBestVal">0</strong></div>
+          <button id="playBtn" class="launch-btn">DEPLOY DEFENSES</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card compact-modal">
+        <div class="modal-kicker">SIMULATION SUSPENDED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="modal-subtitle">All defensive arrays on standby. Press Esc or P to resume.</p>
+        <div class="modal-actions">
+          <button id="resumeBtn" class="launch-btn">RESUME</button>
+          <button id="restartPauseBtn" class="secondary-btn">RESTART SECTOR</button>
+          <button id="menuPauseBtn" class="secondary-btn">CHANGE MAP</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Game Overlay (Victory / Defeat) -->
+    <div id="endOverlay" class="overlay hidden">
+      <div class="modal-card compact-modal">
+        <div id="endKicker" class="modal-kicker">MISSION COMPLETE</div>
+        <h2 id="endTitle" class="modal-title">SECTOR SECURED</h2>
+        <p id="endSubtitle" class="modal-subtitle">All 15 hostile waves neutralized.</p>
+        <div id="newRecordBadge" class="record-badge hidden">NEW BEST SCORE!</div>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">FINAL SCORE</span>
+            <span id="endScore" class="summary-val">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">BEST SCORE</span>
+            <span id="endBest" class="summary-val">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">WAVES CLEARED</span>
+            <span id="endWaves" class="summary-val">15 / 15</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">HOSTILES DOWN</span>
+            <span id="endKills" class="summary-val">0</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="playAgainBtn" class="launch-btn">PLAY AGAIN</button>
+          <button id="switchMapBtn" class="secondary-btn">CHANGE MAP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

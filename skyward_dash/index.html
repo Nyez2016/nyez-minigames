@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKYWARD DASH — Precision Dash Platformer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Skyward Dash 3D game canvas"></canvas>
+    <canvas id="overlay-canvas" aria-hidden="true"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game status">
+      <div class="hud-left">
+        <div class="pill stage-pill">
+          <span id="hud-stage-num" class="stage-num">1/10</span>
+          <span class="dot">·</span>
+          <span id="hud-stage-name" class="stage-name">Twilight Foothills</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="pill stat-pill" title="Speedrun Timer">
+          <span class="stat-icon">⏱</span>
+          <span id="hud-timer" class="mono">00:00.00</span>
+        </div>
+        <div class="pill stat-pill" title="Deaths">
+          <span class="stat-icon">✦</span>
+          <span id="hud-deaths" class="mono">0</span>
+        </div>
+        <div class="pill stat-pill star-pill" title="Golden Stars Collected">
+          <span class="stat-icon star-icon">★</span>
+          <span id="hud-stars" class="mono">0/10</span>
+        </div>
+        <div id="hud-dash-pill" class="pill stat-pill dash-pill" title="Available Air Dashes (Cyan Crystals refresh & boost)">
+          <span class="dash-label">DASH</span>
+          <span id="hud-dashes" class="dash-pips mono">◆</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="hud-best-wrap" class="pill best-pill hidden" title="Best Speedrun Time">
+          <span class="best-label">BEST</span>
+          <span id="hud-best" class="mono">--:--.--</span>
+        </div>
+        <button id="btn-stages" class="icon-btn" title="Stage Select" aria-label="Stage Select">Stages</button>
+        <button id="btn-restart" class="icon-btn" title="Restart Stage (R)" aria-label="Restart Stage">↺</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (Esc / P)" aria-label="Pause">⏸</button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <section id="screen-title" class="overlay visible" role="dialog" aria-label="Skyward Dash Title Screen">
+      <div class="panel title-panel">
+        <div class="eyebrow">CELESTE-INSPIRED PRECISION PLATFORMER</div>
+        <h1 class="game-title">SKYWARD <span>DASH</span></h1>
+        <p class="subtitle">Ascend 10 twilight summit trials with tight jumps, wall-kicks, and 8-way air dashes.</p>
+
+        <div id="title-best-banner" class="best-banner hidden">
+          <span>🏆 Best Speedrun: <strong id="title-best-time" class="mono">--:--.--</strong></span>
+          <span class="divider">|</span>
+          <span>★ Stars: <strong id="title-stars-count" class="mono">0/10</strong></span>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-play" class="btn primary">Start Climb</button>
+          <button id="btn-title-stages" class="btn secondary">Stage Select</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-item"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>Move</span></div>
+          <div class="ctrl-item"><kbd>Space</kbd><kbd>Z</kbd><kbd>W</kbd><kbd>↑</kbd><span>Jump / Wall-Jump</span></div>
+          <div class="ctrl-item"><kbd>Shift</kbd><kbd>X</kbd><kbd>K</kbd><span>8-Way Air Dash</span></div>
+          <div class="ctrl-item"><kbd>R</kbd> <span>Restart</span> &nbsp; <kbd>P</kbd>/<kbd>Esc</kbd> <span>Pause</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay" role="dialog" aria-label="Paused">
+      <div class="panel modal-panel">
+        <h2 class="modal-title">PAUSED</h2>
+        <p id="pause-stage-info" class="modal-sub">Stage 1/10 · Twilight Foothills</p>
+        <div class="btn-stack">
+          <button id="btn-resume" class="btn primary">Resume</button>
+          <button id="btn-pause-restart" class="btn secondary">Restart Stage (R)</button>
+          <button id="btn-pause-stages" class="btn secondary">Stage Select</button>
+          <button id="btn-pause-mute" class="btn ghost">Sound: ON</button>
+          <button id="btn-pause-title" class="btn ghost">Back to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage Select Overlay -->
+    <section id="screen-stages" class="overlay" role="dialog" aria-label="Stage Select">
+      <div class="panel stages-panel">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">STAGE SELECT</h2>
+            <p class="modal-sub">Choose any stage to practice or start a full summit run from Stage 1.</p>
+          </div>
+          <button id="btn-stages-close" class="icon-btn" aria-label="Close Stage Select">✕</button>
+        </div>
+        <div id="stages-grid" class="stages-grid"></div>
+        <div class="stages-footer">
+          <span class="hint-text">Tip: Full speedrun timer records best time when completing Stages 1 → 10 continuously.</span>
+          <button id="btn-full-run" class="btn primary small">New Full Run (Stage 1)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Overlay -->
+    <section id="screen-victory" class="overlay" role="dialog" aria-label="Summit Reached">
+      <div class="panel modal-panel victory-panel">
+        <div class="eyebrow gold">SUMMIT CONQUERED</div>
+        <h2 class="modal-title victory-title">SKYWARD CHAMPION!</h2>
+        <div id="victory-new-best" class="new-best-badge hidden">★ NEW BEST SPEEDRUN! ★</div>
+        <div class="stats-summary">
+          <div class="summary-card">
+            <span class="summary-label">TIME</span>
+            <strong id="victory-time" class="mono">00:00.00</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">DEATHS</span>
+            <strong id="victory-deaths" class="mono">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">STARS</span>
+            <strong id="victory-stars" class="mono gold-text">0/10</strong>
+          </div>
+        </div>
+        <p id="victory-note" class="modal-sub"></p>
+        <div class="btn-row">
+          <button id="btn-play-again" class="btn primary">Play Again</button>
+          <button id="btn-victory-stages" class="btn secondary">Stage Select</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="renderer3d.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

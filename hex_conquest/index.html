@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HEX CONQUEST — Turn-Based Strategy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Hex Conquest strategy map"></canvas>
+
+  <!-- Top HUD -->
+  <header id="hudTop" class="hud-top hidden">
+    <div class="hud-group hud-left">
+      <div class="brand-chip">
+        <span class="hex-emblem" aria-hidden="true">⬡</span>
+        <span class="brand-name">HEX CONQUEST</span>
+      </div>
+      <div class="pill turn-pill">
+        <span class="pill-label">TURN</span>
+        <strong id="turnBadge">1</strong>
+      </div>
+      <div id="turnPhaseBadge" class="pill phase-pill">
+        <span id="phaseDot" class="faction-dot"></span>
+        <span id="phaseText">Your Turn</span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-center">
+      <div class="power-wrap" title="Territory Share across Factions">
+        <div id="powerBar" class="power-bar">
+          <div id="pb-0" class="pb-seg pb-azure" style="width:25%"></div>
+          <div id="pb-1" class="pb-seg pb-crimson" style="width:25%"></div>
+          <div id="pb-2" class="pb-seg pb-amber" style="width:25%"></div>
+          <div id="pb-3" class="pb-seg pb-emerald" style="width:25%"></div>
+          <div id="pb-n" class="pb-seg pb-neutral" style="width:0%"></div>
+        </div>
+        <div id="powerLegend" class="power-legend"></div>
+      </div>
+    </div>
+
+    <div class="hud-group hud-right">
+      <div class="pill gold-pill" title="Treasury and Income per Turn">
+        <span class="coin-icon" aria-hidden="true">●</span>
+        <strong id="goldValue">15</strong>
+        <span id="incomeValue" class="income-tag">(+5/t)</span>
+      </div>
+      <div class="pill territory-pill" title="Owned Territories">
+        <span class="pill-icon" aria-hidden="true">⬡</span>
+        <strong id="territoryValue">3/54</strong>
+      </div>
+      <div class="pill wins-pill" title="Career Campaign Victories">
+        <span class="pill-icon" aria-hidden="true">★</span>
+        <strong id="winsValue">0</strong>
+      </div>
+      <button id="btnSpeed" class="icon-btn" title="Toggle AI Turn Speed">1×</button>
+      <button id="btnNewMap" class="icon-btn" title="New Map / Campaign Setup">New Map</button>
+      <button id="btnMute" class="icon-btn" title="Toggle Sound [M]" aria-label="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bottom Action Dock -->
+  <footer id="hudBottom" class="hud-bottom hidden">
+    <div class="dock-panel">
+      <div id="selectedInfo" class="selected-info">
+        <div class="sel-header">
+          <span id="selOwnerDot" class="faction-dot"></span>
+          <strong id="selTitle">Select a Territory</strong>
+        </div>
+        <div id="selStats" class="sel-stats">Click one of your hexes with ≥2 troops to attack or reinforce</div>
+      </div>
+
+      <div id="actionButtons" class="action-buttons">
+        <button id="btnRecruit" class="act-btn" disabled title="Recruit +2 troops on selected hex [R]">
+          <span class="act-top"><span class="act-ico">⚔</span> Recruit <kbd>R</kbd></span>
+          <span class="act-sub">+2 Troops · <b class="cost-gold">6g</b></span>
+        </button>
+        <button id="btnFarm" class="act-btn" disabled title="Build Farm for +2 Gold/turn [F]">
+          <span class="act-top"><span class="act-ico">🌾</span> Farm <kbd>F</kbd></span>
+          <span class="act-sub">+2g/turn · <b class="cost-gold">10g</b></span>
+        </button>
+        <button id="btnFort" class="act-btn" disabled title="Build Fort for +1 Defense Bonus [B]">
+          <span class="act-top"><span class="act-ico">🛡</span> Fort <kbd>B</kbd></span>
+          <span class="act-sub">+1 Defense · <b class="cost-gold">12g</b></span>
+        </button>
+      </div>
+
+      <div class="end-turn-wrap">
+        <div id="realmHint" class="realm-hint" title="Bonus troops distributed to your largest connected realm at End Turn">
+          Realm 3 → +2 troops
+        </div>
+        <button id="btnEndTurn" class="end-turn-btn" title="End Turn & Reinforce [Space / Enter]">
+          <span>End Turn</span>
+          <kbd>Space</kbd>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Tactical Tooltip -->
+  <div id="hexTooltip" class="hex-tooltip hidden" role="status" aria-live="polite"></div>
+
+  <!-- Toast Feed -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Title Overlay -->
+  <section id="titleOverlay" class="overlay">
+    <div class="modal title-modal">
+      <div class="title-crest" aria-hidden="true">
+        <div class="crest-hex">⬡</div>
+      </div>
+      <h1 class="game-title">HEX CONQUEST</h1>
+      <p class="game-subtitle">Turn-Based Archipelago Territory Strategy</p>
+
+      <div class="faction-strip">
+        <span class="f-tag f-azure">Azure (You)</span>
+        <span class="f-vs">vs</span>
+        <span class="f-tag f-crimson">Crimson</span>
+        <span class="f-tag f-amber">Amber</span>
+        <span class="f-tag f-emerald">Emerald</span>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-group">
+          <label class="setup-label">Map Size</label>
+          <div class="segmented" role="radiogroup" aria-label="Map Size">
+            <button class="seg-btn size-btn" data-size="small">
+              <strong>Skirmish</strong>
+              <span>Small</span>
+            </button>
+            <button class="seg-btn size-btn active" data-size="medium">
+              <strong>Continent</strong>
+              <span>Medium</span>
+            </button>
+            <button class="seg-btn size-btn" data-size="large">
+              <strong>Empire</strong>
+              <span>Large</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-group">
+          <label class="setup-label">AI Difficulty</label>
+          <div class="segmented" role="radiogroup" aria-label="AI Difficulty">
+            <button class="seg-btn diff-btn active" data-diff="normal">
+              <strong>Normal</strong>
+              <span>Balanced Rivals</span>
+            </button>
+            <button class="seg-btn diff-btn" data-diff="tactical">
+              <strong>Tactical</strong>
+              <span>Aggressive &amp; Smart</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-to-strip">
+        <div class="how-item">
+          <span class="how-ico">⚔</span>
+          <span>Select ≥2 troops, click neighbors to <b>Attack</b> or <b>Reinforce</b></span>
+        </div>
+        <div class="how-item">
+          <span class="how-ico">🏛</span>
+          <span>Spend Gold on <b>Recruits</b>, <b>Farms</b> (+2g), &amp; <b>Forts</b> (+1 DEF)</span>
+        </div>
+        <div class="how-item">
+          <span class="how-ico">⚑</span>
+          <span><b>End Turn</b> reinforces your largest connected realm</span>
+        </div>
+      </div>
+
+      <div id="titleStats" class="career-strip"></div>
+
+      <button id="btnStartCampaign" class="primary-cta">
+        Start Campaign
+      </button>
+    </div>
+  </section>
+
+  <!-- Victory / Defeat Overlay -->
+  <section id="resultOverlay" class="overlay hidden">
+    <div class="modal result-modal">
+      <div id="resultCrest" class="result-crest">👑</div>
+      <h2 id="resultTitle" class="result-title">VICTORY</h2>
+      <p id="resultSubtitle" class="result-subtitle">The Azure Banner rules the Archipelago!</p>
+
+      <div id="resultStatsGrid" class="result-stats-grid"></div>
+
+      <div class="result-actions">
+        <button id="btnPlayAgain" class="primary-cta">Play New Map</button>
+        <button id="btnMainMenu" class="secondary-cta">Campaign Setup</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>

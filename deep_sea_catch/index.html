@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>DEEP SEA CATCH</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Deep Sea Catch 3D ocean canvas"></canvas>
+  <canvas id="hudCanvas" aria-hidden="true"></canvas>
+
+  <!-- HUD Overlay -->
+  <header class="hud-top">
+    <div class="hud-group hud-left">
+      <div class="brand-card">
+        <div class="brand-title">DEEP SEA CATCH</div>
+        <div class="zone-row">
+          <span class="zone-dot" id="zoneDot"></span>
+          <span id="zoneName">Sunlit Reef</span>
+          <span class="depth-sep">&bull;</span>
+          <span id="depthReadout" class="mono">0m</span>
+          <span class="max-depth-hint" id="maxDepthReadout">/ 145m</span>
+        </div>
+      </div>
+
+      <div class="stat-pill gold-pill" title="Gold">
+        <span class="pill-icon gold-coin">G</span>
+        <span id="goldReadout" class="mono">0</span>
+      </div>
+
+      <div class="stat-pill dex-pill" title="Species Discovered">
+        <span class="pill-icon">&#x1F41F;</span>
+        <span id="dexCountReadout" class="mono">0 / 20</span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-right">
+      <button id="reelBackBtn" class="hud-btn danger-btn hidden" type="button" title="Reel line back to surface (R)">
+        &#x21A9; Reel In
+      </button>
+      <button id="shopBtn" class="hud-btn" type="button">
+        <span>&#x2693; Upgrades</span>
+        <span id="shopBadge" class="notif-dot hidden"></span>
+      </button>
+      <button id="fishpediaBtn" class="hud-btn" type="button">
+        <span>&#x1F4D6; Fishpedia</span>
+      </button>
+      <button id="muteBtn" class="hud-btn icon-only" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">
+        &#x1F50A;
+      </button>
+    </div>
+  </header>
+
+  <!-- Depth Progress Rail (Visible while diving) -->
+  <aside id="depthRail" class="depth-rail hidden" aria-hidden="true">
+    <div class="depth-rail-track">
+      <div class="zone-band band-0" title="Sunlit Reef"></div>
+      <div class="zone-band band-1" title="Twilight Zone"></div>
+      <div class="zone-band band-2" title="Midnight Trench"></div>
+      <div class="zone-band band-3" title="Abyssal Vent"></div>
+      <div id="depthRailMaxLine" class="depth-rail-max"></div>
+      <div id="depthRailMarker" class="depth-rail-marker"></div>
+    </div>
+    <div class="depth-rail-labels">
+      <span>0m</span>
+      <span>150m</span>
+      <span>350m</span>
+      <span>600m</span>
+      <span>900m</span>
+    </div>
+  </aside>
+
+  <!-- Contextual Prompt -->
+  <div id="promptBar" class="prompt-bar">
+    Hold <strong>SPACE</strong> or <strong>CLICK</strong> to charge your cast!
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Catch Popup Modal -->
+  <div id="catchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="catchFishName">
+    <div class="modal-card catch-card" id="catchCard">
+      <div class="catch-badges">
+        <span id="catchRarityBadge" class="rarity-badge">COMMON</span>
+        <span id="catchNewBadge" class="new-badge hidden">NEW SPECIES!</span>
+      </div>
+      <h2 id="catchFishName" class="catch-title">Coral Clownfish</h2>
+      <p id="catchZoneSub" class="catch-zone">Sunlit Reef</p>
+
+      <div class="catch-preview-wrap">
+        <canvas id="catchPreviewCanvas" width="280" height="150"></canvas>
+      </div>
+
+      <p id="catchLore" class="catch-lore"></p>
+
+      <div class="catch-stats-grid">
+        <div class="catch-stat">
+          <span class="stat-label">WEIGHT</span>
+          <span class="stat-value mono" id="catchWeight">0.52 kg</span>
+          <span class="record-tag hidden" id="catchRecordTag">NEW RECORD!</span>
+        </div>
+        <div class="catch-stat">
+          <span class="stat-label">DEPTH</span>
+          <span class="stat-value mono" id="catchDepth">42 m</span>
+        </div>
+        <div class="catch-stat">
+          <span class="stat-label">VALUE</span>
+          <span class="stat-value mono gold-text" id="catchValue">+25g</span>
+        </div>
+      </div>
+
+      <button id="catchContinueBtn" class="primary-btn" type="button">
+        Keep &amp; Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- Upgrade Shop Modal -->
+  <div id="shopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="modal-card wide-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="shopTitle">Angler's Upgrade Shop</h2>
+          <p class="modal-sub">Upgrade your rig to reach deeper trenches and land mythic catches.</p>
+        </div>
+        <div class="modal-header-right">
+          <div class="stat-pill gold-pill">
+            <span class="pill-icon gold-coin">G</span>
+            <span id="shopGoldReadout" class="mono">0</span>
+          </div>
+          <button class="close-btn" data-close="shopModal" type="button" aria-label="Close Shop">&times;</button>
+        </div>
+      </div>
+
+      <div id="upgradeGrid" class="upgrade-grid"></div>
+
+      <div class="modal-footer shop-footer">
+        <span class="save-note">Progress auto-saves locally in your browser.</span>
+        <button id="resetSaveBtn" class="ghost-danger-btn" type="button">Reset Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fishpedia Modal -->
+  <div id="fishpediaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fishpediaTitle">
+    <div class="modal-card wide-modal dex-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="fishpediaTitle">Fishpedia</h2>
+          <p id="dexSummary" class="modal-sub">0 / 20 Species Discovered &bull; 0 Total Caught &bull; Deepest: 0m</p>
+        </div>
+        <button class="close-btn" data-close="fishpediaModal" type="button" aria-label="Close Fishpedia">&times;</button>
+      </div>
+
+      <div class="filter-tabs" id="dexTabs">
+        <button class="tab-btn active" data-zone="all" type="button">All (20)</button>
+        <button class="tab-btn" data-zone="0" type="button">Sunlit Reef</button>
+        <button class="tab-btn" data-zone="1" type="button">Twilight Zone</button>
+        <button class="tab-btn" data-zone="2" type="button">Midnight Trench</button>
+        <button class="tab-btn" data-zone="3" type="button">Abyssal Vent</button>
+      </div>
+
+      <div id="dexGrid" class="dex-grid"></div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

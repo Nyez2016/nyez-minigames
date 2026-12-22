@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CRYPT SURVIVOR</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top-Left & Top-Right HUD -->
+    <div id="hud" class="hidden" aria-live="polite">
+      <!-- XP Progress Bar (full width top) -->
+      <div id="xp-bar-container">
+        <div id="xp-bar-fill"></div>
+        <div id="xp-bar-label">LV <span id="hud-level">1</span></div>
+      </div>
+
+      <!-- Main Top Row -->
+      <div id="hud-top">
+        <div id="hud-left">
+          <div class="stat-block hp-block">
+            <div class="stat-header">
+              <span class="stat-title">VITALITY</span>
+              <span id="hud-hp-text" class="mono">100 / 100</span>
+            </div>
+            <div class="bar-track hp-track">
+              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+            </div>
+          </div>
+
+          <div class="stat-block dash-block">
+            <div class="stat-header">
+              <span class="stat-title">DASH <kbd>SPACE</kbd></span>
+              <span id="hud-dash-text" class="mono">READY</span>
+            </div>
+            <div class="bar-track dash-track">
+              <div id="hud-dash-fill" class="bar-fill dash-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hud-center">
+          <div id="hud-timer" class="mono">00:00</div>
+          <div id="hud-wave-label">WAVE 1</div>
+          <div id="boss-bar-wrap" class="hidden">
+            <div id="boss-bar-name">NECROMANCER LORD</div>
+            <div class="bar-track boss-track">
+              <div id="boss-bar-fill" class="bar-fill boss-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hud-right">
+          <div class="pill-row">
+            <div class="stat-pill" title="Enemies Slain">
+              <span class="pill-icon">☠</span>
+              <span id="hud-kills" class="mono">0</span>
+            </div>
+            <div class="stat-pill record-pill" title="Best Survival Time / Best Kills">
+              <span class="pill-icon">★</span>
+              <span id="hud-best" class="mono">00:00 · 0</span>
+            </div>
+          </div>
+          <div class="control-row">
+            <button id="btn-mouse-toggle" class="hud-btn" type="button" title="Toggle Mouse-Follow Movement (M)">
+              <span class="btn-dot"></span> Mouse: <span id="mouse-mode-state">OFF</span>
+            </button>
+            <button id="btn-mute" class="hud-btn icon-btn" type="button" title="Toggle Sound (V)">🔊</button>
+            <button id="btn-pause" class="hud-btn icon-btn" type="button" title="Pause (Esc / P)">⏸</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Active Arsenal Bar -->
+      <div id="hud-bottom">
+        <div id="weapons-bar" class="arsenal-group" aria-label="Active Weapons"></div>
+        <div id="passives-bar" class="arsenal-group" aria-label="Active Passives"></div>
+      </div>
+
+      <!-- Toast / Banner Notification -->
+      <div id="banner-toast" class="hidden"></div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay visible">
+      <div class="modal-card start-card">
+        <div class="crest-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="60" height="60">
+            <polygon points="32,4 58,20 50,56 32,62 14,56 6,20" fill="#181224" stroke="#d4af37" stroke-width="2.5"/>
+            <path d="M32 13 L40 28 L32 49 L24 28 Z" fill="#9b5de5" stroke="#e9d8fd" stroke-width="1.5"/>
+            <circle cx="32" cy="28" r="4" fill="#fff5d6"/>
+            <path d="M18 36 Q32 45 46 36" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1 class="game-title">CRYPT SURVIVOR</h1>
+        <p class="game-subtitle">Endless Gothic Horde Roguelite</p>
+
+        <div class="records-strip">
+          <div class="record-item">
+            <span class="record-label">BEST TIME</span>
+            <span id="start-best-time" class="record-value mono">00:00</span>
+          </div>
+          <div class="record-divider"></div>
+          <div class="record-item">
+            <span class="record-label">MOST KILLS</span>
+            <span id="start-best-kills" class="record-value mono">0</span>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd><span>Move</span></div>
+          <div class="ctrl-item"><kbd>SPACE</kbd><span>Shadow Dash (i-frames)</span></div>
+          <div class="ctrl-item"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Pick Upgrade Card</span></div>
+          <div class="ctrl-item"><kbd>ESC</kbd> / <kbd>P</kbd><span>Pause &middot; Auto-Firing Weapons</span></div>
+        </div>
+
+        <label class="toggle-option">
+          <input id="start-mouse-checkbox" type="checkbox" />
+          <span>Enable Mouse-Follow Movement</span>
+        </label>
+
+        <button id="btn-start" class="primary-btn" type="button">DESCEND INTO THE CRYPT</button>
+      </div>
+    </div>
+
+    <!-- Level-Up Draft Overlay -->
+    <div id="levelup-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelup-title">
+      <div class="modal-card levelup-card">
+        <div class="levelup-badge">LEVEL <span id="levelup-num">2</span></div>
+        <h2 id="levelup-title" class="modal-title">CHOOSE YOUR BOON</h2>
+        <p class="modal-hint">Click a relic or press <kbd>1</kbd>, <kbd>2</kbd>, or <kbd>3</kbd></p>
+        <div id="draft-cards" class="draft-grid"></div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card compact-card">
+        <h2 class="modal-title">SANCTUARY PAUSED</h2>
+        <p class="modal-hint">The crypt waits in silence.</p>
+        <div class="menu-actions">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-pause-mouse" class="secondary-btn" type="button">MOUSE-FOLLOW: OFF</button>
+          <button id="btn-pause-mute" class="secondary-btn" type="button">SOUND: ON</button>
+          <button id="btn-restart-from-pause" class="danger-btn" type="button">RESTART RUN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card gameover-card">
+        <div id="gameover-record-badge" class="record-badge hidden">★ NEW CRYPT RECORD ★</div>
+        <h2 class="modal-title gameover-title">CONSUMED BY DARKNESS</h2>
+        <p id="gameover-epitaph" class="modal-hint">Your lantern flickers out in the catacombs.</p>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span class="summary-label">SURVIVAL TIME</span>
+            <span id="go-time" class="summary-value mono">00:00</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">FOES SLAIN</span>
+            <span id="go-kills" class="summary-value mono">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">LEVEL REACHED</span>
+            <span id="go-level" class="summary-value mono">1</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">BOSSES FELLED</span>
+            <span id="go-bosses" class="summary-value mono">0</span>
+          </div>
+        </div>
+
+        <div class="summary-arsenal-wrap">
+          <div class="summary-section-title">FINAL ARSENAL</div>
+          <div id="go-arsenal" class="summary-arsenal"></div>
+        </div>
+
+        <div class="records-strip compact-records">
+          <div class="record-item">
+            <span class="record-label">ALL-TIME BEST</span>
+            <span id="go-best-time" class="record-value mono">00:00</span>
+          </div>
+          <div class="record-divider"></div>
+          <div class="record-item">
+            <span class="record-label">RECORD KILLS</span>
+            <span id="go-best-kills" class="record-value mono">0</span>
+          </div>
+        </div>
+
+        <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

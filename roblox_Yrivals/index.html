@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROBLOX RIVALS — HTML5 Arena FPS</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script>
+    if (typeof window.THREE === 'undefined') {
+      document.write('<script src="https://unpkg.com/three@0.149.0/build/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    if (typeof window.Peer === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Screen Overlays -->
+  <div id="damage-vignette"></div>
+  <div id="slide-lines"></div>
+  <div id="flash-overlay"></div>
+  <div id="scope-overlay" class="hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-h"></div>
+    <div class="scope-v"></div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Scoreboard -->
+    <div id="scoreboard">
+      <div class="team-block player-team">
+        <span class="team-name" id="player-team-name">YOU</span>
+        <div class="score-pips" id="player-pips"></div>
+        <span class="team-score" id="player-score">0</span>
+      </div>
+      <div class="round-center">
+        <div class="round-label">
+          <span id="map-badge">ARENA</span> · <span id="round-label">ROUND 1</span>
+          <span id="grav-badge" class="grav-pill hidden">LOW-G</span>
+          <span id="autoshoot-badge" class="auto-pill hidden">AUTO SHOOT</span>
+          <span id="warhorn-badge" class="horn-pill hidden">WAR HORN</span>
+          <span id="shield-badge" class="shield-pill hidden">SHIELD GUARD</span>
+        </div>
+        <div class="round-timer" id="round-timer">1:30</div>
+      </div>
+      <div class="team-block bot-team">
+        <span class="team-score" id="bot-score">0</span>
+        <div class="score-pips" id="bot-pips"></div>
+        <span class="team-name" id="bot-name">RIVAL</span>
+      </div>
+    </div>
+
+    <!-- 3D Lobby Top Info Bar (shown when walking in Rivals Hub Lobby) -->
+    <div id="lobby-hud-bar" class="hidden">
+      <span class="lobby-tag">RIVALS HUB LOBBY</span>
+      <span class="lobby-hint">STEP ON A DUEL PAD · WALK INTO EAST WALL FOR SHOOTING RANGE · <b>TAB / ESC</b> ARMORY</span>
+      <span class="lobby-pill streak">STREAK: <b id="lobby-streak-val">0</b></span>
+      <span class="lobby-pill keys">KEYS: <b id="lobby-keys-val">40</b></span>
+    </div>
+
+    <!-- Non-blocking Lobby Click Prompt (disappears on first click!) -->
+    <div id="lobby-click-hint" class="hidden">CLICK ANYWHERE TO LOOK AROUND &amp; MOVE IN 3D LOBBY</div>
+
+    <!-- Live Private Server Invite Bar (shown in Lobby so friends can join immediately!) -->
+    <div id="host-link-bar" class="hidden">
+      <span class="host-dot" id="hud-host-dot"></span>
+      <span class="host-label">PRIVATE SERVER <b id="hud-room-code">------</b></span>
+      <span class="host-status" id="hud-net-status">1/8 ONLINE</span>
+      <button id="hud-copy-link-btn" class="host-btn">COPY INVITE LINK</button>
+      <button id="hud-open-servers-btn" class="host-btn subtle">PRIVATE SERVERS</button>
+      <button id="hud-duel-friend-btn" class="host-btn duel hidden">START SERVER PVP</button>
+    </div>
+
+    <!-- Live Friends Roster Pill (top-left in 3D Lobby & Private Server Matches!) -->
+    <div id="hud-friends-panel" class="hidden">
+      <div class="friends-panel-head">
+        <span id="hud-server-title">PRIVATE SERVER</span>
+        <b id="hud-server-count">1/8</b>
+      </div>
+      <div id="hud-friends-list"></div>
+      <button id="hud-edit-name-btn" class="hud-edit-name-btn">CHANGE USERNAME</button>
+    </div>
+
+    <!-- Shooting Range Quick Weapon Picker Hint -->
+    <div id="range-hud-hint" class="hidden">SHOOTING RANGE · PRESS <b>TAB</b> TO PICK ANY OF ALL 52 WEAPONS · <b>ESC</b> RETURN TO LOBBY</div>
+
+    <!-- Kill Feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Floating Damage Numbers -->
+    <div id="damage-numbers"></div>
+
+    <!-- Crosshair & Hitmarker -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+      <div id="hitmarker">
+        <span class="hm-arm hm-1"></span>
+        <span class="hm-arm hm-2"></span>
+        <span class="hm-arm hm-3"></span>
+        <span class="hm-arm hm-4"></span>
+      </div>
+    </div>
+
+    <!-- Center Round Banner -->
+    <div id="center-banner" class="hidden">
+      <div id="banner-title">ROUND 1</div>
+      <div id="banner-sub">GET READY</div>
+    </div>
+
+    <!-- Center Reload Progress Bar & Sniper Scope Hint -->
+    <div id="reload-bar-wrap" class="hidden">
+      <div id="reload-bar-fill"></div>
+    </div>
+    <div id="scope-hint" class="hidden">SCOPE IN (RMB) TO FIRE SNIPER</div>
+
+    <!-- Rivals Emote Picker Bar (Press B) -->
+    <div id="emote-bar" class="hidden">
+      <span class="emote-chip"><b>1 / Z</b> Griddy</span>
+      <span class="emote-chip"><b>2 / X</b> Take the L</span>
+      <span class="emote-chip"><b>3 / V</b> Backflip</span>
+      <span class="emote-chip"><b>4</b> Blade Flex</span>
+      <span class="emote-chip"><b>5</b> GG Wave</span>
+    </div>
+
+    <!-- Bottom Left: Health & Movement Abilities -->
+    <div id="vitals-panel">
+      <div class="hp-row">
+        <span class="hp-icon">+</span>
+        <span id="hp-value">100</span>
+        <div class="hp-bar-track">
+          <div id="hp-bar-fill"></div>
+        </div>
+      </div>
+      <div class="abilities-row">
+        <div class="ability-chip" id="ability-djump">
+          <span class="key-badge">2x</span>
+          <span class="ability-name">AIR JUMP</span>
+          <div class="ability-bar"><div id="djump-cd-fill"></div></div>
+        </div>
+        <div class="ability-chip" id="ability-slide">
+          <span class="key-badge">SHIFT</span>
+          <span class="ability-name">SLIDE</span>
+          <div class="ability-bar"><div id="slide-cd-fill"></div></div>
+        </div>
+        <div class="ability-chip" id="ability-dash">
+          <span class="key-badge">E</span>
+          <span class="ability-name">DASH</span>
+          <div class="ability-bar"><div id="dash-cd-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Weapon Hotbar -->
+    <div id="hotbar">
+      <div class="hotbar-slot active" data-slot="0">
+        <span class="slot-num">1</span>
+        <span class="slot-label" id="slot-0-name">ASSAULT RIFLE</span>
+      </div>
+      <div class="hotbar-slot" data-slot="1">
+        <span class="slot-num">2</span>
+        <span class="slot-label" id="slot-1-name">HANDGUN</span>
+      </div>
+      <div class="hotbar-slot" data-slot="2">
+        <span class="slot-num">3</span>
+        <span class="slot-label" id="slot-2-name">FISTS</span>
+      </div>
+      <div class="hotbar-slot" data-slot="3">
+        <span class="slot-num">4</span>
+        <span class="slot-label" id="slot-3-name">GRENADE</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Ammo Counter -->
+    <div id="ammo-panel">
+      <div id="weapon-name-hud">ASSAULT RIFLE</div>
+      <div class="ammo-numbers">
+        <span id="ammo-current">25</span>
+        <span class="ammo-sep">/</span>
+        <span id="ammo-reserve">125</span>
+      </div>
+      <div id="reload-indicator" class="hidden">RELOADING...</div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-enabled on phones/tablets or via Settings toggle!) -->
+    <div id="mobile-controls" class="hidden">
+      <!-- Left Half: Floating Virtual Thumb Joystick -->
+      <div id="mob-joy-zone">
+        <div id="mob-joy-base">
+          <div id="mob-joy-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Half: Touch-Drag Camera Look Area -->
+      <div id="mob-look-zone"></div>
+
+      <!-- Top-Right Mobile Quick Buttons -->
+      <div class="mob-top-actions">
+        <button id="mob-menu-btn" class="mob-mini-btn">MENU</button>
+        <button id="mob-range-wep-btn" class="mob-mini-btn gold hidden">52 WEAPONS</button>
+        <button id="mob-auto-btn" class="mob-mini-btn">AUTO</button>
+        <button id="mob-emote-btn" class="mob-mini-btn">EMOTE</button>
+      </div>
+
+      <!-- Right Action Buttons Cluster -->
+      <div class="mob-action-cluster">
+        <button id="mob-fire-btn" class="mob-btn mob-fire">FIRE</button>
+        <button id="mob-ads-btn" class="mob-btn mob-ads">ADS</button>
+        <button id="mob-jump-btn" class="mob-btn mob-jump">JUMP</button>
+        <button id="mob-slide-btn" class="mob-btn mob-slide">SLIDE</button>
+        <button id="mob-dash-btn" class="mob-btn mob-dash">DASH</button>
+        <button id="mob-reload-btn" class="mob-btn mob-reload">R</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Join / Change Username Modal (pick your own name before joining the server!) -->
+  <div id="username-modal" class="hidden">
+    <div class="username-card">
+      <div class="brand-tag">ROBLOX RIVALS · PRIVATE SERVERS</div>
+      <h2 id="username-modal-title">PICK YOUR USERNAME</h2>
+      <p id="username-modal-sub">Choose the name your friends will see floating above your character in the 3D Lobby &amp; matches.</p>
+      <input type="text" id="username-modal-input" maxlength="16" placeholder="Enter username (e.g. AceSniper)" autocomplete="off" />
+      <div id="username-error" class="username-error hidden">Please enter at least 2 characters!</div>
+      <button id="username-confirm-btn" class="primary-btn full-w">ENTER 3D LOBBY</button>
+    </div>
+  </div>
+
+  <!-- Live 5-Second Pre-Round Loadout Picker & Range All-52 Weapon Picker -->
+  <div id="loadout-picker-overlay" class="hidden">
+    <div class="picker-card" id="picker-card">
+      <div class="picker-header">
+        <div>
+          <div class="picker-eyebrow" id="picker-eyebrow">PRE-ROUND LOADOUT SELECT</div>
+          <h2 id="picker-title">PICK YOUR LOADOUT</h2>
+        </div>
+        <div class="picker-right">
+          <div id="picker-timer" class="picker-timer">5.0s</div>
+          <button id="picker-ready-btn" class="picker-ready-btn">READY / FIGHT!</button>
+        </div>
+      </div>
+
+      <div class="picker-slots-row">
+        <button class="picker-slot-btn active" data-pslot="primary" id="picker-slot-primary">
+          <span class="pslot-label">1 · PRIMARY</span>
+          <div class="pslot-icon"></div>
+          <strong class="pslot-name">ASSAULT RIFLE</strong>
+        </button>
+        <button class="picker-slot-btn" data-pslot="secondary" id="picker-slot-secondary">
+          <span class="pslot-label">2 · SECONDARY</span>
+          <div class="pslot-icon"></div>
+          <strong class="pslot-name">HANDGUN</strong>
+        </button>
+        <button class="picker-slot-btn" data-pslot="melee" id="picker-slot-melee">
+          <span class="pslot-label">3 · MELEE</span>
+          <div class="pslot-icon"></div>
+          <strong class="pslot-name">FISTS</strong>
+        </button>
+        <button class="picker-slot-btn" data-pslot="utility" id="picker-slot-utility">
+          <span class="pslot-label">4 · UTILITY</span>
+          <div class="pslot-icon"></div>
+          <strong class="pslot-name">GRENADE</strong>
+        </button>
+      </div>
+
+      <div id="picker-weapon-grid" class="picker-weapon-grid"></div>
+    </div>
+  </div>
+
+  <!-- Main Menu / Pause / Customization Overlay -->
+  <div id="menu-overlay" class="hidden">
+    <div class="menu-card">
+      <div class="brand-header">
+        <div class="brand-top-row">
+          <div class="brand-tag">ROBLOX RIVALS · COMPLETE 52-WEAPON EDITION</div>
+          <div class="wallet-group">
+            <div class="streak-wallet" id="streak-wallet">STREAK: <strong id="streak-count">0</strong></div>
+            <div class="keys-wallet" id="keys-wallet">KEYS: <strong id="keys-count">40</strong></div>
+          </div>
+        </div>
+        <h1 class="brand-title">ROBLOX <span>RIVALS</span></h1>
+        <p class="brand-sub">All 52 Rivals Weapons · 3D Walkable Lobby &amp; Bots · Key Unlocks · 9 Vertical Maps · Double Jump</p>
+      </div>
+
+      <!-- Menu Navigation Tabs -->
+      <div class="menu-tabs">
+        <button class="tab-btn active" data-tab="loadout">ARMORY (52)</button>
+        <button class="tab-btn" data-tab="maps">MAPS &amp; MODES</button>
+        <button class="tab-btn" data-tab="skins">SKINS &amp; FX</button>
+        <button class="tab-btn tab-server-btn" data-tab="servers">PRIVATE SERVERS</button>
+      </div>
+
+      <!-- TAB 1: DYNAMIC ARMORY + LIVE WEAPON PROFILE INSPECTOR -->
+      <div class="tab-panel" id="tab-loadout">
+        <!-- Weapon Profile Card (updates when clicking/hovering any weapon!) -->
+        <div id="weapon-profile-card">
+          <div class="profile-head">
+            <div class="profile-title-wrap">
+              <div id="prof-icon" class="prof-icon-box"></div>
+              <div>
+                <span class="profile-tier" id="prof-tier">STARTER</span>
+                <h2 id="prof-name">ASSAULT RIFLE</h2>
+              </div>
+            </div>
+            <button id="prof-action-btn" class="profile-unlock-btn equipped">EQUIPPED</button>
+          </div>
+          <p id="prof-desc">Reliable all-range automatic rifle with controllable recoil and crisp headshot multipliers.</p>
+          <div class="profile-tip" id="prof-tip">Tip: ADS on mid-range peeks for tight laser accuracy.</div>
+          <div class="profile-stats">
+            <div class="pstat">
+              <span>DAMAGE <b id="prof-dmg-txt">18 / 32 HS</b></span>
+              <div class="pbar"><div id="prof-dmg-bar"></div></div>
+            </div>
+            <div class="pstat">
+              <span>FIRE RATE <b id="prof-rof-txt">9.2 RPS</b></span>
+              <div class="pbar"><div id="prof-rof-bar"></div></div>
+            </div>
+            <div class="pstat">
+              <span>RANGE <b id="prof-rng-txt">140m</b></span>
+              <div class="pbar"><div id="prof-rng-bar"></div></div>
+            </div>
+            <div class="pstat">
+              <span>MOBILITY <b id="prof-mob-txt">100%</b></span>
+              <div class="pbar"><div id="prof-mob-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="armory-scroll">
+          <div class="loadout-section">
+            <label class="section-label">PRIMARY (SLOT 1 · 17 WEAPONS)</label>
+            <div class="choice-grid cols-4" id="grid-primary" data-category="primary"></div>
+          </div>
+
+          <div class="loadout-section">
+            <label class="section-label">SECONDARY (SLOT 2 · 11 WEAPONS)</label>
+            <div class="choice-grid cols-4" id="grid-secondary" data-category="secondary"></div>
+          </div>
+
+          <div class="loadout-section">
+            <label class="section-label">MELEE (SLOT 3 · 11 WEAPONS)</label>
+            <div class="choice-grid cols-4" id="grid-melee" data-category="melee"></div>
+          </div>
+
+          <div class="loadout-section">
+            <label class="section-label">UTILITY (SLOT 4 · 13 WEAPONS)</label>
+            <div class="choice-grid cols-4" id="grid-utility" data-category="utility"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MAPS, GRAVITY & MODES -->
+      <div class="tab-panel hidden" id="tab-maps">
+        <div class="loadout-section">
+          <label class="section-label">SELECT ARENA MAP (9 MAPS · LIVE 3D PREVIEW)</label>
+          <div class="choice-grid cols-3" data-category="map">
+            <button class="choice-btn map-card active" data-map="arena">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #38bdf8, #1e3a8a);"></span>
+              <div>
+                <strong>Arena (Classic)</strong>
+                <span>Bridge &amp; perches</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="shootingrange">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #facc15, #ff3e5e, #334155);"></span>
+              <div>
+                <strong>Shooting Range</strong>
+                <span>Target bays &amp; dummies</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="skyislands">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #60c5ff, #22c55e, #fbbf24);"></span>
+              <div>
+                <strong>Sky Islands</strong>
+                <span>Floating in the sky!</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="cloudspire">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #3b82f6, #a855f7, #f8fafc);"></span>
+              <div>
+                <strong>Cloud Spire</strong>
+                <span>Airborne sky citadel</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="orbital">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #0f172a, #a855f7, #38bdf8);"></span>
+              <div>
+                <strong>Orbital Zero-G</strong>
+                <span>Space Low-G + Pads</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="jade">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #b91c1c, #f59e0b, #10b981);"></span>
+              <div>
+                <strong>Jade Courtyard</strong>
+                <span>Pagodas &amp; lanterns</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="station">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #3b0764, #06b6d4);"></span>
+              <div>
+                <strong>Neon Station</strong>
+                <span>Subway &amp; metro car</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="construction">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #f97316, #7c2d12);"></span>
+              <div>
+                <strong>Construction</strong>
+                <span>Skyscraper in the air!</span>
+              </div>
+            </button>
+            <button class="choice-btn map-card" data-map="splash">
+              <span class="map-swatch" style="background: linear-gradient(135deg, #06b6d4, #34d399);"></span>
+              <div>
+                <strong>Splash Park</strong>
+                <span>Slides &amp; geysers</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-section">
+          <label class="section-label">GRAVITY SYSTEM</label>
+          <div class="choice-grid cols-4" data-category="gravity">
+            <button class="choice-btn center-text active" data-grav="auto">
+              <strong>Map Default</strong>
+              <span>Auto Per Map</span>
+            </button>
+            <button class="choice-btn center-text" data-grav="normal">
+              <strong>Earth 1.0x</strong>
+              <span>Standard</span>
+            </button>
+            <button class="choice-btn center-text" data-grav="low">
+              <strong>Lunar Low-G</strong>
+              <span>0.38x Floaty</span>
+            </button>
+            <button class="choice-btn center-text" data-grav="antigrav">
+              <strong>Zero-G Bounce</strong>
+              <span>0.22x Super Air</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-split">
+          <div class="loadout-section">
+            <label class="section-label">GAME MODE (9 MODES)</label>
+            <div class="choice-grid cols-3" data-category="mode">
+              <button class="choice-btn center-text active" data-mode="classic">
+                <strong>Classic 1v1</strong>
+                <span>Custom Loadout</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="twovtwo">
+                <strong>2v2 Duel</strong>
+                <span>You + Ally vs 2</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="tdm">
+                <strong>Team DM</strong>
+                <span>3v3 · First to 25</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="ffa">
+                <strong>Bot FFA</strong>
+                <span>5 AI Bots · To 15</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="range">
+                <strong>Shooting Range</strong>
+                <span>Test Dummies</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="practice">
+                <strong>Practice</strong>
+                <span>3 NPCs · No Shoot</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="assassin">
+                <strong>Assassin</strong>
+                <span>Crossbow / Kunai</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="sniper">
+                <strong>Sniper Only</strong>
+                <span>1-Shot HS Duel</span>
+              </button>
+              <button class="choice-btn center-text" data-mode="randomizer">
+                <strong>Randomizer</strong>
+                <span>Random Loadout</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="loadout-section">
+            <label class="section-label">RIVAL BOT DIFFICULTY</label>
+            <div class="choice-grid cols-3" data-category="difficulty">
+              <button class="choice-btn center-text" data-diff="rookie">
+                <strong>Rookie</strong>
+                <span>Relaxed</span>
+              </button>
+              <button class="choice-btn center-text active" data-diff="pro">
+                <strong>Pro</strong>
+                <span>Balanced</span>
+              </button>
+              <button class="choice-btn center-text" data-diff="nemesis">
+                <strong>Nemesis</strong>
+                <span>Sharp Aim</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SKINS & KILL FX -->
+      <div class="tab-panel hidden" id="tab-skins">
+        <div class="loadout-section">
+          <label class="section-label">WEAPON WRAP / SKIN (11 WRAPS)</label>
+          <div class="choice-grid cols-4" data-category="weaponSkin">
+            <button class="choice-btn skin-btn active" data-skin="default">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #2b354a, #2de2ff);"></span>
+              <strong>Standard</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="porcelain">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #f8fafc, #2563eb);"></span>
+              <strong>Blue Porcelain</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="jadedragon">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #0a1f18, #10b981);"></span>
+              <strong>Jade Dragon</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="starlight">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #e2e8f0, #f59e0b, #38bdf8);"></span>
+              <strong>Starlight Orbital</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="cyber">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #0d1324, #00f5ff);"></span>
+              <strong>Cyber Neon</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="gold">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #f59e0b, #fef08a);"></span>
+              <strong>24K Gold</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="sakura">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #fdf2f8, #f43f8e);"></span>
+              <strong>Sakura</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="crimson">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #7f1d1d, #ff4500);"></span>
+              <strong>Crimson Dragon</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="galaxy">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #3b0764, #a855f7, #38bdf8);"></span>
+              <strong>Cosmic Galaxy</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="emerald">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #064e3b, #34d399);"></span>
+              <strong>Toxic Emerald</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-skin="prism">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #ff3e5e, #ffd447, #38ef7d, #2de2ff, #a855f7);"></span>
+              <strong>Rainbow Prism</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-section">
+          <label class="section-label">RIVAL AVATAR SKIN (6 SKINS)</label>
+          <div class="choice-grid cols-6" data-category="rivalSkin">
+            <button class="choice-btn skin-btn active" data-rskin="classic">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #e63956, #1e2638);"></span>
+              <strong>Red Rival</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-rskin="assassin">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #7f1d1d, #1c1917, #fbbf24);"></span>
+              <strong>Assassin</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-rskin="astronaut">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #f8fafc, #f59e0b);"></span>
+              <strong>Astronaut</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-rskin="shadow">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #111420, #a855f7);"></span>
+              <strong>Shadow</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-rskin="golden">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #f59e0b, #fef08a);"></span>
+              <strong>Golden</strong>
+            </button>
+            <button class="choice-btn skin-btn" data-rskin="frost">
+              <span class="skin-swatch" style="background: linear-gradient(135deg, #38bdf8, #e0f2fe);"></span>
+              <strong>Frost</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-section">
+          <label class="section-label">KILL EFFECT</label>
+          <div class="choice-grid cols-5" data-category="killEffect">
+            <button class="choice-btn center-text active" data-kfx="classic">
+              <strong>Classic</strong>
+              <span>Ragdoll</span>
+            </button>
+            <button class="choice-btn center-text" data-kfx="lightning">
+              <strong>Golden Thunder</strong>
+              <span>Sky Bolt</span>
+            </button>
+            <button class="choice-btn center-text" data-kfx="sakura">
+              <strong>Sakura Burst</strong>
+              <span>Blossoms</span>
+            </button>
+            <button class="choice-btn center-text" data-kfx="blackhole">
+              <strong>Void Black Hole</strong>
+              <span>Dark Vortex</span>
+            </button>
+            <button class="choice-btn center-text" data-kfx="pixel">
+              <strong>Voxel Shatter</strong>
+              <span>Exploding Studs</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PRIVATE SERVERS (Host up to 8 Friends, See Everyone in 3D Lobby & Battle!) -->
+      <div class="tab-panel hidden" id="tab-servers">
+        <div class="server-grid">
+          <!-- Left: Create / Manage Your Private Server -->
+          <div class="server-card">
+            <div class="server-card-title">HOST PRIVATE SERVER (UP TO 8 FRIENDS)</div>
+            <div class="srv-form-row">
+              <label>YOUR DISPLAY NAME</label>
+              <div class="srv-inline">
+                <input type="text" id="player-name-input" maxlength="16" placeholder="Your Name" />
+                <button id="save-name-btn" class="mp-btn">SAVE</button>
+              </div>
+            </div>
+            <div class="srv-form-row">
+              <label>SERVER NAME</label>
+              <input type="text" id="srv-name-input" maxlength="26" placeholder="My Rivals Private Server" />
+            </div>
+            <div class="srv-two-col">
+              <div class="srv-form-row">
+                <label>OPTIONAL PIN</label>
+                <input type="text" id="srv-pin-input" maxlength="12" placeholder="None (Open)" />
+              </div>
+              <div class="srv-form-row">
+                <label>MAX PLAYERS</label>
+                <select id="srv-max-select">
+                  <option value="2">2 Players (1v1)</option>
+                  <option value="4">4 Players</option>
+                  <option value="6">6 Players</option>
+                  <option value="8" selected>8 Players</option>
+                </select>
+              </div>
+            </div>
+            <button id="create-server-btn" class="mp-btn primary full-w">CREATE / RESET PRIVATE SERVER</button>
+
+            <div class="srv-link-box">
+              <label>SHARE THIS PRIVATE SERVER LINK WITH FRIENDS</label>
+              <div class="srv-inline">
+                <input type="text" id="srv-invite-url" readonly value="Generating link..." />
+                <button id="srv-copy-link-btn" class="mp-btn primary">COPY LINK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Join Friend + Live Connected Friends Roster -->
+          <div class="server-card">
+            <div class="server-card-title">JOIN A FRIEND'S PRIVATE SERVER</div>
+            <div class="srv-inline" style="margin-bottom: 10px;">
+              <input type="text" id="srv-join-code" maxlength="8" placeholder="SERVER CODE" />
+              <input type="text" id="srv-join-pin" maxlength="12" placeholder="PIN (IF SET)" />
+              <button id="srv-join-btn" class="mp-btn primary">JOIN</button>
+            </div>
+
+            <div class="server-card-title" style="margin-top: 6px;">
+              PLAYERS IN SERVER (<span id="srv-roster-count">1/8</span>)
+            </div>
+            <div id="srv-roster-list" class="srv-roster-list"></div>
+
+            <div class="srv-host-actions" id="srv-host-controls">
+              <button id="srv-start-pvp-btn" class="mp-btn duel">START SERVER PVP (ALL FRIENDS)</button>
+              <button id="srv-pull-range-btn" class="mp-btn">ALL TO SHOOTING RANGE</button>
+              <button id="srv-pull-lobby-btn" class="mp-btn">ALL TO 3D LOBBY</button>
+            </div>
+            <div class="srv-guest-actions hidden" id="srv-guest-controls">
+              <div class="srv-guest-note" id="srv-guest-note">CONNECTED AS GUEST · HOST CONTROLS MATCHES &amp; MAP</div>
+              <button id="srv-reconnect-btn" class="mp-btn primary">RECONNECT TO SERVER</button>
+              <button id="srv-leave-btn" class="mp-btn">LEAVE &amp; HOST OWN SERVER</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multiplayer Host Link & Join Friend Bar -->
+      <div class="multiplayer-bar" id="menu-multiplayer-bar">
+        <div class="mp-left">
+          <span class="mp-badge" id="menu-net-status">HOST READY</span>
+          <input type="text" id="menu-invite-url" readonly value="Generating host link..." />
+          <button id="menu-copy-link-btn" class="mp-btn primary">COPY HOST LINK</button>
+        </div>
+        <div class="mp-right">
+          <input type="text" id="join-code-input" placeholder="FRIEND CODE" maxlength="8" />
+          <button id="join-room-btn" class="mp-btn">JOIN</button>
+          <button id="menu-duel-friend-btn" class="mp-btn duel hidden">DUEL FRIEND 1v1</button>
+        </div>
+      </div>
+
+      <!-- Settings Row -->
+      <div class="settings-bar">
+        <div class="setting-item">
+          <label for="sens-slider">Mouse Sens: <span id="sens-val">1.0</span></label>
+          <input type="range" id="sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="setting-item">
+          <label for="fov-slider">FOV: <span id="fov-val">82</span></label>
+          <input type="range" id="fov-slider" min="65" max="105" step="1" value="82" />
+        </div>
+        <div class="setting-item toggle-item">
+          <label for="autoshoot-toggle">Auto Shoot (F)</label>
+          <input type="checkbox" id="autoshoot-toggle" />
+        </div>
+        <div class="setting-item toggle-item">
+          <label for="mobile-toggle">Mobile Controls</label>
+          <input type="checkbox" id="mobile-toggle" />
+        </div>
+        <div class="setting-item toggle-item">
+          <label for="graphics-toggle">HD Graphics</label>
+          <input type="checkbox" id="graphics-toggle" checked />
+        </div>
+        <div class="setting-item toggle-item">
+          <label for="sound-toggle">SFX Audio</label>
+          <input type="checkbox" id="sound-toggle" checked />
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="menu-actions">
+        <button id="lobby-btn" class="primary-btn">ENTER 3D LOBBY</button>
+        <button id="play-btn" class="secondary-btn">QUICK PLAY MATCH</button>
+        <button id="range-quick-btn" class="secondary-btn">SHOOTING RANGE</button>
+        <button id="restart-btn" class="secondary-btn hidden">NEW MATCH</button>
+        <button id="exit-menu-btn" class="secondary-btn hidden">RETURN TO LOBBY</button>
+      </div>
+
+      <!-- Controls Reference -->
+      <div class="controls-footer">
+        <span><b>WASD</b> Move</span>
+        <span><b>2x SPACE</b> Double Jump</span>
+        <span><b>SHIFT/C</b> Slide</span>
+        <span><b>E</b> Dash</span>
+        <span><b>LMB</b> Fire</span>
+        <span><b>RMB</b> ADS / Guard / Lunge</span>
+        <span><b>G</b> Inspect</span>
+        <span><b>B / Z / X / V</b> Emotes</span>
+        <span><b>TAB / ESC</b> Armory</span>
+        <span><b>R</b> Reload</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match End Modal -->
+  <div id="match-end-overlay" class="hidden">
+    <div class="end-card">
+      <div id="end-badge" class="end-badge">VICTORY</div>
+      <div id="end-score" class="end-score">5 — 2</div>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="menu-actions">
+        <button id="rematch-btn" class="primary-btn">REMATCH</button>
+        <button id="end-lobby-btn" class="secondary-btn">RETURN TO LOBBY</button>
+        <button id="loadout-btn" class="secondary-btn">ARMORY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./src/audio.js"></script>
+  <script src="./src/skins.js"></script>
+  <script src="./src/weapons.js"></script>
+  <script src="./src/arena.js"></script>
+  <script src="./src/bot.js"></script>
+  <script src="./src/net.js"></script>
+  <script src="./src/game.js"></script>
+</body>
+</html>

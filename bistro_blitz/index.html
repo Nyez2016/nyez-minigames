@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bistro Blitz 3D — Diner &amp; Kitchen Rush</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-Viewport Three.js 3D Kitchen Canvas Container -->
+    <div id="scene-container" class="scene-container" aria-label="3D Bistro Kitchen"></div>
+
+    <!-- Projected 3D-to-2D World UI Layer (Customer Order Bubbles & Station Badges) -->
+    <div id="world-overlay" class="world-overlay">
+      <!-- 4 Projected Customer Order Bubbles -->
+      <div class="customer-bubble-anchor empty" data-slot="0" id="customer-slot-0" role="button" tabindex="0" aria-label="Customer Slot 1"></div>
+      <div class="customer-bubble-anchor empty" data-slot="1" id="customer-slot-1" role="button" tabindex="0" aria-label="Customer Slot 2"></div>
+      <div class="customer-bubble-anchor empty" data-slot="2" id="customer-slot-2" role="button" tabindex="0" aria-label="Customer Slot 3"></div>
+      <div class="customer-bubble-anchor empty" data-slot="3" id="customer-slot-3" role="button" tabindex="0" aria-label="Customer Slot 4"></div>
+
+      <!-- Projected Mini Progress Badges over 3D Stations -->
+      <div class="station-tag hidden" id="tag-grill-0"></div>
+      <div class="station-tag hidden" id="tag-grill-1"></div>
+      <div class="station-tag hidden" id="tag-grill-2"></div>
+      <div class="station-tag hidden" id="tag-fryer-0"></div>
+      <div class="station-tag hidden" id="tag-fryer-1"></div>
+      <div class="station-tag hidden" id="tag-soda-0"></div>
+      <div class="station-tag hidden" id="tag-soda-1"></div>
+      <div class="station-tag assembly-tag hidden" id="tag-assembly"></div>
+    </div>
+
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <circle cx="18" cy="18" r="17" fill="#ff6b35" stroke="#3b1d0e" stroke-width="2.2"/>
+            <path d="M8 17 C8 10 28 10 28 17 Z" fill="#f7b267" stroke="#3b1d0e" stroke-width="1.8"/>
+            <ellipse cx="14" cy="13.5" rx="1.4" ry="0.8" fill="#fff5e1" transform="rotate(-15 14 13.5)"/>
+            <ellipse cx="21" cy="13" rx="1.4" ry="0.8" fill="#fff5e1" transform="rotate(15 21 13)"/>
+            <rect x="7" y="17" width="22" height="4.5" rx="2.2" fill="#6d321c" stroke="#3b1d0e" stroke-width="1.6"/>
+            <path d="M8 21.5 Q13 24 18 21.5 Q23 24 28 21.5 L27 25.5 C27 27.5 9 27.5 9 25.5 Z" fill="#f4a259" stroke="#3b1d0e" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">BISTRO BLITZ <span class="badge-3d">3D</span></span>
+          <span id="hud-shift-badge" class="shift-badge">DAY 1 · LUNCH RUSH</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill stat-timer" title="Shift Timer">
+          <span class="stat-label" id="hud-timer-label">SHIFT</span>
+          <span class="stat-value" id="hud-timer">01:15</span>
+          <div class="stat-mini-bar"><div id="hud-timer-fill" class="stat-mini-fill"></div></div>
+        </div>
+
+        <div class="stat-pill stat-cash" title="Shift Revenue &amp; Goal">
+          <span class="stat-label" id="hud-cash-label">GOAL $95</span>
+          <span class="stat-value" id="hud-cash">$0</span>
+          <div class="stat-mini-bar"><div id="hud-goal-fill" class="stat-mini-fill goal-fill"></div></div>
+        </div>
+
+        <div class="stat-pill stat-combo" id="hud-combo-pill" title="Combo Streak Multiplier">
+          <span class="stat-label">COMBO</span>
+          <span class="stat-value" id="hud-combo">x1.0</span>
+          <span class="combo-streak-sub" id="hud-streak-count">0 streak</span>
+        </div>
+
+        <div class="stat-pill stat-lives hidden" id="hud-lives-pill" title="Reputation Hearts (Endless Mode)">
+          <span class="stat-label">HEARTS</span>
+          <span class="stat-value" id="hud-lives">♥♥♥</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <span id="served-counter" class="served-pill">Served: 0</span>
+        <button id="btn-help" class="hud-btn" title="Controls &amp; Recipes (?)">? Keys</button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Sound (M)">🔊 SFX</button>
+        <button id="btn-pause" class="hud-btn hud-btn-primary" title="Pause Game (Space)">⏸ Pause</button>
+      </div>
+    </header>
+
+    <!-- Floating Context / Hover Hint Pill -->
+    <div id="hover-hint" class="hover-hint hidden"></div>
+
+    <!-- Sleek Compact Bottom Quick-Action Hotkey Dock -->
+    <footer class="control-dock" aria-label="Quick Kitchen Controls">
+      <div class="dock-status-row">
+        <span id="holding-indicator" class="holding-badge">Click 3D stations &amp; guests or use hotkeys</span>
+        <span id="assembly-match-tag" class="match-tag">Empty Plate</span>
+        <span id="auto-drink-status" class="auto-drink-tag hidden"></span>
+      </div>
+
+      <div class="dock-buttons">
+        <!-- Grill -->
+        <div class="dock-group">
+          <button id="btn-raw-patty" class="dock-btn dock-grill" title="Drop Raw Patty on Grill (G)">
+            <span class="dock-ico">🔥</span>
+            <span class="dock-lbl">Grill</span>
+            <kbd>G</kbd>
+            <span class="dock-badge hidden" id="badge-grill"></span>
+          </button>
+        </div>
+
+        <div class="dock-sep" aria-hidden="true"></div>
+
+        <!-- Burger Assembly -->
+        <div class="dock-group">
+          <button id="btn-ing-bun" class="dock-btn dock-bun" title="Add Brioche Bun (B)">
+            <span class="dock-ico">🍞</span><span class="dock-lbl">Bun</span><kbd>B</kbd>
+          </button>
+          <button id="btn-ing-patty" class="dock-btn dock-patty" title="Plate Cooked Patty from Grill (P)">
+            <span class="dock-ico">🥩</span><span class="dock-lbl">Patty</span><kbd>P</kbd>
+            <span class="dock-badge hidden" id="badge-patty"></span>
+          </button>
+          <button id="btn-ing-cheese" class="dock-btn dock-cheese" title="Add Cheddar Cheese (C)">
+            <span class="dock-ico">🧀</span><span class="dock-lbl">Cheese</span><kbd>C</kbd>
+          </button>
+          <button id="btn-ing-lettuce" class="dock-btn dock-lettuce" title="Add Crisp Lettuce (L)">
+            <span class="dock-ico">🥬</span><span class="dock-lbl">Lettuce</span><kbd>L</kbd>
+          </button>
+          <button id="btn-ing-tomato" class="dock-btn dock-tomato" title="Add Fresh Tomato (T)">
+            <span class="dock-ico">🍅</span><span class="dock-lbl">Tomato</span><kbd>T</kbd>
+          </button>
+          <button id="btn-ing-clear" class="dock-btn dock-trash" title="Clear / Trash Assembly Board (X)">
+            <span class="dock-ico">🗑️</span><span class="dock-lbl">Clear</span><kbd>X</kbd>
+          </button>
+        </div>
+
+        <div class="dock-sep" aria-hidden="true"></div>
+
+        <!-- Sides -->
+        <div class="dock-group">
+          <button id="btn-drop-fries" class="dock-btn dock-fries" title="Drop Fries / Move to Tray (F)">
+            <span class="dock-ico">🍟</span><span class="dock-lbl">Fries</span><kbd>F</kbd>
+            <span class="dock-badge hidden" id="badge-fries"></span>
+          </button>
+          <button id="btn-pour-soda" class="dock-btn dock-soda" title="Pour Fizzy Soda (D)">
+            <span class="dock-ico">🥤</span><span class="dock-lbl">Soda</span><kbd>D</kbd>
+            <span class="dock-badge hidden" id="badge-soda"></span>
+          </button>
+        </div>
+
+        <div class="dock-sep" aria-hidden="true"></div>
+
+        <!-- Quick Serve 1-4 -->
+        <div class="dock-group dock-serve-group">
+          <span class="dock-serve-label">SERVE</span>
+          <button class="dock-serve-btn" id="btn-serve-0" data-serve="0" title="Serve Seat 1 (1)">1</button>
+          <button class="dock-serve-btn" id="btn-serve-1" data-serve="1" title="Serve Seat 2 (2)">2</button>
+          <button class="dock-serve-btn" id="btn-serve-2" data-serve="2" title="Serve Seat 3 (3)">3</button>
+          <button class="dock-serve-btn" id="btn-serve-3" data-serve="3" title="Serve Seat 4 (4)">4</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Full-screen 2D Canvas for Crisp Floating +$ Tip & Combo Popups -->
+    <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Overlay: Start / Title Screen -->
+    <div id="overlay-title" class="modal-overlay active">
+      <div class="modal-card title-card">
+        <div class="title-banner">
+          <span class="title-kicker">3D DINER &amp; KITCHEN RUSH</span>
+          <h1 class="game-logo">BISTRO BLITZ</h1>
+          <p class="game-subtitle">Click right on the 3D grill, board, fryer &amp; guests — or fly through orders with hotkeys!</p>
+        </div>
+
+        <div class="howto-strip">
+          <div class="howto-step">
+            <span class="howto-num">1</span>
+            <div>
+              <strong>Cook &amp; Pour</strong>
+              <p>Sizzle patties (<kbd>G</kbd>) till <em>green ring</em>, dip fries (<kbd>F</kbd>), pour fizzy cola (<kbd>D</kbd>).</p>
+            </div>
+          </div>
+          <div class="howto-step">
+            <span class="howto-num">2</span>
+            <div>
+              <strong>Stack in 3D</strong>
+              <p>Plate cooked patty (<kbd>P</kbd>) + Bun (<kbd>B</kbd>), Cheese (<kbd>C</kbd>), Lettuce (<kbd>L</kbd>), Tomato (<kbd>T</kbd>).</p>
+            </div>
+          </div>
+          <div class="howto-step">
+            <span class="howto-num">3</span>
+            <div>
+              <strong>Serve &amp; Combo</strong>
+              <p>Click 3D guests, order bubbles, or press <kbd>1</kbd>–<kbd>4</kbd> for mega tips &amp; streaks!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mode-buttons">
+          <button id="btn-start-campaign" class="cta-btn cta-primary">
+            <span class="cta-title">🔥 Start 3-Day Shift</span>
+            <span class="cta-desc">Day 1 Lunch → Day 2 Dinner → Day 3 Gauntlet + Shop</span>
+          </button>
+          <button id="btn-start-endless" class="cta-btn cta-secondary">
+            <span class="cta-title">⚡ Endless Blitz</span>
+            <span class="cta-desc">3 Hearts · Escalating waves · Upgrades every wave</span>
+          </button>
+        </div>
+
+        <div class="highscores-bar" id="title-highscores">
+          <div class="hs-item">
+            <span class="hs-label">Best Campaign</span>
+            <span class="hs-val" id="hs-campaign">$0</span>
+          </div>
+          <div class="hs-item">
+            <span class="hs-label">Best Endless</span>
+            <span class="hs-val" id="hs-endless">$0</span>
+          </div>
+          <div class="hs-item">
+            <span class="hs-label">Best Streak</span>
+            <span class="hs-val" id="hs-streak">0</span>
+          </div>
+          <div class="hs-item">
+            <span class="hs-label">Chef Rank</span>
+            <span class="hs-val" id="hs-rank">Line Cook</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Shift Summary & Kitchen Upgrade Shop -->
+    <div id="overlay-shop" class="modal-overlay">
+      <div class="modal-card shop-card">
+        <div class="shop-header">
+          <div>
+            <span id="shop-kicker" class="title-kicker">SHIFT COMPLETE!</span>
+            <h2 id="shop-title" class="modal-heading">Day 1 Cleared!</h2>
+          </div>
+          <div class="wallet-badge">
+            <span class="wallet-label">KITCHEN BANK</span>
+            <span id="shop-wallet" class="wallet-value">$0</span>
+          </div>
+        </div>
+
+        <div class="shift-summary-row" id="shift-summary-row">
+          <div class="summary-chip"><span>Shift Cash</span><strong id="sum-cash">$0</strong></div>
+          <div class="summary-chip"><span>Orders Served</span><strong id="sum-served">0</strong></div>
+          <div class="summary-chip"><span>Speed Tips</span><strong id="sum-tips">$0</strong></div>
+          <div class="summary-chip"><span>Max Combo</span><strong id="sum-combo">0</strong></div>
+          <div class="summary-chip"><span>Walkouts</span><strong id="sum-missed">0</strong></div>
+        </div>
+
+        <div class="shop-section-label">🔧 KITCHEN UPGRADE SHOP</div>
+        <div class="upgrade-grid" id="upgrade-grid"></div>
+
+        <div class="shop-actions">
+          <button id="btn-shop-menu" class="cta-btn cta-ghost">Main Menu</button>
+          <button id="btn-shop-next" class="cta-btn cta-primary">Start Day 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Game Over / Victory -->
+    <div id="overlay-end" class="modal-overlay">
+      <div class="modal-card end-card">
+        <span id="end-kicker" class="title-kicker">SHIFT OVER</span>
+        <h2 id="end-title" class="modal-heading">Kitchen Closed</h2>
+        <p id="end-message" class="end-message"></p>
+
+        <div class="shift-summary-row" id="end-summary-row">
+          <div class="summary-chip"><span>Total Cash</span><strong id="end-cash">$0</strong></div>
+          <div class="summary-chip"><span>Orders Served</span><strong id="end-served">0</strong></div>
+          <div class="summary-chip"><span>Best Streak</span><strong id="end-streak">0</strong></div>
+          <div class="summary-chip"><span>Record</span><strong id="end-record">—</strong></div>
+        </div>
+
+        <div class="end-actions">
+          <button id="btn-end-retry" class="cta-btn cta-primary">Retry Shift</button>
+          <button id="btn-end-endless" class="cta-btn cta-secondary hidden">Continue in Endless Blitz ⚡</button>
+          <button id="btn-end-menu" class="cta-btn cta-ghost">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Pause -->
+    <div id="overlay-pause" class="modal-overlay">
+      <div class="modal-card pause-card">
+        <span class="title-kicker">TAKE A BREATHER</span>
+        <h2 class="modal-heading">Game Paused</h2>
+        <p class="pause-sub">The 3D grill is safely on hold. Ready to jump back into the rush?</p>
+        <div class="pause-actions">
+          <button id="btn-resume" class="cta-btn cta-primary">▶ Resume Shift</button>
+          <button id="btn-restart-run" class="cta-btn cta-secondary">↺ Restart Current Day</button>
+          <button id="btn-quit-menu" class="cta-btn cta-ghost">Quit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Controls & Recipes Quick Sheet -->
+    <div id="overlay-help" class="modal-overlay">
+      <div class="modal-card help-card">
+        <div class="help-header">
+          <h2 class="modal-heading">Controls &amp; Kitchen Guide</h2>
+          <button id="btn-close-help" class="hud-btn">✕ Close</button>
+        </div>
+        <div class="help-columns">
+          <div class="help-col">
+            <h3>3D Click &amp; Keyboard Controls</h3>
+            <ul class="help-list">
+              <li><kbd>G</kbd> or Click Grill — Drop Raw Patty / Plate Cooked</li>
+              <li><kbd>P</kbd> or Click Glowing Patty — Plate on Assembly Board</li>
+              <li><kbd>B</kbd> <kbd>C</kbd> <kbd>L</kbd> <kbd>T</kbd> or Click Bins — Bun, Cheese, Lettuce, Tomato</li>
+              <li><kbd>X</kbd> or Click Trash Bin — Clear Assembly Board</li>
+              <li><kbd>F</kbd> or Click Fryer — Drop Basket / Move Fries to Tray</li>
+              <li><kbd>D</kbd> or Click Soda Cup — Pour / Hold Fizzy Cola</li>
+              <li><kbd>1</kbd>–<kbd>4</kbd> or Click 3D Guest / Bubble — Serve!</li>
+              <li><kbd>Space</kbd> Pause · <kbd>M</kbd> Mute SFX</li>
+            </ul>
+          </div>
+          <div class="help-col">
+            <h3>Pro Chef Tips</h3>
+            <ul class="help-list">
+              <li><strong>Green 3D Ring</strong> = Perfectly seared patty! Plate it before the red burning warning turns to charcoal.</li>
+              <li><strong>Golden Plate Ring</strong> = Your stacked 3D burger matches a waiting customer!</li>
+              <li><strong>Smart Auto-Serve</strong>: Click any customer (or press 1–4) to deliver a matching burger, warm fries, or chilled soda.</li>
+              <li><strong>Combos</strong>: Complete consecutive orders without walkouts to boost payouts up to <strong>2.0×</strong>!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
