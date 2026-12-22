@@ -1834,13 +1834,19 @@
 
     // ==================== PHYSICS & AI UPDATE ====================
     getPlayerControls() {
-      const accel = (this.keys.KeyW || this.keys.ArrowUp) ? 1 : 0;
-      const brake = (this.keys.KeyS || this.keys.ArrowDown) ? 1 : 0;
-      let steer = 0;
-      if (this.keys.KeyA || this.keys.ArrowLeft) steer -= 1;
-      if (this.keys.KeyD || this.keys.ArrowRight) steer += 1;
+      let ix = 0;
+      let iy = 0;
+      if (this.keys.KeyW || this.keys.ArrowUp) iy -= 1;
+      if (this.keys.KeyS || this.keys.ArrowDown) iy += 1;
+      if (this.keys.KeyA || this.keys.ArrowLeft) ix -= 1;
+      if (this.keys.KeyD || this.keys.ArrowRight) ix += 1;
+      const mag = Math.hypot(ix, iy);
+      if (mag > 0) {
+        ix /= mag;
+        iy /= mag;
+      }
       const drift = Boolean(this.keys.Space || this.keys.ShiftLeft || this.keys.ShiftRight);
-      return { accel, brake, steer, drift };
+      return { direct: true, ix, iy, hasInput: mag > 0, drift };
     }
 
     getAIControls(car, dt, playerScore) {
@@ -1909,116 +1915,250 @@
       if (car.wallCooldown > 0) car.wallCooldown = Math.max(0, car.wallCooldown - dt);
 
       const isBoosting = car.boostTimer > 0;
-      const baseMaxSpeed = car.isPlayer ? 635 : 615 * clamp(car.skill, 0.84, 1.04);
+      const baseMaxSpeed = car.isPlayer ? 650 : 615 * clamp(car.skill, 0.84, 1.04);
       const maxSpeed = baseMaxSpeed + (isBoosting ? car.boostPower : 0);
       const accelRate = (car.isPlayer ? 560 : 535) + (isBoosting ? 420 : 0);
 
-      // Drift initiation & release
-      const wantsDrift = ctrl.drift && forwardVel > 205;
-      const wasDrifting = car.isDrifting;
+      if (ctrl.direct) {
+        // ==================== DIRECT 8-WAY WASD / ARROWS WITH MOMENTUM ====================
+        const curSpeed = Math.hypot(car.vx, car.vy);
+        const targetAngle = ctrl.hasInput ? Math.atan2(ctrl.iy, ctrl.ix) : (curSpeed > 25 ? Math.atan2(car.vy, car.vx) : car.angle);
+        const angleDiff = ctrl.hasInput ? wrapAngle(targetAngle - car.angle) : 0;
 
-      if (wantsDrift) {
-        if (!car.isDrifting) {
-          if (Math.abs(ctrl.steer) > 0.1) {
-            car.isDrifting = true;
+        // Drift initiation & release (handbrake slides momentum wide and charges 3-tier turbo)
+        const wantsDrift = ctrl.drift && curSpeed > 185;
+        const wasDrifting = car.isDrifting;
+
+        if (wantsDrift) {
+          car.isDrifting = true;
+          if (Math.abs(angleDiff) > 0.08) {
+            car.driftDir = Math.sign(angleDiff);
+          } else if (car.driftDir === 0) {
+            car.driftDir = 1;
+          }
+        } else {
+          car.isDrifting = false;
+        }
+
+        // Release drift -> unleash turbo boost along input / heading direction!
+        if (wasDrifting && !car.isDrifting) {
+          if (car.driftCharge >= 0.25) {
+            let tier = 1;
+            let dur = 0.65;
+            let power = 140;
+            if (car.driftCharge >= 0.92) {
+              tier = 3; dur = 1.45; power = 230;
+            } else if (car.driftCharge >= 0.60) {
+              tier = 2; dur = 1.05; power = 180;
+            }
+            car.boostTimer = Math.max(car.boostTimer, dur);
+            car.boostPower = Math.max(car.boostPower, power);
+
+            const boostAng = ctrl.hasInput ? targetAngle : car.angle;
+            const bx = Math.cos(boostAng);
+            const by = Math.sin(boostAng);
+            const kick = 120 + tier * 40;
+            car.vx += bx * kick;
+            car.vy += by * kick;
+
+            const tailX = car.x - Math.cos(car.angle) * 18;
+            const tailY = car.y - Math.sin(car.angle) * 18;
+            const burstColor = tier === 3 ? '#ffc400' : tier === 2 ? '#00f7ff' : '#4dfcff';
+            this.particles.emitBurst(tailX, tailY, 16 + tier * 7, burstColor, 110, 320, 2.2, 4.8, 0.2, 0.45, car.angle + Math.PI, 0.85, 'spark');
+            this.particles.emitBurst(tailX, tailY, 10 + tier * 4, '#ffffff', 90, 260, 2.5, 5.2, 0.16, 0.34, car.angle + Math.PI, 0.65, 'orb');
+
+            if (car.isPlayer) {
+              this.shakeMag = Math.max(this.shakeMag, 4.2 + tier * 2.8);
+              this.boostPulse = Math.max(this.boostPulse, 0.55 + tier * 0.15);
+              this.sound.playBoost(tier);
+            }
+          }
+          car.driftCharge = 0;
+          car.driftDir = 0;
+        }
+
+        // Apply weighty directional thrust directly onto world velocity (preserving momentum!)
+        const thrust = (car.isDrifting ? 640 : 820) + (isBoosting ? 460 : 0);
+        car.isBraking = false;
+
+        if (ctrl.hasInput) {
+          // Check if player is pushing against current momentum (scrubbing speed into a corner)
+          const velDot = curSpeed > 1 ? (car.vx * ctrl.ix + car.vy * ctrl.iy) / curSpeed : 1;
+          car.isBraking = velDot < -0.35 && curSpeed > 150;
+
+          // Decompose current momentum along input direction & perpendicular slip
+          const alignVel = car.vx * ctrl.ix + car.vy * ctrl.iy;
+          const px = -ctrl.iy;
+          const py = ctrl.ix;
+          let perpVel = car.vx * px + car.vy * py;
+
+          // Accelerate along desired WASD direction
+          let newAlign = alignVel + thrust * dt;
+
+          // Lateral tire grip: low while drifting (big momentum slide!), medium while carving corners
+          const gripRate = car.isDrifting ? 1.15 : 2.95;
+          perpVel *= Math.exp(-gripRate * dt);
+
+          car.vx = ctrl.ix * newAlign + px * perpVel;
+          car.vy = ctrl.iy * newAlign + py * perpVel;
+
+          // Charge drift boost proportional to sideways momentum slip
+          if (car.isDrifting) {
+            const slipRatio = clamp((Math.abs(perpVel) + 75) / 210, 0.42, 1.45);
+            car.driftCharge = clamp(car.driftCharge + 0.56 * slipRatio * dt, 0, 1);
+          } else {
+            car.driftCharge = Math.max(0, car.driftCharge - 1.5 * dt);
+          }
+        } else {
+          // Pure coasting momentum: gentle rolling resistance so car glides smoothly!
+          const coastDrag = car.isDrifting ? 0.52 : 0.78;
+          const damp = Math.exp(-coastDrag * dt);
+          car.vx *= damp;
+          car.vy *= damp;
+          if (!car.isDrifting) {
+            car.driftCharge = Math.max(0, car.driftCharge - 1.5 * dt);
+          }
+        }
+
+        // Sustain boost speed & apply gentle top-speed air resistance
+        let spd = Math.hypot(car.vx, car.vy);
+        if (isBoosting && spd > 10) {
+          const minBoostSpd = baseMaxSpeed + car.boostPower * 0.45;
+          if (spd < minBoostSpd) {
+            const boostDirX = ctrl.hasInput ? ctrl.ix : car.vx / spd;
+            const boostDirY = ctrl.hasInput ? ctrl.iy : car.vy / spd;
+            car.vx = lerp(car.vx, boostDirX * minBoostSpd, 1 - Math.exp(-6 * dt));
+            car.vy = lerp(car.vy, boostDirY * minBoostSpd, 1 - Math.exp(-6 * dt));
+            spd = Math.hypot(car.vx, car.vy);
+          }
+        }
+        if (ctrl.hasInput) {
+          const airDrag = Math.exp(-0.42 * dt);
+          car.vx *= airDrag;
+          car.vy *= airDrag;
+          spd = Math.hypot(car.vx, car.vy);
+        }
+        if (spd > maxSpeed) {
+          const s = maxSpeed / spd;
+          car.vx *= s;
+          car.vy *= s;
+          spd = maxSpeed;
+        }
+        if (spd < 4 && !ctrl.hasInput) {
+          car.vx = 0;
+          car.vy = 0;
+          spd = 0;
+        }
+
+        // Smoothly rotate car nose toward input direction (or velocity when coasting)
+        if (ctrl.hasInput || spd > 30) {
+          const turnSpeed = car.isDrifting ? 9.5 : 8.2;
+          const diff = wrapAngle(targetAngle - car.angle);
+          car.angle = wrapAngle(car.angle + diff * (1 - Math.exp(-turnSpeed * dt)));
+        }
+
+        // Visual slip yaw angle leans naturally with momentum slide!
+        const velAngle = spd > 45 ? Math.atan2(car.vy, car.vx) : car.angle;
+        const slipAngle = spd > 45 ? clamp(wrapAngle(car.angle - velAngle), -0.55, 0.55) : 0;
+        const targetYaw = car.isDrifting ? clamp(slipAngle * 0.65 + car.driftDir * 0.16, -0.36, 0.36) : slipAngle * 0.35;
+        car.visualYawOffset = lerp(car.visualYawOffset, targetYaw, 1 - Math.exp(-10 * dt));
+
+        car.speed = spd;
+      } else {
+        // ==================== AI SPLINE CAR PHYSICS ====================
+        // Drift initiation & release
+        const wantsDrift = ctrl.drift && forwardVel > 205;
+        const wasDrifting = car.isDrifting;
+
+        if (wantsDrift) {
+          if (!car.isDrifting) {
+            if (Math.abs(ctrl.steer) > 0.1) {
+              car.isDrifting = true;
+              car.driftDir = Math.sign(ctrl.steer);
+            }
+          } else if (car.driftDir === 0 && Math.abs(ctrl.steer) > 0.1) {
             car.driftDir = Math.sign(ctrl.steer);
           }
-        } else if (car.driftDir === 0 && Math.abs(ctrl.steer) > 0.1) {
-          car.driftDir = Math.sign(ctrl.steer);
-        }
-      } else {
-        car.isDrifting = false;
-      }
-
-      // Release drift -> trigger turbo boost if charged!
-      if (wasDrifting && !car.isDrifting) {
-        if (car.driftCharge >= 0.25) {
-          let tier = 1;
-          let dur = 0.65;
-          let power = 135;
-          if (car.driftCharge >= 0.92) {
-            tier = 3; dur = 1.45; power = 225;
-          } else if (car.driftCharge >= 0.60) {
-            tier = 2; dur = 1.05; power = 175;
-          }
-          car.boostTimer = Math.max(car.boostTimer, dur);
-          car.boostPower = Math.max(car.boostPower, power);
-          forwardVel = Math.min(maxSpeed + power, forwardVel + 95 + tier * 35);
-
-          // Visual & audio feedback
-          const tailX = car.x - fx * 18;
-          const tailY = car.y - fy * 18;
-          const burstColor = tier === 3 ? '#ffc400' : tier === 2 ? '#00f7ff' : '#4dfcff';
-          this.particles.emitBurst(tailX, tailY, 16 + tier * 7, burstColor, 110, 320, 2.2, 4.8, 0.2, 0.45, car.angle + Math.PI, 0.85, 'spark');
-          this.particles.emitBurst(tailX, tailY, 10 + tier * 4, '#ffffff', 90, 260, 2.5, 5.2, 0.16, 0.34, car.angle + Math.PI, 0.65, 'orb');
-
-          if (car.isPlayer) {
-            this.shakeMag = Math.max(this.shakeMag, 4.2 + tier * 2.8);
-            this.boostPulse = Math.max(this.boostPulse, 0.55 + tier * 0.15);
-            this.sound.playBoost(tier);
-          }
-        }
-        car.driftCharge = 0;
-        car.driftDir = 0;
-      }
-
-      // Acceleration / braking
-      car.isBraking = ctrl.brake > 0 && forwardVel > 35;
-      if (ctrl.accel > 0) {
-        forwardVel += ctrl.accel * accelRate * dt;
-      }
-      if (ctrl.brake > 0) {
-        if (forwardVel > 20) {
-          forwardVel -= ctrl.brake * 740 * dt;
         } else {
-          forwardVel -= ctrl.brake * 320 * dt;
+          car.isDrifting = false;
         }
+
+        // Release drift -> trigger turbo boost if charged!
+        if (wasDrifting && !car.isDrifting) {
+          if (car.driftCharge >= 0.25) {
+            let tier = 1;
+            let dur = 0.65;
+            let power = 135;
+            if (car.driftCharge >= 0.92) {
+              tier = 3; dur = 1.45; power = 225;
+            } else if (car.driftCharge >= 0.60) {
+              tier = 2; dur = 1.05; power = 175;
+            }
+            car.boostTimer = Math.max(car.boostTimer, dur);
+            car.boostPower = Math.max(car.boostPower, power);
+            forwardVel = Math.min(maxSpeed + power, forwardVel + 95 + tier * 35);
+
+            const tailX = car.x - fx * 18;
+            const tailY = car.y - fy * 18;
+            const burstColor = tier === 3 ? '#ffc400' : tier === 2 ? '#00f7ff' : '#4dfcff';
+            this.particles.emitBurst(tailX, tailY, 16 + tier * 7, burstColor, 110, 320, 2.2, 4.8, 0.2, 0.45, car.angle + Math.PI, 0.85, 'spark');
+            this.particles.emitBurst(tailX, tailY, 10 + tier * 4, '#ffffff', 90, 260, 2.5, 5.2, 0.16, 0.34, car.angle + Math.PI, 0.65, 'orb');
+          }
+          car.driftCharge = 0;
+          car.driftDir = 0;
+        }
+
+        // Acceleration / braking
+        car.isBraking = ctrl.brake > 0 && forwardVel > 35;
+        if (ctrl.accel > 0) {
+          forwardVel += ctrl.accel * accelRate * dt;
+        }
+        if (ctrl.brake > 0) {
+          if (forwardVel > 20) {
+            forwardVel -= ctrl.brake * 740 * dt;
+          } else {
+            forwardVel -= ctrl.brake * 320 * dt;
+          }
+        }
+
+        // Natural drag & boost sustain
+        if (isBoosting) {
+          forwardVel = Math.max(forwardVel, baseMaxSpeed + car.boostPower * 0.55);
+        }
+        const drag = ctrl.accel > 0 ? 0.42 : 1.18;
+        forwardVel *= Math.exp(-drag * dt);
+        forwardVel = clamp(forwardVel, -210, maxSpeed);
+
+        // Steering
+        const speedFactor = clamp(Math.abs(forwardVel) / 170, 0.22, 1.0);
+        const revSign = forwardVel >= -10 ? 1 : -1;
+
+        if (car.isDrifting) {
+          const steerBlend = ctrl.steer * 0.72 + car.driftDir * 0.42;
+          const driftTurnRate = 2.85;
+          car.angle = wrapAngle(car.angle + steerBlend * driftTurnRate * speedFactor * dt);
+          lateralVel += -car.driftDir * 145 * dt;
+          lateralVel *= Math.exp(-2.85 * dt);
+          const slipRatio = clamp((Math.abs(lateralVel) + 40) / 180, 0.35, 1.35);
+          car.driftCharge = clamp(car.driftCharge + 0.54 * slipRatio * dt, 0, 1);
+          car.visualYawOffset = lerp(car.visualYawOffset, car.driftDir * 0.28, 1 - Math.exp(-10 * dt));
+        } else {
+          const normalTurnRate = 2.95;
+          car.angle = wrapAngle(car.angle + ctrl.steer * normalTurnRate * speedFactor * revSign * dt);
+          lateralVel *= Math.exp(-10.5 * dt);
+          car.driftCharge = Math.max(0, car.driftCharge - 1.5 * dt);
+          car.visualYawOffset = lerp(car.visualYawOffset, 0, 1 - Math.exp(-12 * dt));
+        }
+
+        // Reconstruct world velocity
+        const nfx = Math.cos(car.angle);
+        const nfy = Math.sin(car.angle);
+        const nrx = -nfy;
+        const nry = nfx;
+        car.vx = nfx * forwardVel + nrx * lateralVel;
+        car.vy = nfy * forwardVel + nry * lateralVel;
+        car.speed = Math.hypot(car.vx, car.vy);
       }
-
-      // Natural drag & boost sustain
-      if (isBoosting) {
-        forwardVel = Math.max(forwardVel, baseMaxSpeed + car.boostPower * 0.55);
-      }
-      const drag = ctrl.accel > 0 ? 0.42 : 1.18;
-      forwardVel *= Math.exp(-drag * dt);
-      forwardVel = clamp(forwardVel, -210, maxSpeed);
-
-      // Steering
-      const speedFactor = clamp(Math.abs(forwardVel) / 170, 0.22, 1.0);
-      const revSign = forwardVel >= -10 ? 1 : -1;
-
-      if (car.isDrifting) {
-        // Arcade drift carving: strong turn into driftDir, gentle counter-steer widens arc
-        const steerBlend = ctrl.steer * 0.72 + car.driftDir * 0.42;
-        const driftTurnRate = 2.85;
-        car.angle = wrapAngle(car.angle + steerBlend * driftTurnRate * speedFactor * dt);
-
-        // Kick tail out slightly to keep satisfying sideways slip
-        lateralVel += -car.driftDir * 145 * dt;
-        lateralVel *= Math.exp(-2.85 * dt);
-
-        // Charge boost based on slip & speed
-        const slipRatio = clamp((Math.abs(lateralVel) + 40) / 180, 0.35, 1.35);
-        car.driftCharge = clamp(car.driftCharge + 0.54 * slipRatio * dt, 0, 1);
-
-        // Smooth dramatic drift yaw angle for visual flair
-        car.visualYawOffset = lerp(car.visualYawOffset, car.driftDir * 0.28, 1 - Math.exp(-10 * dt));
-      } else {
-        const normalTurnRate = 2.95;
-        car.angle = wrapAngle(car.angle + ctrl.steer * normalTurnRate * speedFactor * revSign * dt);
-        lateralVel *= Math.exp(-10.5 * dt);
-        car.driftCharge = Math.max(0, car.driftCharge - 1.5 * dt);
-        car.visualYawOffset = lerp(car.visualYawOffset, 0, 1 - Math.exp(-12 * dt));
-      }
-
-      // Reconstruct world velocity
-      const nfx = Math.cos(car.angle);
-      const nfy = Math.sin(car.angle);
-      const nrx = -nfy;
-      const nry = nfx;
-      car.vx = nfx * forwardVel + nrx * lateralVel;
-      car.vy = nfy * forwardVel + nry * lateralVel;
-      car.speed = Math.hypot(car.vx, car.vy);
 
       // Integrate position
       car.x += car.vx * dt;
