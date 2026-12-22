@@ -2220,9 +2220,13 @@
       }
 
       // Wrong-way detection for player
+      const nfx = Math.cos(car.angle);
+      const nfy = Math.sin(car.angle);
       if (car.isPlayer && this.state === 'racing') {
-        const headingDot = nfx * sp.tx + nfy * sp.ty;
-        if (headingDot < -0.35 && forwardVel > 90) {
+        const moveDot = car.speed > 90
+          ? (car.vx * sp.tx + car.vy * sp.ty) / car.speed
+          : nfx * sp.tx + nfy * sp.ty;
+        if (moveDot < -0.35 && car.speed > 90) {
           car.wrongWayTimer += dt;
         } else {
           car.wrongWayTimer = Math.max(0, car.wrongWayTimer - dt * 2.5);
@@ -2235,7 +2239,10 @@
       }
 
       // Trails, tire skid marks, and exhaust/drift sparks
-      this.emitCarFX(car, lateralVel, isBoosting, dt);
+      const slipLatVel = ctrl.direct
+        ? car.vx * (-nfy) + car.vy * nfx
+        : lateralVel;
+      this.emitCarFX(car, slipLatVel, isBoosting, dt);
     }
 
     updateCheckpoints(car, prevIdx, curIdx) {
