@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NAPOLEON — Chronicles of an Emperor (1769–1821)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <!-- 3D WebGL Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Atmospheric Vignette, Imperial Focus (Dead Eye) & Damage Flash Overlays -->
+    <div id="vignetteOverlay"></div>
+    <div id="focusOverlay"></div>
+    <div id="damageOverlay"></div>
+
+    <!-- Cinematic Letterbox Bars -->
+    <div id="letterboxTop" class="letterbox"></div>
+    <div id="letterboxBottom" class="letterbox"></div>
+
+    <!-- Center Crosshair & Hit Marker -->
+    <div id="crosshair" class="hidden">
+      <div class="ch-dot"></div>
+      <div class="ch-ring"></div>
+      <div id="hitMarker" class="hit-marker">✕</div>
+    </div>
+
+    <!-- Dynamic Quote Banner (Historical & 2023 Movie Quotes) -->
+    <div id="quoteBanner" class="quote-banner hidden">
+      <div class="quote-tag" id="quoteBannerTag">HISTORICAL • 1798</div>
+      <div class="quote-text" id="quoteBannerText">"Soldiers, forty centuries look down upon you!"</div>
+      <div class="quote-source" id="quoteBannerSource">— Napoleon Bonaparte</div>
+    </div>
+
+    <!-- Center Action Toast & Interact Prompt -->
+    <div id="toastFeed" class="toast-feed"></div>
+    <div id="interactPrompt" class="interact-prompt hidden">Press [E] to Interact</div>
+
+    <!-- ==================== GAMEPLAY HUD (RDR2 + ANCIENT WARS) ==================== -->
+    <div id="hudLayer" class="hidden">
+      <!-- Top-Left: Chapter & Objective -->
+      <div class="hud-top-left">
+        <div class="chapter-badge">
+          <span id="hudChapterRoman">CHAPTER I</span>
+          <span class="sep">•</span>
+          <span id="hudYear">1769 – 1778</span>
+        </div>
+        <div id="hudLocation" class="hud-location">Ajaccio, Corsica</div>
+        <div class="hud-objective-box">
+          <div class="obj-label">OBJECTIVE</div>
+          <div id="hudObjective" class="obj-title">Defend the Corsican Stone Fort</div>
+          <div id="hudCounter" class="obj-counter">Enemies Remaining: 5</div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Quick Controls & Audio -->
+      <div class="hud-top-right">
+        <button id="btnBattleCry" class="hud-pill-btn" title="Shout Quote / Battle Cry (J)">🗣️ Quote [J]</button>
+        <button id="btnTimelineHud" class="hud-pill-btn" title="Chapter Timeline">📜 Chapters</button>
+        <button id="btnCodexHud" class="hud-pill-btn" title="Quotes Codex">📖 Quotes</button>
+        <button id="btnMusicToggle" class="hud-pill-btn" title="Toggle Music">🎵</button>
+        <button id="btnMuteToggle" class="hud-pill-btn" title="Mute All">🔊</button>
+        <button id="btnPause" class="hud-pill-btn" title="Pause / Controls (Esc)">☰ Menu</button>
+      </div>
+
+      <!-- Bottom-Left: RDR2 Cores + Live Radar Minimap -->
+      <div class="hud-bottom-left">
+        <div class="rdr-cores">
+          <div class="core-wrap" title="Health Core">
+            <svg viewBox="0 0 44 44" class="core-svg">
+              <circle cx="22" cy="22" r="18" class="core-track"></circle>
+              <circle cx="22" cy="22" r="18" id="ringHealth" class="core-fill health-ring"></circle>
+            </svg>
+            <span class="core-icon">♥</span>
+          </div>
+          <div class="core-wrap" title="Stamina Core">
+            <svg viewBox="0 0 44 44" class="core-svg">
+              <circle cx="22" cy="22" r="18" class="core-track"></circle>
+              <circle cx="22" cy="22" r="18" id="ringStamina" class="core-fill stamina-ring"></circle>
+            </svg>
+            <span class="core-icon">⚡</span>
+          </div>
+          <div class="core-wrap" title="Imperial Focus (Dead Eye) [T]">
+            <svg viewBox="0 0 44 44" class="core-svg">
+              <circle cx="22" cy="22" r="18" class="core-track"></circle>
+              <circle cx="22" cy="22" r="18" id="ringFocus" class="core-fill focus-ring"></circle>
+            </svg>
+            <span class="core-icon">👁</span>
+          </div>
+        </div>
+        <div class="minimap-frame">
+          <canvas id="minimapCanvas" width="144" height="144"></canvas>
+          <span class="compass-n">N</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Center: Ancient Wars Beta Weapon & Command Bar -->
+      <div class="hud-bottom-center">
+        <div id="hudHint" class="hud-hint">Click Screen for Combat Lock • LMB Slash • RMB/F Parry • Q Dodge</div>
+        <div class="hotbar">
+          <button class="slot active" id="slot1" data-slot="1">
+            <span class="slot-key">1</span>
+            <span class="slot-icon">⚔️</span>
+            <span class="slot-name">Sabre</span>
+          </button>
+          <button class="slot" id="slot2" data-slot="2">
+            <span class="slot-key">2</span>
+            <span class="slot-icon">🔫</span>
+            <span class="slot-name" id="slot2Label">Pistol</span>
+          </button>
+          <button class="slot" id="slot3" data-slot="3">
+            <span class="slot-key">3</span>
+            <span class="slot-icon">💣</span>
+            <span class="slot-name" id="slot3Label">Artillery</span>
+          </button>
+          <button class="slot" id="slotHorse">
+            <span class="slot-key">H</span>
+            <span class="slot-icon">🐎</span>
+            <span class="slot-name" id="slotHorseLabel">Marengo</span>
+          </button>
+          <button class="slot" id="slotFocus">
+            <span class="slot-key">T</span>
+            <span class="slot-icon">👁️</span>
+            <span class="slot-name">Focus</span>
+          </button>
+        </div>
+        <div class="orders-bar" id="ordersBar">
+          <span class="order-pill active" id="ordFollow"><kbd>Z</kbd> Follow</span>
+          <span class="order-pill" id="ordSquare"><kbd>X</kbd> Square</span>
+          <span class="order-pill" id="ordCharge"><kbd>V</kbd> Charge!</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Quick Keybind Cheat Strip -->
+      <div class="hud-bottom-right">
+        <div><kbd>WASD</kbd> Move &nbsp; <kbd>Shift</kbd> Sprint</div>
+        <div><kbd>LMB</kbd> Combo / Hold Heavy</div>
+        <div><kbd>RMB / F</kbd> Block &amp; Timed Parry</div>
+        <div><kbd>Q</kbd> Dodge Roll &nbsp; <kbd>E</kbd> Kick / Interact</div>
+        <div><kbd>C</kbd> Camera &nbsp; <kbd>J</kbd> Quote Cry</div>
+      </div>
+    </div>
+
+    <!-- ==================== TITLE SCREEN (RDR2 STYLE) ==================== -->
+    <div id="titleScreen" class="overlay-screen">
+      <div class="title-card">
+        <div class="imperial-crest">🦅</div>
+        <div class="title-era">1769 &nbsp; — &nbsp; 1821 &nbsp; • &nbsp; BIRTH TO DEATH</div>
+        <h1 class="main-title">NAPOLEON</h1>
+        <div class="main-subtitle">CHRONICLES OF AN EMPEROR</div>
+        <div class="title-divider"></div>
+        <p class="title-quote" id="titleQuoteText">
+          "Impossible is a word to be found only in the dictionary of fools."
+        </p>
+        <div class="title-quote-meta" id="titleQuoteMeta">— Napoleon Bonaparte (Historical)</div>
+
+        <div class="title-buttons">
+          <button id="btnStartCampaign" class="btn-imperial primary">PLAY FULL LIFE CAMPAIGN</button>
+          <button id="btnOpenTimeline" class="btn-imperial">LIFE TIMELINE (10 CHAPTERS)</button>
+          <div class="title-btn-row">
+            <button id="btnOpenCodex" class="btn-imperial secondary">QUOTES &amp; MOVIE CODEX</button>
+            <button id="btnOpenControls" class="btn-imperial secondary">CONTROLS GUIDE</button>
+          </div>
+          <a href="../index.html" class="btn-imperial ghost">← BACK TO NYEZ MINIGAMES</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CHAPTER INTRO CARD (RDR2 LETTERBOX) ==================== -->
+    <div id="chapterIntroScreen" class="overlay-screen hidden">
+      <div class="intro-card">
+        <div class="intro-chapter" id="introRoman">CHAPTER I</div>
+        <h2 class="intro-title" id="introTitle">The Birth of Destiny</h2>
+        <div class="intro-meta" id="introMeta">1769 – 1778 • Ajaccio, Corsica • Birth to Age 9</div>
+        <div class="title-divider"></div>
+        <p class="intro-brief" id="introBrief"></p>
+        <blockquote class="intro-quote-box">
+          <p id="introQuote"></p>
+          <footer id="introQuoteMeta"></footer>
+        </blockquote>
+        <button id="btnBeginChapter" class="btn-imperial primary">ENTER CHAPTER</button>
+      </div>
+    </div>
+
+    <!-- ==================== CHAPTER COMPLETE / DEFEAT MODAL ==================== -->
+    <div id="resultModal" class="overlay-screen hidden">
+      <div class="intro-card">
+        <div class="intro-chapter" id="resultTag">VICTORY</div>
+        <h2 class="intro-title" id="resultTitle">Chapter Complete</h2>
+        <p class="intro-brief" id="resultSubtitle"></p>
+        <div class="title-divider"></div>
+        <div class="result-actions">
+          <button id="btnNextChapter" class="btn-imperial primary">CONTINUE TO NEXT CHAPTER</button>
+          <button id="btnRetryChapter" class="btn-imperial secondary">REPLAY CHAPTER</button>
+          <button id="btnResultTimeline" class="btn-imperial ghost">CHAPTER TIMELINE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== EPILOGUE (DEATH AT ST. HELENA 1821) ==================== -->
+    <div id="epilogueScreen" class="overlay-screen hidden">
+      <div class="intro-card epilogue-card">
+        <div class="intro-chapter">AUGUST 15, 1769 &nbsp; — &nbsp; MAY 5, 1821</div>
+        <h2 class="intro-title">FINIS IMPERII</h2>
+        <div class="title-divider"></div>
+        <blockquote class="intro-quote-box">
+          <p>"France... l'armée... tête d'armée... Joséphine."</p>
+          <footer>— Napoleon Bonaparte's Final Words, Longwood House, Saint Helena</footer>
+        </blockquote>
+        <p class="intro-brief">
+          From an obscure Corsican boy to Emperor of the French, master of Austerlitz, survivor of Russia,
+          and immortal legend of history — you have lived the entire life of Napoleon Bonaparte.
+        </p>
+        <div class="epilogue-stats" id="epilogueStats"></div>
+        <div class="result-actions">
+          <button id="btnPlayAgain" class="btn-imperial primary">BEGIN LIFE ANEW (1769)</button>
+          <button id="btnEpilogueTimeline" class="btn-imperial secondary">REVISIT ANY CHAPTER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TIMELINE CHAPTER SELECT MODAL ==================== -->
+    <div id="timelineModal" class="overlay-screen hidden">
+      <div class="modal-panel wide">
+        <div class="modal-header">
+          <div>
+            <div class="intro-chapter">1769 — 1821</div>
+            <h2>THE LIFE OF NAPOLEON</h2>
+          </div>
+          <button class="modal-close" id="closeTimeline">✕</button>
+        </div>
+        <div id="timelineGrid" class="timeline-grid"></div>
+      </div>
+    </div>
+
+    <!-- ==================== QUOTES & MOVIE CODEX MODAL ==================== -->
+    <div id="codexModal" class="overlay-screen hidden">
+      <div class="modal-panel wide">
+        <div class="modal-header">
+          <div>
+            <div class="intro-chapter">REAL HISTORY &amp; NAPOLEON (2023 FILM)</div>
+            <h2>IMPERIAL QUOTES CODEX</h2>
+          </div>
+          <button class="modal-close" id="closeCodex">✕</button>
+        </div>
+        <div class="codex-tabs">
+          <button class="tab-btn active" data-filter="all">All Quotes</button>
+          <button class="tab-btn" data-filter="historical">Real Historical</button>
+          <button class="tab-btn" data-filter="movie">Napoleon Movie (2023)</button>
+        </div>
+        <div id="codexList" class="codex-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAUSE & CONTROLS MODAL ==================== -->
+    <div id="pauseModal" class="overlay-screen hidden">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <div class="intro-chapter">ANCIENT WARS COMBAT &amp; RDR2 ATMOSPHERE</div>
+            <h2>CONTROLS &amp; SETTINGS</h2>
+          </div>
+          <button class="modal-close" id="closePause">✕</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-item"><kbd>W A S D</kbd><span>Move (Camera-Relative)</span></div>
+          <div class="ctrl-item"><kbd>Mouse / Click</kbd><span>Shift-Lock Combat Camera</span></div>
+          <div class="ctrl-item"><kbd>LMB Tap / Hold</kbd><span>3-Hit Sabre Combo / Charged Heavy</span></div>
+          <div class="ctrl-item"><kbd>RMB or F</kbd><span>Block &amp; Timed Perfect Parry</span></div>
+          <div class="ctrl-item"><kbd>Q</kbd><span>Combat Dodge Roll (i-frames)</span></div>
+          <div class="ctrl-item"><kbd>Space / Shift</kbd><span>Jump / Sprint &amp; Cavalry Charge</span></div>
+          <div class="ctrl-item"><kbd>1 / 2 / 3</kbd><span>Sabre / Flintlock / Artillery Barrage</span></div>
+          <div class="ctrl-item"><kbd>E</kbd><span>Guard-Break Kick &amp; Story Interact</span></div>
+          <div class="ctrl-item"><kbd>H</kbd><span>Whistle &amp; Mount Marengo (Horse)</span></div>
+          <div class="ctrl-item"><kbd>T</kbd><span>Imperial Focus (RDR2 Dead Eye Slow-Mo)</span></div>
+          <div class="ctrl-item"><kbd>Z / X / V</kbd><span>Troops: Follow / Square / Charge!</span></div>
+          <div class="ctrl-item"><kbd>C / J</kbd><span>Camera Mode / Shout Quote Battle Cry</span></div>
+        </div>
+
+        <div class="settings-row">
+          <span>Graphics Quality:</span>
+          <div class="qual-group">
+            <button class="qual-btn" data-q="smooth">Smooth</button>
+            <button class="qual-btn active" data-q="high">High (RDR2)</button>
+            <button class="qual-btn" data-q="ultra">Ultra</button>
+          </div>
+        </div>
+
+        <div class="pause-actions">
+          <button id="btnResumeGame" class="btn-imperial primary">RESUME CAMPAIGN</button>
+          <button id="btnReturnTitle" class="btn-imperial secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendor Three.js (100% Local Offline) -->
+  <script src="vendor/three.min.js"></script>
+  <!-- Game Modules -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
