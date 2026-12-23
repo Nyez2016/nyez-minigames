@@ -1,0 +1,513 @@
+/* ============================================================================
+   NAPOLEON: CHRONICLES OF AN EMPEROR (1769–1821)
+   Campaign Data, Biomes, Real Historical Quotes & Movie Quotes
+   ============================================================================ */
+
+window.NAPOLEON_DATA = (function () {
+  const QUOTES = [
+    // Real Historical Quotes
+    {
+      id: "impossible",
+      text: "Impossible is a word to be found only in the dictionary of fools.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • 1813",
+      category: "historical",
+      context: "battle"
+    },
+    {
+      id: "pyramids",
+      text: "Soldiers, from the summit of these pyramids, forty centuries look down upon you!",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • EGYPT, 1798",
+      category: "historical",
+      context: "egypt"
+    },
+    {
+      id: "crown_gutter",
+      text: "I found the crown of France in the gutter, and I picked it up with my sword.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • PARIS, 1804",
+      category: "historical",
+      context: "coronation"
+    },
+    {
+      id: "enemy_mistake",
+      text: "Never interrupt your enemy when he is making a mistake.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL MAXIM",
+      category: "historical",
+      context: "austerlitz"
+    },
+    {
+      id: "persevering",
+      text: "Victory belongs to the most persevering.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL",
+      category: "historical",
+      context: "battle"
+    },
+    {
+      id: "sublime",
+      text: "From the sublime to the ridiculous is only a step.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • RETREAT FROM MOSCOW, 1812",
+      category: "historical",
+      context: "russia"
+    },
+    {
+      id: "kill_emperor",
+      text: "Soldiers of the 5th! If there is a man among you who would kill his Emperor, here I am!",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • LAFFREY, 1815",
+      category: "historical",
+      context: "elba"
+    },
+    {
+      id: "courage",
+      text: "Courage isn't having the strength to go on — it is going on when you don't have strength.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL",
+      category: "historical",
+      context: "battle"
+    },
+    {
+      id: "dealer_hope",
+      text: "A leader is a dealer in hope.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL",
+      category: "historical",
+      context: "rally"
+    },
+    {
+      id: "ability",
+      text: "Ability is nothing without opportunity.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • TOULON, 1793",
+      category: "historical",
+      context: "toulon"
+    },
+    {
+      id: "die_daily",
+      text: "Death is nothing, but to live defeated and inglorious is to die daily.",
+      source: "Napoleon Bonaparte",
+      tag: "HISTORICAL • 1804",
+      category: "historical",
+      context: "battle"
+    },
+    {
+      id: "guard_dies",
+      text: "The Guard dies, it does not surrender!",
+      source: "General Cambronne, Imperial Guard",
+      tag: "HISTORICAL • WATERLOO, 1815",
+      category: "historical",
+      context: "waterloo"
+    },
+    {
+      id: "last_words",
+      text: "France... l'armée... tête d'armée... Joséphine.",
+      source: "Napoleon's Final Words",
+      tag: "HISTORICAL • SAINT HELENA, MAY 5, 1821",
+      category: "historical",
+      context: "st_helena"
+    },
+
+    // Movie Quotes (Ridley Scott's Napoleon 2023 & Cinema Lore)
+    {
+      id: "boats",
+      text: "You think you're so great because you have boats!",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "battle"
+    },
+    {
+      id: "lamb_chop",
+      text: "Destiny has brought me this lamb chop.",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "coronation"
+    },
+    {
+      id: "never_mistake",
+      text: "I am the first to admit when I make a mistake. I simply never do.",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "austerlitz"
+    },
+    {
+      id: "sword_destiny",
+      text: "I am destined for greatness, but those in power will only see me as a sword.",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "brienne"
+    },
+    {
+      id: "convincing_talker",
+      text: "Success is the most convincing talker in the world.",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "toulon"
+    },
+    {
+      id: "without_you",
+      text: "Without you, I am nothing.",
+      source: "Napoleon to Joséphine",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "st_helena"
+    },
+    {
+      id: "nothing_we_can_do",
+      text: "There is nothing we can do.",
+      source: "Napoleon",
+      tag: "CINEMA & LEGEND • WATERLOO",
+      category: "movie",
+      context: "waterloo"
+    },
+    {
+      id: "corsican_wolf",
+      text: "When a man takes power, he must expect to be hated by those who could not take it themselves.",
+      source: "Napoleon",
+      tag: "NAPOLEON (2023 FILM)",
+      category: "movie",
+      context: "corsica"
+    }
+  ];
+
+  const BATTLE_CRIES = [
+    { text: "En avant! Forward for France!", tag: "BATTLE CRY" },
+    { text: "You think you're so great because you have boats!", tag: "NAPOLEON (2023 FILM)" },
+    { text: "Impossible is a word found only in the dictionary of fools!", tag: "HISTORICAL" },
+    { text: "I am the first to admit when I make a mistake. I simply never do.", tag: "NAPOLEON (2023 FILM)" },
+    { text: "Never interrupt your enemy when he is making a mistake!", tag: "HISTORICAL" },
+    { text: "Success is the most convincing talker in the world!", tag: "NAPOLEON (2023 FILM)" },
+    { text: "Victory belongs to the most persevering!", tag: "HISTORICAL" },
+    { text: "Destiny has brought me this lamb chop!", tag: "NAPOLEON (2023 FILM)" },
+    { text: "A leader is a dealer in hope!", tag: "HISTORICAL" },
+    { text: "Vive l'Empereur!", tag: "IMPERIAL GUARD" }
+  ];
+
+  const CHAPTERS = [
+    {
+      index: 0,
+      roman: "I",
+      year: "1769 – 1778",
+      age: "Birth to Age 9",
+      title: "The Birth of Destiny",
+      location: "Ajaccio, Corsica",
+      biome: "corsica",
+      musicTheme: "corsica",
+      napoleonLook: "youth",
+      hasHorse: false,
+      hasArtillery: false,
+      hasPistol: false,
+      introQuoteId: "corsican_wolf",
+      midQuoteId: "dealer_hope",
+      briefing: "Born August 15, 1769 in Ajaccio, Corsica, just after France annexed the island. Under the golden Mediterranean sun, young Napoleone Buonaparte drills his boyhood companions in the olive groves, dreaming of glory.",
+      objectiveTitle: "Defend the Corsican Stone Fort",
+      objectiveType: "defeat_enemies",
+      targetCount: 5,
+      alliesCount: 3,
+      enemyType: "corsican_rival",
+      enemyWeapon: "wood_sword",
+      sky: { top: 0x2c5c8a, horizon: 0xe8a86b, sun: 0xfff0c2, fog: 0xd99e6c, fogDensity: 0.008, sunPos: [60, 26, -70], ambient: 0x9b7a5e, dirColor: 0xffd296, dirIntensity: 1.85 },
+      weather: "dust",
+      groundColor: "#7a6d48",
+      groundAccent: "#566337",
+      hint: "LMB Slash • RMB/F Block & Timed Parry • Q Dodge Roll • Shift Sprint"
+    },
+    {
+      index: 1,
+      roman: "II",
+      year: "1779 – 1785",
+      age: "Ages 10 – 16",
+      title: "The Little Corporal",
+      location: "Brienne Military Academy, France",
+      biome: "brienne",
+      musicTheme: "march",
+      napoleonLook: "cadet",
+      hasHorse: false,
+      hasArtillery: false,
+      hasPistol: true,
+      introQuoteId: "sword_destiny",
+      midQuoteId: "persevering",
+      briefing: "Mocked by aristocratic French cadets for his Corsican accent and humble origins, young Napoleon masters mathematics, artillery, and fencing — turning a winter academy skirmish into a masterclass of tactics.",
+      objectiveTitle: "Defeat the Aristocratic Cadets",
+      objectiveType: "defeat_enemies",
+      targetCount: 7,
+      alliesCount: 4,
+      enemyType: "cadet",
+      enemyWeapon: "sabre",
+      sky: { top: 0x364457, horizon: 0xc29e7e, sun: 0xffe2ba, fog: 0x9c8b7c, fogDensity: 0.011, sunPos: [-50, 28, -60], ambient: 0x706c75, dirColor: 0xffd9b3, dirIntensity: 1.45 },
+      weather: "leaves",
+      groundColor: "#635c4e",
+      groundAccent: "#8c6d46",
+      hint: "Press 1 Sabre / 2 Flintlock • Z Follow / X Hold / V Charge • E Guard-Break Kick"
+    },
+    {
+      index: 2,
+      roman: "III",
+      year: "1793",
+      age: "Age 24 — Brigadier General",
+      title: "Thunder of the Republic",
+      location: "Siege of Toulon, France",
+      biome: "toulon",
+      musicTheme: "battle",
+      napoleonLook: "general",
+      hasHorse: false,
+      hasArtillery: true,
+      hasPistol: true,
+      introQuoteId: "ability",
+      midQuoteId: "convincing_talker",
+      briefing: "Royalists have handed Toulon's harbor to the British fleet. Under torrential rain and fire, 24-year-old artillery captain Bonaparte storms Fort Mulgrave to turn the coastal guns upon the British ships.",
+      objectiveTitle: "Storm Fort Mulgrave & Smash the Garrison",
+      objectiveType: "defeat_enemies",
+      targetCount: 10,
+      alliesCount: 6,
+      enemyType: "redcoat",
+      enemyWeapon: "bayonet",
+      sky: { top: 0x111722, horizon: 0x3d2e28, sun: 0xd96b38, fog: 0x24262e, fogDensity: 0.014, sunPos: [30, 14, -80], ambient: 0x383d4d, dirColor: 0xff9a62, dirIntensity: 1.25 },
+      weather: "rain",
+      groundColor: "#3c3730",
+      groundAccent: "#292622",
+      hint: "Press 3 Spyglass & LMB to call Artillery Barrage! • Press T for Imperial Focus (Dead Eye)"
+    },
+    {
+      index: 3,
+      roman: "IV",
+      year: "1798",
+      age: "Age 28 — Commander of the Orient",
+      title: "Forty Centuries",
+      location: "Battle of the Pyramids, Egypt",
+      biome: "egypt",
+      musicTheme: "egypt",
+      napoleonLook: "general",
+      hasHorse: true,
+      hasArtillery: true,
+      hasPistol: true,
+      introQuoteId: "pyramids",
+      midQuoteId: "impossible",
+      briefing: "Beneath the blazing Egyptian sun and the shadow of Giza's ancient monuments, elite Mamluk horsemen thunder across the dunes toward Napoleon's French infantry squares.",
+      objectiveTitle: "Break the Mamluk Assault",
+      objectiveType: "defeat_enemies",
+      targetCount: 12,
+      alliesCount: 8,
+      enemyType: "mamluk",
+      enemyWeapon: "scimitar",
+      sky: { top: 0x3d6699, horizon: 0xf2b366, sun: 0xfff3c4, fog: 0xdca563, fogDensity: 0.009, sunPos: [-70, 32, -55], ambient: 0xb08654, dirColor: 0xffd78c, dirIntensity: 2.1 },
+      weather: "sand",
+      groundColor: "#c49c62",
+      groundAccent: "#a87e45",
+      hint: "Press H to Mount/Dismount Marengo! • Press X for Defensive Square • 3 for Artillery"
+    },
+    {
+      index: 4,
+      roman: "V",
+      year: "1804",
+      age: "Age 35 — Emperor of the French",
+      title: "Crown of the Eagle",
+      location: "Notre-Dame de Paris",
+      biome: "coronation",
+      musicTheme: "coronation",
+      napoleonLook: "emperor",
+      hasHorse: false,
+      hasArtillery: false,
+      hasPistol: true,
+      introQuoteId: "crown_gutter",
+      midQuoteId: "lamb_chop",
+      briefing: "December 2, 1804. In the candlelit grandeur of Notre-Dame, Napoleon takes the Golden Laurel Crown from the Pope's hands to crown himself Emperor — while Royalist assassins lurk beyond the marble colonnade.",
+      objectiveTitle: "Claim the Imperial Crown & Defeat the Conspirators",
+      objectiveType: "crown_and_fight",
+      targetCount: 8,
+      alliesCount: 5,
+      enemyType: "assassin",
+      enemyWeapon: "sabre",
+      sky: { top: 0x2b1e1a, horizon: 0x8f5b38, sun: 0xffd98a, fog: 0x452f23, fogDensity: 0.011, sunPos: [0, 35, -50], ambient: 0x8a6a4a, dirColor: 0xffcc7a, dirIntensity: 1.7 },
+      weather: "embers",
+      groundColor: "#6e655b",
+      groundAccent: "#8c2b2b",
+      hint: "Walk to the Golden Altar and press E to crown yourself Emperor — then crush the ambush!"
+    },
+    {
+      index: 5,
+      roman: "VI",
+      year: "1805",
+      age: "Age 36 — Master of Europe",
+      title: "The Sun of Austerlitz",
+      location: "Pratzen Heights, Moravia",
+      biome: "austerlitz",
+      musicTheme: "battle",
+      napoleonLook: "emperor",
+      hasHorse: true,
+      hasArtillery: true,
+      hasPistol: true,
+      introQuoteId: "enemy_mistake",
+      midQuoteId: "boats",
+      briefing: "December 2, 1805. Fog blankets the frozen Moravian valleys as the Allied Austro-Russian army takes Napoleon's bait. As the crimson sun pierces the mist, seize the Pratzen Heights and shatter two empires.",
+      objectiveTitle: "Capture Pratzen Heights & Rout the Coalition",
+      objectiveType: "defeat_enemies",
+      targetCount: 15,
+      alliesCount: 10,
+      enemyType: "austrian",
+      enemyWeapon: "bayonet",
+      sky: { top: 0x2f435c, horizon: 0xe68b52, sun: 0xffe49e, fog: 0xb88b70, fogDensity: 0.013, sunPos: [75, 18, -50], ambient: 0x8c7365, dirColor: 0xffb36b, dirIntensity: 1.95 },
+      weather: "mist",
+      groundColor: "#9c9d96",
+      groundAccent: "#6c705c",
+      hint: "Ride Marengo (H) • Call Artillery (3) • Unleash Imperial Focus (T) • Charge (V)!"
+    },
+    {
+      index: 6,
+      roman: "VII",
+      year: "1812",
+      age: "Age 43 — The Russian Campaign",
+      title: "General Winter",
+      location: "Borodino & The Berezina, Russia",
+      biome: "russia",
+      musicTheme: "russia",
+      napoleonLook: "greatcoat",
+      hasHorse: true,
+      hasArtillery: true,
+      hasPistol: true,
+      introQuoteId: "sublime",
+      midQuoteId: "courage",
+      briefing: "Moscow burns behind the Grande Armée. A merciless blizzard descends as Cossack raiders strike the freezing column. Lead the Old Guard through the snowstorm and survive the wrath of Russian winter.",
+      objectiveTitle: "Break Through the Cossack Ambush",
+      objectiveType: "defeat_enemies",
+      targetCount: 14,
+      alliesCount: 8,
+      enemyType: "cossack",
+      enemyWeapon: "sabre",
+      sky: { top: 0x1b2636, horizon: 0x73696c, sun: 0xffa06b, fog: 0x8e99a6, fogDensity: 0.018, sunPos: [-40, 15, -70], ambient: 0x6e7b8c, dirColor: 0xcfe2ff, dirIntensity: 1.35 },
+      weather: "snow",
+      groundColor: "#cfd8e0",
+      groundAccent: "#7d8891",
+      hint: "Stay near burning campfires to warm stamina • Cossacks are fast — time your Parries (RMB/F)!"
+    },
+    {
+      index: 7,
+      roman: "VIII",
+      year: "1814 – 1815",
+      age: "Age 45 — The Hundred Days",
+      title: "The Eagle Returns",
+      location: "Route Napoléon, Laffrey Pass",
+      biome: "elba",
+      musicTheme: "march",
+      napoleonLook: "greatcoat",
+      hasHorse: true,
+      hasArtillery: false,
+      hasPistol: true,
+      introQuoteId: "kill_emperor",
+      midQuoteId: "never_mistake",
+      briefing: "Exiled to Elba, Napoleon escapes back to French soil with a thousand loyalists. On the mountain road at Laffrey, King Louis XVIII's troops level their muskets at their former Emperor.",
+      objectiveTitle: "Rally the 5th Regiment & Defeat the Royalist Officers",
+      objectiveType: "rally_and_fight",
+      targetCount: 9,
+      alliesCount: 4,
+      enemyType: "royalist",
+      enemyWeapon: "sabre",
+      sky: { top: 0x2d4e6e, horizon: 0xc9a984, sun: 0xfff0c8, fog: 0x9aa5a8, fogDensity: 0.010, sunPos: [50, 34, -55], ambient: 0x79848a, dirColor: 0xffe4b8, dirIntensity: 1.75 },
+      weather: "mist",
+      groundColor: "#576647",
+      groundAccent: "#6b5d4c",
+      hint: "Approach the 5th Regiment banner and press E to rally them to your side — then crush the Royalists!"
+    },
+    {
+      index: 8,
+      roman: "IX",
+      year: "June 18, 1815",
+      age: "Age 45 — The Final Battle",
+      title: "Waterloo",
+      location: "Mont-Saint-Jean, Belgium",
+      biome: "waterloo",
+      musicTheme: "waterloo",
+      napoleonLook: "greatcoat",
+      hasHorse: true,
+      hasArtillery: true,
+      hasPistol: true,
+      introQuoteId: "guard_dies",
+      midQuoteId: "nothing_we_can_do",
+      briefing: "Mud, cannon smoke, and thunder. Wellington's British squares stand firm along the ridge while Blücher's Prussians close in from the east. Lead the Old Guard in history's most legendary final stand.",
+      objectiveTitle: "Lead the Imperial Guard's Final Charge",
+      objectiveType: "defeat_enemies",
+      targetCount: 18,
+      alliesCount: 10,
+      enemyType: "redcoat",
+      enemyWeapon: "bayonet",
+      sky: { top: 0x161821, horizon: 0x5c3e32, sun: 0xd46a42, fog: 0x3b3533, fogDensity: 0.015, sunPos: [-65, 16, -60], ambient: 0x544b48, dirColor: 0xff9f6e, dirIntensity: 1.45 },
+      weather: "rain",
+      groundColor: "#4a4033",
+      groundAccent: "#2e2820",
+      hint: "Everything you learned! Mount Marengo (H), Artillery (3), Imperial Focus (T), Rally (V)!"
+    },
+    {
+      index: 9,
+      roman: "X",
+      year: "1815 – 1821",
+      age: "Ages 46 – 51 — Death",
+      title: "The Sunset of an Emperor",
+      location: "Longwood House, Saint Helena",
+      biome: "st_helena",
+      musicTheme: "epilogue",
+      napoleonLook: "exile",
+      hasHorse: false,
+      hasArtillery: false,
+      hasPistol: false,
+      introQuoteId: "without_you",
+      midQuoteId: "last_words",
+      briefing: "A volcanic rock in the endless South Atlantic. Stripped of empire, surrounded only by wind, ocean, and memory, Napoleon walks the cliffs of Saint Helena one final time before May 5, 1821.",
+      objectiveTitle: "Walk Through Your Final Memories",
+      objectiveType: "memories",
+      targetCount: 4,
+      alliesCount: 0,
+      enemyType: "none",
+      enemyWeapon: "none",
+      sky: { top: 0x1f2238, horizon: 0xd65e38, sun: 0xffb35c, fog: 0x8a4d40, fogDensity: 0.009, sunPos: [0, 10, -90], ambient: 0x7a5149, dirColor: 0xff9354, dirIntensity: 1.65 },
+      weather: "embers",
+      groundColor: "#4a523c",
+      groundAccent: "#3a3832",
+      hint: "Walk slowly to each glowing Golden Memory along the cliffside and press E to reflect."
+    }
+  ];
+
+  const MEMORIES_ST_HELENA = [
+    {
+      title: "I. CORSICA — THE OLIVE GROVES (1769)",
+      quote: "In my memory, I can still smell the wild thyme of Ajaccio from leagues out at sea.",
+      tag: "MEMORY OF CHILDHOOD",
+      pos: [-16, 0, -10]
+    },
+    {
+      title: "II. JOSÉPHINE — ETERNAL LOVE",
+      quote: "Without you, I am nothing. A thousand kisses, my dearest Joséphine.",
+      tag: "NAPOLEON (2023 FILM) & LETTERS",
+      pos: [14, 0, -16]
+    },
+    {
+      title: "III. AUSTERLITZ — THE SUN OF GLORY (1805)",
+      quote: "Never interrupt your enemy when he is making a mistake... What a sunrise that was.",
+      tag: "MEMORY OF THE EMPIRE",
+      pos: [-8, 0, -30]
+    },
+    {
+      title: "IV. MAY 5, 1821 — THE FINAL BREATH",
+      quote: "France... l'armée... tête d'armée... Joséphine.",
+      tag: "NAPOLEON'S LAST WORDS • SAINT HELENA",
+      pos: [0, 0, -44]
+    }
+  ];
+
+  return {
+    QUOTES,
+    BATTLE_CRIES,
+    CHAPTERS,
+    MEMORIES_ST_HELENA,
+    getQuoteById(id) {
+      return QUOTES.find(q => q.id === id) || QUOTES[0];
+    }
+  };
+})();

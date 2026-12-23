@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKYLINE FLIGHT SIM 3D — Realistic Coastal Flight Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="scene-wrap">
+    <canvas id="flightCanvas"></canvas>
+
+    <!-- Top Flight Bar -->
+    <header id="hudTop" class="hud-top hidden">
+      <div class="hud-pill brand-pill">
+        <span class="dot-live"></span>
+        <strong>SKYLINE FLIGHT 3D</strong>
+        <span class="sep">|</span>
+        <span id="hudModeLabel">SKY RINGS</span>
+      </div>
+
+      <div class="hud-pill compass-pill">
+        <span class="lbl">HDG</span>
+        <span id="hudHeading" class="mono">090°</span>
+        <span class="sep">|</span>
+        <span class="lbl">RINGS</span>
+        <span id="hudRings" class="mono accent">0 / 12</span>
+        <span class="sep">|</span>
+        <span class="lbl">TIME</span>
+        <span id="hudTimer" class="mono">00:00.0</span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="tod-group" role="group" aria-label="Time of Day">
+          <button class="tod-btn active" data-tod="golden" title="Golden Hour">🌅</button>
+          <button class="tod-btn" data-tod="noon" title="Clear Noon">☀️</button>
+          <button class="tod-btn" data-tod="sunset" title="Crimson Sunset">🌇</button>
+          <button class="tod-btn" data-tod="night" title="Moonlit Night">🌙</button>
+        </div>
+        <button id="btnCam" class="hud-btn" title="Switch Camera (C)">🎥 Chase</button>
+        <button id="btnReset" class="hud-btn" title="Reset Flight (R)">↺</button>
+        <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+        <a href="../index.html" class="hud-btn" title="Back to Nyez Minigames">🏠</a>
+      </div>
+    </header>
+
+    <!-- Center Artificial Horizon & Waypoint Indicator -->
+    <div id="avionicsCenter" class="avionics-center hidden">
+      <div class="horizon-ring">
+        <div id="horizonLine" class="horizon-line"></div>
+        <div class="horizon-wings"></div>
+      </div>
+      <div id="ringPointer" class="ring-pointer hidden">
+        <span id="ringArrow">▲</span>
+        <span id="ringDist" class="mono">240m</span>
+      </div>
+    </div>
+
+    <!-- Bottom Cockpit Instruments -->
+    <div id="hudBottom" class="hud-bottom hidden">
+      <div class="gauge-card">
+        <span class="gauge-label">AIRSPEED</span>
+        <div class="gauge-val"><span id="hudSpeed" class="mono">120</span> <small>KTS</small></div>
+        <div class="bar-track"><div id="barSpeed" class="bar-fill speed-fill"></div></div>
+      </div>
+
+      <div class="gauge-card throttle-card">
+        <span class="gauge-label">THROTTLE <kbd>E/Q</kbd></span>
+        <div class="gauge-val"><span id="hudThrottle" class="mono">72</span><small>%</small></div>
+        <div class="bar-track"><div id="barThrottle" class="bar-fill throttle-fill"></div></div>
+      </div>
+
+      <div class="gauge-card">
+        <span class="gauge-label">ALTITUDE</span>
+        <div class="gauge-val"><span id="hudAlt" class="mono">420</span> <small>FT</small></div>
+        <div class="bar-track"><div id="barAlt" class="bar-fill alt-fill"></div></div>
+      </div>
+
+      <div class="controls-strip">
+        <span><kbd>W/S</kbd> Pitch</span>
+        <span><kbd>A/D</kbd> Bank &amp; Turn</span>
+        <span><kbd>Shift/E</kbd> Gas</span>
+        <span><kbd>Space</kbd> Boost</span>
+        <span><kbd>C</kbd> Cam</span>
+        <span><kbd>T</kbd> Sky</span>
+      </div>
+    </div>
+
+    <!-- Floating Callout Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Title Overlay -->
+    <section id="titleOverlay" class="overlay">
+      <div class="modal-card">
+        <div class="eyebrow">REALISTIC PBR 3D FLIGHT SIMULATOR</div>
+        <h1>SKYLINE <span>FLIGHT 3D</span></h1>
+        <p class="lead">Soar over sunlit emerald islands, shimmering ocean swells, and glowing coastal runways in a smooth sculpted sport aircraft with dynamic time-of-day lighting.</p>
+
+        <div class="best-row" id="bestRow">
+          <span>🏆 Best Ring Course: <strong id="bestTimeText" class="mono">--:--.-</strong></span>
+        </div>
+
+        <div class="mode-btns">
+          <button id="btnStartRings" class="btn-primary">✈ Sky Ring Challenge (12 Rings)</button>
+          <button id="btnStartFree" class="btn-secondary">🌅 Free Coastal Flight</button>
+        </div>
+
+        <div class="ctrl-grid">
+          <div><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> Pitch Climb &amp; Dive</div>
+          <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Smooth Bank &amp; Turn</div>
+          <div><kbd>Shift</kbd>/<kbd>E</kbd> &amp; <kbd>Ctrl</kbd>/<kbd>Q</kbd> Throttle</div>
+          <div><kbd>Space</kbd> Boost &bull; <kbd>C</kbd> Camera &bull; <kbd>T</kbd> Time of Day</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Course Complete Modal -->
+    <section id="completeOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="eyebrow">COURSE CLEARED</div>
+        <h2>PERFECT FLIGHT!</h2>
+        <p id="completeSummary" class="lead">You cleared all 12 aerial rings across the archipelago.</p>
+        <div class="complete-stats">
+          <div class="cstat"><span>FLIGHT TIME</span><strong id="finalTime" class="mono">00:00.0</strong></div>
+          <div class="cstat"><span>BEST RECORD</span><strong id="finalBest" class="mono">--:--.-</strong></div>
+        </div>
+        <div class="mode-btns">
+          <button id="btnReplayRings" class="btn-primary">✈ Fly Course Again</button>
+          <button id="btnSwitchFree" class="btn-secondary">🌅 Continue Free Flight</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

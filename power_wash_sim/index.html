@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HYDRO SHINE 3D — Realistic Power-Wash Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="washCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-pill">
+        <span class="badge-water">💧</span>
+        <strong>HYDRO SHINE 3D</strong>
+        <span class="sep">|</span>
+        <span id="jobName">Classic GT Roadster</span>
+      </div>
+
+      <div class="progress-pill">
+        <span class="p-label">CLEANED</span>
+        <div class="p-track"><div id="cleanBar" class="p-fill"></div></div>
+        <strong id="cleanPct" class="mono">0%</strong>
+      </div>
+
+      <div class="hud-actions">
+        <div class="cash-pill">💰 $<span id="cashVal" class="mono">0</span></div>
+        <button id="btnScan" class="hud-btn" title="Highlight remaining dirt (Tab)">✨ Scan Dirt <kbd>Tab</kbd></button>
+        <button id="btnJobs" class="hud-btn" title="Switch Restoration Job">🚗 Jobs</button>
+        <button id="btnUpgrade" class="hud-btn" title="Upgrade Pressure Washer">⚡ Upgrade</button>
+        <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+        <a href="../index.html" class="hud-btn" title="Back to Nyez Minigames">🏠</a>
+      </div>
+    </header>
+
+    <!-- Center Crosshair -->
+    <div id="reticle" class="reticle">
+      <div id="reticleRing" class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+    </div>
+
+    <!-- Bottom Nozzle & Controls Dock -->
+    <div class="hud-bottom">
+      <div class="nozzle-dock">
+        <button class="nozzle-btn" data-nozzle="0">
+          <span class="noz-dot red"></span>
+          <span>0° Turbo</span>
+          <kbd>1</kbd>
+        </button>
+        <button class="nozzle-btn active" data-nozzle="1">
+          <span class="noz-dot green"></span>
+          <span>25° Balanced</span>
+          <kbd>2</kbd>
+        </button>
+        <button class="nozzle-btn" data-nozzle="2">
+          <span class="noz-dot cyan"></span>
+          <span>45° Wide Fan</span>
+          <kbd>3</kbd>
+        </button>
+      </div>
+      <div class="hint-line">
+        <strong>Left-Click</strong> Spray Water &bull; <strong>Right-Drag</strong> or <kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd> Orbit &bull; <strong>Scroll</strong> Zoom &bull; <kbd>Tab</kbd> Show Remaining Dirt
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Job Complete Modal -->
+    <div id="completeModal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="eyebrow">100% SPOTLESS SHINE</div>
+        <h2>SPARKLING CLEAN!</h2>
+        <p id="completeSub" class="lead">The Classic GT Roadster looks straight out of the showroom.</p>
+        <div class="reward-box">REWARD EARNED: <strong id="rewardAmt">+$250</strong></div>
+        <div class="modal-btns">
+          <button id="btnNextJob" class="btn-primary">Next Restoration Job →</button>
+          <button id="btnRewash" class="btn-secondary">Re-Wash This Object</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Job Picker Modal -->
+    <div id="jobsModal" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">RESTORATION GARAGE</div>
+            <h2>Select Object to Wash</h2>
+          </div>
+          <button id="btnCloseJobs" class="close-btn">✕</button>
+        </div>
+        <div id="jobsGrid" class="jobs-grid"></div>
+      </div>
+    </div>
+
+    <!-- Upgrade Modal -->
+    <div id="upgradeModal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">HYDRO GEAR SHOP</div>
+            <h2>Washer Upgrades</h2>
+          </div>
+          <button id="btnCloseUpgrade" class="close-btn">✕</button>
+        </div>
+        <div id="upgradeList" class="upgrade-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

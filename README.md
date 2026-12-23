@@ -1,6 +1,11 @@
 # NYEZ MINIGAMES
 
-A unified browser arcade portal featuring **13 playable HTML5 & 3D WebGL minigames** — all inside one repository with custom cover art, search, category filters, favorites, and instant play.
+A unified browser arcade portal featuring **16 playable HTML5 & 3D WebGL minigames** — all inside one repository with custom cover art, search, category filters, favorites, and instant play.
+
+## Realistic PBR 3D Simulators
+- **Skyline Flight Sim 3D** (`flight_simulator/`) — Coastal 3D Flight Simulator with HDR sky reflections & dynamic Time of Day
+- **Hydro Shine 3D** (`power_wash_sim/`) — Real-Time 3D Power-Wash & Restoration Simulator with glossy clearcoat PBR surfaces
+- **Reef Sanctuary 3D** (`aquarium_architect/`) — Rimless 3D Glass Aquarium Simulator with animated caustics, smooth fish & LED moods
 
 ## Featured 3D Games
 - **Bistro Blitz 3D** (`bistro_blitz/`) — 3D Diner & Kitchen Rush

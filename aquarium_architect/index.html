@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>REEF SANCTUARY 3D — Realistic Glass Aquarium Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="tankCanvas"></canvas>
+
+    <!-- Top Glass Bar -->
+    <header id="hudTop" class="hud-top">
+      <div class="hud-pill">
+        <span class="aqua-dot"></span>
+        <strong>REEF SANCTUARY 3D</strong>
+        <span class="sep">|</span>
+        <span id="fishCount">6 Fish</span>
+      </div>
+
+      <div class="hud-pill stats-pill">
+        <span class="stat-item">🐚 <strong id="coinsVal" class="mono">120</strong></span>
+        <span class="sep">|</span>
+        <span class="stat-item">💧 Clarity <strong id="clarityVal" class="mono">100%</strong></span>
+        <span class="sep">|</span>
+        <span class="stat-item">💛 Mood <strong id="moodVal" class="mono">100%</strong></span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="light-group" role="group" aria-label="Aquarium LED Lighting">
+          <button class="light-btn active" data-light="daylight" title="Daylight 6500K">☀️</button>
+          <button class="light-btn" data-light="sunset" title="Golden Reef">🌅</button>
+          <button class="light-btn" data-light="actinic" title="Coral Actinic Blue">💠</button>
+          <button class="light-btn" data-light="moonlight" title="Moonlight Glow">🌙</button>
+        </div>
+        <button id="btnPhoto" class="hud-btn" title="Photo Mode (H)">📷</button>
+        <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+        <a href="../index.html" class="hud-btn" title="Back to Nyez Minigames">🏠</a>
+      </div>
+    </header>
+
+    <!-- Bottom Interactive Dock -->
+    <div id="hudBottom" class="hud-bottom">
+      <div class="dock">
+        <button id="btnFeed" class="dock-btn primary-btn" title="Drop Food Pellets (Space)">
+          <span>🍤</span>
+          <span>Drop Food</span>
+        </button>
+        <button id="btnClean" class="dock-btn" title="Polish Glass & Filter">
+          <span>✨</span>
+          <span>Polish Tank</span>
+        </button>
+        <button id="btnFishShop" class="dock-btn">
+          <span>🐠</span>
+          <span>Add Fish</span>
+        </button>
+        <button id="btnDecorShop" class="dock-btn">
+          <span>🪸</span>
+          <span>Reef Decor</span>
+        </button>
+      </div>
+      <div class="hint-bar">
+        <strong>Click Tank</strong> to Drop Food &bull; <strong>Drag</strong> to Orbit Camera &bull; <strong>Scroll</strong> to Zoom &bull; <kbd>H</kbd> Photo Mode
+      </div>
+    </div>
+
+    <div id="photoHint" class="photo-hint hidden">Photo Mode — Press <kbd>H</kbd> or Click to Show HUD</div>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Shop Modal -->
+    <div id="shopModal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <div id="shopEyebrow" class="eyebrow">SANCTUARY MARKET</div>
+            <h2 id="shopTitle">Add Tropical Fish</h2>
+          </div>
+          <button id="btnCloseShop" class="close-btn">✕</button>
+        </div>
+        <div id="shopGrid" class="shop-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
