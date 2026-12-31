@@ -1,750 +1,776 @@
 (() => {
   'use strict';
   const A = window.NyezArcade;
+  const R = window.Nyez3D;
 
   // =========================================================================
-  // 1. PET HATCH SIM 99 (pet_simulator_99)
+  // 1. PET HATCH SIM 99 3D (pet_simulator_99)
   // =========================================================================
   A.register('pet_simulator_99', () => {
     const sh = A.createShell({
-      id: 'pet_simulator_99', title: 'Pet Hatch Sim 99', genre: 'ROBLOX PET SIM',
+      id: 'pet_simulator_99', title: 'Pet Hatch Sim 99 3D', genre: '3D ROBLOX PET SIM',
       stat1Label: 'COINS', stat2Label: 'BEST', stat3Label: 'PETS',
-      hint: 'Click Giant Coin Piles & Chests to send your Blocky Pets • Press E or Click Hatch Egg for HUGE Rainbow Pets!'
+      hint: 'Click 3D Coin Piles & Giant Gold Chests to swarm with 3D Cube Pets • Click Hatch Egg (E) for HUGE & TITANIC Pets!'
     });
-    const { canvas, ctx, w, h } = sh.makeCanvas(840, 520);
+    const ctx3 = R.createScene(sh, { bg: 0x0b1d3d, fov: 46 });
+    const { scene, camera } = ctx3;
+    ctx3.addStudFloor(34, 24, '#132a4f', '#1e3e73');
+    const banner = ctx3.makeBanner('Click 3D Coin Piles & Chests — Hatch HUGE & TITANIC 3D Cube Pets!');
+    const bar = ctx3.makeBottomBar();
+    bar.innerHTML = `<button id="psHatch" class="dom-btn primary">🥚 Hatch 3D Egg (50) [E]</button>`;
+
+    // Giant 3D Egg Pedestal
+    const eggPed = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 1.0, 20), R.mat(0x1e293b, 0.3, 0.5));
+    eggPed.position.set(11, 0.5, 0); scene.add(eggPed);
+    const bigEgg = new THREE.Mesh(new THREE.SphereGeometry(1.85, 20, 20), R.neonMat(0x00e08a, 0.5));
+    bigEgg.scale.set(1, 1.32, 1); bigEgg.position.set(11, 3.0, 0); bigEgg.castShadow = true; scene.add(bigEgg);
+
     const PET_TYPES = [
-      { name: 'Cube Cat', col: '#ffd166', pow: 3, icon: '🐱' },
-      { name: 'Cyber Dog', col: '#38e8ff', pow: 9, icon: '🐶' },
-      { name: 'Dragon', col: '#00e08a', pow: 28, icon: '🐉' },
-      { name: 'HUGE Axolotl', col: '#ff4d94', pow: 90, icon: '🦎' },
-      { name: 'TITANIC Cat', col: '#c084fc', pow: 320, icon: '👑' },
+      { name: 'Cube Cat', col: 0xffd166, pow: 3, icon: '🐱', sz: 1.1 },
+      { name: 'Cyber Dog', col: 0x38e8ff, pow: 9, icon: '🐶', sz: 1.2 },
+      { name: 'Dragon', col: 0x00e08a, pow: 28, icon: '🐉', sz: 1.35 },
+      { name: 'HUGE Axolotl', col: 0xff4d94, pow: 90, icon: '🦎', sz: 1.9 },
+      { name: 'TITANIC Cat', col: 0xc084fc, pow: 320, icon: '👑', sz: 2.5 },
     ];
-    let coins, totalCoins, pets, piles, eggCost, msg, msgT;
+    const dyn = new THREE.Group(); scene.add(dyn);
+    let coins = 50, total = 50, eggCost = 50, pets = [], piles = [], pileMeshes = [];
 
+    function makePet3D(tp) {
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(tp.sz, tp.sz, tp.sz), R.mat(tp.col, 0.22, 0.2, tp.col, tp.pow >= 90 ? 0.5 : 0.15));
+      box.position.y = tp.sz / 2; box.castShadow = true;
+      const sp = R.makeSprite(tp.icon, tp.sz * 1.15); sp.position.y = tp.sz + 0.85;
+      g.add(box, sp); return g;
+    }
     function spawnPile() {
-      const chest = Math.random() < 0.22;
-      return { x: A.rand(120, 560), y: A.rand(90, h - 90), hp: chest ? 60 : 18, maxHp: chest ? 60 : 18, val: chest ? 140 : 32, chest };
+      const chest = Math.random() < 0.24;
+      const m = new THREE.Mesh(
+        chest ? new THREE.BoxGeometry(2.4, 1.8, 1.8) : new THREE.CylinderGeometry(1.1, 1.2, 0.6, 14),
+        R.mat(chest ? 0xf59e0b : 0xffd166, 0.22, 0.7, 0xffd166, 0.25)
+      );
+      m.position.set(A.rand(-12, 6), chest ? 0.9 : 0.3, A.rand(-8, 8)); m.castShadow = true;
+      dyn.add(m);
+      const obj = { mesh: m, hp: chest ? 60 : 18, val: chest ? 140 : 32, chest };
+      m.userData.pile = obj; pileMeshes.push(m);
+      return obj;
     }
-    function reset() {
-      coins = 50; totalCoins = 50; eggCost = 50; msg = 'Click Coin Piles to send Pets • Hatch Eggs on the right!'; msgT = 4;
-      pets = [{ x: 300, y: 260, tgt: null, type: PET_TYPES[0] }];
-      piles = Array.from({ length: 7 }, spawnPile);
-      syncHud();
+    function sync() {
+      sh.updateScore(Math.floor(total)); sh.setStat1(Math.floor(coins).toLocaleString()); sh.setStat3(`${pets.length} Pets`);
+      bar.querySelector('#psHatch').textContent = `🥚 Hatch 3D Egg (${eggCost.toLocaleString()}) [E]`;
     }
-    sh.onRestart = reset;
-    function syncHud() {
-      sh.updateScore(Math.floor(totalCoins));
-      sh.setStat1(Math.floor(coins).toLocaleString());
-      sh.setStat3(`${pets.length} Pets`);
-    }
-
     function hatch() {
-      if (coins < eggCost) { msg = `Need ${eggCost} Coins to hatch!`; msgT = 2; A.sfx.lose(); return; }
+      if (coins < eggCost) { banner.textContent = `Need ${eggCost.toLocaleString()} Coins!`; A.sfx.lose(); return; }
       coins -= eggCost; eggCost = Math.floor(eggCost * 1.45);
       const r = Math.random();
-      const type = r < 0.06 ? PET_TYPES[4] : r < 0.2 ? PET_TYPES[3] : r < 0.45 ? PET_TYPES[2] : r < 0.75 ? PET_TYPES[1] : PET_TYPES[0];
-      pets.push({ x: w - 150, y: 240, tgt: null, type });
-      msg = `🥚 HATCHED ${type.name.toUpperCase()} (${type.pow} Power)!`; msgT = 3.5;
-      A.sfx.win(); syncHud();
+      const tp = r < 0.08 ? PET_TYPES[4] : r < 0.22 ? PET_TYPES[3] : r < 0.48 ? PET_TYPES[2] : r < 0.76 ? PET_TYPES[1] : PET_TYPES[0];
+      const pm = makePet3D(tp); pm.position.set(9, 0, A.rand(-3, 3)); dyn.add(pm);
+      pets.push({ mesh: pm, tgt: null, type: tp, ph: Math.random() * 6.28 });
+      banner.textContent = `🥚 HATCHED ${tp.name.toUpperCase()} (${tp.pow} Power)!`; A.sfx.win(); sync();
     }
-
+    function reset() {
+      ctx3.clearGroup(dyn); coins = 50; total = 50; eggCost = 50; pets = []; piles = []; pileMeshes = [];
+      const pm = makePet3D(PET_TYPES[0]); pm.position.set(-2, 0, 2); dyn.add(pm);
+      pets.push({ mesh: pm, tgt: null, type: PET_TYPES[0], ph: 0 });
+      for (let i = 0; i < 7; i++) piles.push(spawnPile());
+      sync();
+    }
+    sh.onRestart = reset;
+    bar.querySelector('#psHatch').onclick = hatch;
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE') hatch(); });
-    canvas.addEventListener('pointerdown', (e) => {
-      const r = canvas.getBoundingClientRect();
-      const mx = (e.clientX - r.left) * (w / r.width), my = (e.clientY - r.top) * (h / r.height);
-      if (mx > 610) { hatch(); return; }
-      const hit = piles.find(p => Math.hypot(p.x - mx, p.y - my) < 42);
-      if (hit) {
-        pets.forEach(pt => pt.tgt = hit);
-        hit.hp -= 4; A.sfx.click();
+    ctx3.canvas.addEventListener('pointerdown', (e) => {
+      if (ctx3.rayObjects(e, [bigEgg]).length) { hatch(); return; }
+      const hits = ctx3.rayObjects(e, pileMeshes);
+      if (hits.length) {
+        const pl = hits[0].object.userData.pile;
+        pets.forEach(pt => pt.tgt = pl);
+        pl.hp -= 5; A.sfx.click();
       }
     });
 
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-      if (msgT > 0) msgT -= dt;
-
+    reset();
+    ctx3.startLoop((dt, t) => {
+      bigEgg.rotation.y = t * 1.1; bigEgg.position.y = 3.0 + Math.sin(t * 2.5) * 0.25;
       pets.forEach(pt => {
         if (!pt.tgt || pt.tgt.hp <= 0) pt.tgt = A.pick(piles);
-        const a = Math.atan2(pt.tgt.y - pt.y, pt.tgt.x - pt.x);
-        const d = Math.hypot(pt.tgt.x - pt.x, pt.tgt.y - pt.y);
-        if (d > 26) { pt.x += Math.cos(a) * 190 * dt; pt.y += Math.sin(a) * 190 * dt; }
+        const dx = pt.tgt.mesh.position.x - pt.mesh.position.x, dz = pt.tgt.mesh.position.z - pt.mesh.position.z;
+        const d = Math.hypot(dx, dz) || 1;
+        if (d > 1.8) { pt.mesh.position.x += (dx / d) * 8.5 * dt; pt.mesh.position.z += (dz / d) * 8.5 * dt; pt.mesh.rotation.y = Math.atan2(dx, dz); }
         else { pt.tgt.hp -= pt.type.pow * 2.2 * dt; }
+        pt.mesh.position.y = Math.abs(Math.sin(t * 8 + pt.ph)) * 0.7;
       });
-
       for (let i = piles.length - 1; i >= 0; i--) {
+        piles[i].mesh.rotation.y += dt * 1.2;
         if (piles[i].hp <= 0) {
-          const v = piles[i].val * Math.max(1, Math.floor(pets.length * 0.6));
-          coins += v; totalCoins += v; A.sfx.coin(); syncHud();
+          const v = piles[i].val * Math.max(1, Math.floor(pets.length * 0.65));
+          coins += v; total += v; A.sfx.coin(); sync();
+          dyn.remove(piles[i].mesh);
+          pileMeshes = pileMeshes.filter(m => m !== piles[i].mesh);
           piles[i] = spawnPile();
         }
       }
-
-      ctx.fillStyle = '#0e1d36'; ctx.fillRect(0, 0, w, h);
-      piles.forEach(p => {
-        ctx.fillStyle = p.chest ? '#f59e0b' : '#ffd166';
-        ctx.beginPath(); ctx.roundRect(p.x - (p.chest ? 28 : 18), p.y - (p.chest ? 22 : 16), p.chest ? 56 : 36, p.chest ? 44 : 32, 8); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(p.x - 24, p.y - 30, 48, 6);
-        ctx.fillStyle = '#00e08a'; ctx.fillRect(p.x - 24, p.y - 30, 48 * Math.max(0, p.hp / p.maxHp), 6);
-      });
-      pets.forEach(pt => {
-        const big = pt.type.pow >= 90;
-        const sz = big ? 36 : 26;
-        ctx.fillStyle = pt.type.col; ctx.shadowColor = pt.type.col; ctx.shadowBlur = big ? 16 : 6;
-        ctx.beginPath(); ctx.roundRect(pt.x - sz / 2, pt.y - sz / 2, sz, sz, 7); ctx.fill(); ctx.shadowBlur = 0;
-        ctx.font = `${big ? 22 : 16}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(pt.type.icon, pt.x, pt.y + 6);
-      });
-
-      // Egg Dispenser on Right
-      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(620, 40, 195, 440, 18); ctx.fill();
-      ctx.fillStyle = '#ffd166'; ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🥚 PET EGG SHOP', 718, 84);
-      ctx.fillStyle = coins >= eggCost ? '#00e08a' : '#334155';
-      ctx.beginPath(); ctx.ellipse(718, 220, 56, 72, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '48px system-ui'; ctx.fillText('🥚', 718, 236);
-      ctx.fillStyle = '#fff'; ctx.font = '900 16px system-ui'; ctx.fillText(`HATCH (${eggCost.toLocaleString()})`, 718, 336);
-      ctx.fillStyle = '#9eb3cc'; ctx.font = '12px system-ui'; ctx.fillText('Click Egg or Press E', 718, 362);
-
-      if (msgT > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(20, h - 44, 580, 32);
-        ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px system-ui'; ctx.fillText(msg, 310, h - 23);
-      }
-      ctx.textAlign = 'left';
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.set(0, 17, 19); camera.lookAt(0, 1, 0);
+    });
   });
 
   // =========================================================================
-  // 2. DISASTER ISLAND (natural_disaster)
+  // 2. DISASTER ISLAND 3D (natural_disaster)
   // =========================================================================
   A.register('natural_disaster', () => {
     const sh = A.createShell({
-      id: 'natural_disaster', title: 'Disaster Island', genre: 'ROBLOX SURVIVAL',
+      id: 'natural_disaster', title: 'Disaster Island 3D', genre: '3D ROBLOX SURVIVAL',
       stat1Label: 'SURVIVED', stat2Label: 'BEST', stat3Label: 'ALERT',
-      hint: 'A/D Move • W/Space Jump onto High Towers • Survive Meteors, Tsunamis, Tornados & Acid Rain!'
+      hint: 'WASD Move • Space Jump up the 3D Watchtower • Survive 3D Meteors, Tsunami Wave, Funnel Tornado & Acid Rain!'
     });
-    const { ctx, w, h } = sh.makeCanvas(840, 500);
-    const DIS = ['☄️ METEOR SHOWER', '🌊 MEGA TSUNAMI', '🌪️ TORNADO', '☣️ ACID RAIN'];
-    let keys = {}, p, platforms, hazards, disIdx, roundT, survived, waterY, tornX, over;
+    const ctx3 = R.createScene(sh, { bg: 0x0f172a, fov: 50 });
+    const { scene, camera } = ctx3;
+    const banner = ctx3.makeBanner('Climb high for Tsunamis • Take cover under balconies for Acid Rain!');
 
-    function nextDisaster() {
-      disIdx = A.randInt(0, DIS.length - 1); roundT = 14; hazards = []; waterY = h + 20; tornX = -60;
-      sh.setStat3(DIS[disIdx]);
+    const PLATS = [
+      { x: 0, y: 0, z: 0, w: 22, d: 18, col: 0x15803d },
+      { x: -5.5, y: 2.6, z: 0, w: 6, d: 6, col: 0x475569 },
+      { x: 5.5, y: 2.6, z: 0, w: 6, d: 6, col: 0x475569 },
+      { x: 0, y: 5.2, z: 0, w: 7, d: 6, col: 0x64748b },
+      { x: 0, y: 7.8, z: -2, w: 5, d: 4.5, col: 0x38bdf8 },
+    ];
+    PLATS.forEach(pl => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(pl.w, 0.5, pl.d), R.mat(pl.col, 0.6));
+      m.position.set(pl.x, pl.y - 0.25, pl.z); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+    });
+
+    const tsunami = new THREE.Mesh(new THREE.BoxGeometry(40, 6, 40), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.62, roughness: 0.1 }));
+    tsunami.position.y = -6; scene.add(tsunami);
+
+    const tornado = new THREE.Mesh(new THREE.ConeGeometry(2.6, 13, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
+    tornado.rotation.x = Math.PI; tornado.visible = false; scene.add(tornado);
+
+    const player = R.makeAvatar(0x38e8ff, 0x0f172a, 0xffd166); scene.add(player);
+    const hazGrp = new THREE.Group(); scene.add(hazGrp);
+    const DIS = ['☄️ 3D METEORS', '🌊 3D TSUNAMI', '🌪️ 3D TORNADO', '☣️ ACID RAIN'];
+    let keys = {}, vy = 0, onG = false, disIdx = 0, roundT = 13, survived = 0, hazards = [], spT = 0.3, over = false;
+
+    function nextDis() {
+      ctx3.clearGroup(hazGrp); hazards = [];
+      disIdx = A.randInt(0, 3); roundT = 13; tsunami.position.y = -5; tornado.visible = disIdx === 2;
+      tornado.position.set(-14, 6.5, 0); sh.setStat3(DIS[disIdx]);
     }
     function reset() {
-      p = { x: w / 2, y: 380, vx: 0, vy: 0, onG: false };
-      platforms = [
-        { x: 40, y: 440, w: w - 80, h: 30 },
-        { x: 120, y: 340, w: 180, h: 18 }, { x: 540, y: 340, w: 180, h: 18 },
-        { x: 310, y: 240, w: 220, h: 18 }, { x: 160, y: 150, w: 140, h: 16 }, { x: 540, y: 150, w: 140, h: 16 },
-      ];
-      survived = 0; over = false; sh.setStat1(0); nextDisaster();
+      player.position.set(0, 0.1, 4); vy = 0; onG = true; survived = 0; over = false;
+      sh.setStat1(0); nextDis();
     }
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
-      if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && p && p.onG && !over) { p.vy = -520; p.onG = false; A.sfx.pop(480); }
+      if (e.code === 'Space' && onG && !over) { vy = 12.2; onG = false; A.sfx.pop(500); }
       keys[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    let spT = 0.3, last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    reset();
+    ctx3.startLoop((dt, t) => {
       if (!over) {
-        const dir = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-        p.vx = dir * 280; p.vy += 1120 * dt;
-        p.x = A.clamp(p.x + p.vx * dt, 48, w - 48);
-        const prevY = p.y; p.y += p.vy * dt; p.onG = false;
-        for (const pl of platforms) {
-          if (p.vy >= 0 && p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && prevY + 18 <= pl.y + 8 && p.y + 18 >= pl.y) {
-            p.y = pl.y - 18; p.vy = 0; p.onG = true;
+        const mx = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+        const mz = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
+        if (mx || mz) {
+          const l = Math.hypot(mx, mz);
+          player.position.x = A.clamp(player.position.x + (mx / l) * 9.5 * dt, -10, 10);
+          player.position.z = A.clamp(player.position.z + (mz / l) * 9.5 * dt, -8, 8);
+          player.rotation.y = Math.atan2(mx, mz);
+        }
+        R.animateAvatar(player, dt, !!(mx || mz));
+        const prevY = player.position.y; vy -= 25 * dt; player.position.y += vy * dt; onG = false;
+        for (const pl of PLATS) {
+          if (vy <= 0 && Math.abs(player.position.x - pl.x) < pl.w / 2 + 0.4 && Math.abs(player.position.z - pl.z) < pl.d / 2 + 0.4 && prevY >= pl.y - 0.15 && player.position.y <= pl.y + 0.15) {
+            player.position.y = pl.y; vy = 0; onG = true;
           }
         }
+        if (player.position.y < -3) { player.position.set(0, 1, 4); vy = 0; }
 
-        roundT -= dt;
-        if (roundT <= 0) {
-          survived++; sh.updateScore(survived); A.sfx.win(); nextDisaster();
-        }
-        // Disaster logic
+        roundT -= dt; banner.textContent = `${DIS[disIdx]} — Survive ${Math.ceil(roundT)}s!`;
+        if (roundT <= 0) { survived++; sh.updateScore(survived); A.sfx.win(); nextDis(); }
+
         if (disIdx === 0 || disIdx === 3) {
           spT -= dt;
           if (spT <= 0) {
-            hazards.push({ x: A.rand(60, w - 60), y: -20, vy: disIdx === 0 ? 340 : 260, r: disIdx === 0 ? 18 : 8, acid: disIdx === 3 });
-            spT = disIdx === 0 ? 0.32 : 0.14;
+            const acid = disIdx === 3;
+            const hm = new THREE.Mesh(new THREE.DodecahedronGeometry(acid ? 0.35 : 0.85), R.neonMat(acid ? 0x84cc16 : 0xf97316, 1.0));
+            hm.position.set(A.rand(-10, 10), 16, A.rand(-7, 7)); hazGrp.add(hm);
+            hazards.push({ mesh: hm, spd: acid ? 11 : 13, acid }); spT = acid ? 0.16 : 0.36;
           }
         } else if (disIdx === 1) {
-          waterY = Math.max(295, waterY - 46 * dt);
-          if (p.y > waterY) { over = true; A.sfx.lose(); sh.showOverlay('SWEPT BY TSUNAMI!', `Climb high! Disasters Survived: ${survived}`, '▶ Survive Again', reset, 'DISASTER ISLAND'); }
+          tsunami.position.y = Math.min(0.6, tsunami.position.y + 1.6 * dt);
+          if (player.position.y < tsunami.position.y + 2.8) { over = true; A.sfx.lose(); sh.showOverlay('SWEPT BY 3D TSUNAMI!', `Climb the tower! Survived: ${survived}`, '▶ Survive Again', reset, 'DISASTER ISLAND 3D'); }
         } else if (disIdx === 2) {
-          tornX += 115 * dt; if (tornX > w + 80) tornX = -80;
-          if (Math.abs(p.x - tornX) < 42 && p.y > 190) { over = true; A.sfx.boom(); sh.showOverlay('CAUGHT IN TORNADO!', `Disasters Survived: ${survived}`, '▶ Survive Again', reset, 'DISASTER ISLAND'); }
+          tornado.rotation.y = t * 8; tornado.position.x = Math.sin(t * 0.9) * 9; tornado.position.z = Math.cos(t * 0.7) * 5;
+          if (Math.hypot(player.position.x - tornado.position.x, player.position.z - tornado.position.z) < 2.2) {
+            over = true; A.sfx.boom(); sh.showOverlay('CAUGHT IN 3D TORNADO!', `Survived: ${survived}`, '▶ Survive Again', reset, 'DISASTER ISLAND 3D');
+          }
         }
 
         for (let i = hazards.length - 1; i >= 0; i--) {
-          const hz = hazards[i]; hz.y += hz.vy * dt;
-          // Shelter under overhead platforms for Acid Rain!
-          if (hz.acid && platforms.some(pl => hz.x > pl.x && hz.x < pl.x + pl.w && hz.y > pl.y && hz.y < pl.y + 18)) { hazards.splice(i, 1); continue; }
-          if (Math.hypot(hz.x - p.x, hz.y - p.y) < hz.r + 14) {
-            over = true; A.sfx.boom(); sh.showOverlay('DISASTER HIT!', `Survived ${survived} disasters!`, '▶ Survive Again', reset, 'DISASTER ISLAND');
+          const h = hazards[i]; h.mesh.position.y -= h.spd * dt;
+          if (h.acid && PLATS.slice(1).some(pl => Math.abs(h.mesh.position.x - pl.x) < pl.w / 2 && Math.abs(h.mesh.position.z - pl.z) < pl.d / 2 && h.mesh.position.y <= pl.y + 0.3 && h.mesh.position.y >= pl.y - 0.5)) {
+            hazGrp.remove(h.mesh); hazards.splice(i, 1); continue;
           }
-          if (hz.y > h) hazards.splice(i, 1);
+          if (h.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0, 1.2, 0))) < (h.acid ? 1.0 : 1.45)) {
+            over = true; A.sfx.boom(); sh.showOverlay('HIT BY DISASTER!', `Disasters Survived: ${survived}`, '▶ Try Again', reset, 'DISASTER ISLAND 3D');
+          }
+          if (h.mesh.position.y < -1) { hazGrp.remove(h.mesh); hazards.splice(i, 1); }
         }
       }
-
-      ctx.fillStyle = disIdx === 3 ? '#1a2e05' : '#0f172a'; ctx.fillRect(0, 0, w, h);
-      platforms.forEach(pl => { ctx.fillStyle = '#475569'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); ctx.fillStyle = '#94a3b8'; ctx.fillRect(pl.x, pl.y, pl.w, 4); });
-      if (disIdx === 1) { ctx.fillStyle = 'rgba(14,165,233,0.58)'; ctx.fillRect(0, waterY, w, h - waterY); }
-      if (disIdx === 2) {
-        ctx.fillStyle = 'rgba(203,213,225,0.45)';
-        ctx.beginPath(); ctx.moveTo(tornX - 55, 60); ctx.lineTo(tornX + 55, 60); ctx.lineTo(tornX + 18, 440); ctx.lineTo(tornX - 18, 440); ctx.closePath(); ctx.fill();
-      }
-      hazards.forEach(hz => {
-        ctx.fillStyle = hz.acid ? '#84cc16' : '#f97316';
-        ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.fillStyle = '#38e8ff'; ctx.beginPath(); ctx.roundRect(p.x - 13, p.y - 18, 26, 36, 6); ctx.fill();
-      ctx.fillStyle = '#ffd166'; ctx.font = '900 16px system-ui'; ctx.fillText(`${DIS[disIdx]} — ${Math.ceil(roundT)}s left`, 18, 30);
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.lerp(new THREE.Vector3(player.position.x * 0.4, player.position.y + 10.5, 19), 5 * dt);
+      camera.lookAt(0, 3.5, 0);
+    });
   });
 
   // =========================================================================
-  // 3. ADOPT & HATCH ISLAND (adopt_me_pets)
+  // 3. ADOPT & HATCH ISLAND 3D (adopt_me_pets)
   // =========================================================================
   A.register('adopt_me_pets', () => {
     const sh = A.createShell({
-      id: 'adopt_me_pets', title: 'Adopt & Hatch Island', genre: 'ROBLOX PET CARE',
+      id: 'adopt_me_pets', title: 'Adopt & Hatch Island 3D', genre: '3D ROBLOX PET CARE',
       stat1Label: 'BUCKS', stat2Label: 'BEST', stat3Label: 'NEONS',
-      hint: 'Complete Pet Care Tasks (Feed, Sleep, Shower, Park) to Hatch Eggs & Grow Legendary NEON Pets!'
+      hint: 'Hatch 3D Royal Eggs • Complete Pet Care Tasks to evolve adorable 3D Pets into glowing 3D NEON Pets!'
     });
-    const root = sh.makeDomStage();
+    const ctx3 = R.createScene(sh, { bg: 0x220d38, fov: 44 });
+    const { scene, camera } = ctx3;
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 7, 1.4, 28), R.mat(0x16a34a, 0.7));
+    island.position.y = -0.7; island.receiveShadow = true; scene.add(island);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, 0.35, 24), R.neonMat(0xff4d94, 0.45));
+    pad.position.y = 0.18; scene.add(pad);
+
+    const banner = ctx3.makeBanner('Hatch a 3D Royal Egg ($75) & grow a glowing 3D NEON Pet!');
+    const bar = ctx3.makeBottomBar();
+    const petGrp = new THREE.Group(); scene.add(petGrp);
     const PETS = [
-      { name: 'Golden Puppy', icon: '🐶', rarity: 'Common', col: '#ffd166' },
-      { name: 'Kitsune Fox', icon: '🦊', rarity: 'Ultra-Rare', col: '#f97316' },
-      { name: 'Unicorn', icon: '🦄', rarity: 'LEGENDARY', col: '#ff4d94' },
-      { name: 'Frost Dragon', icon: '🐉', rarity: 'LEGENDARY', col: '#38e8ff' },
+      { name: 'Golden Puppy', icon: '🐶', col: 0xffd166 },
+      { name: 'Kitsune Fox', icon: '🦊', col: 0xf97316 },
+      { name: 'Unicorn', icon: '🦄', col: 0xff4d94 },
+      { name: 'Frost Dragon', icon: '🐉', col: 0x38e8ff },
     ];
     const TASKS = [
-      { id: 'feed', label: '🍔 Feed Pet', pay: 35 },
-      { id: 'bath', label: '🛁 Bubble Bath', pay: 40 },
-      { id: 'sleep', label: '🛏️ Nap Time', pay: 35 },
-      { id: 'park', label: '🎡 Playground', pay: 50 },
+      { id: 'feed', label: '🍔 Feed', pay: 35 }, { id: 'bath', label: '🛁 Bath', pay: 40 },
+      { id: 'sleep', label: '🛏️ Nap', pay: 35 }, { id: 'park', label: '🎡 Park', pay: 50 },
     ];
-    let bucks, neons, active, xp, need, collection, msg;
+    let bucks = 100, neons = 0, active = null, xp = 0, need = TASKS[0];
 
-    function reset() {
-      bucks = 100; neons = 0; active = null; xp = 0; collection = [];
-      need = A.pick(TASKS); msg = 'Buy a Royal Egg to adopt your first pet!'; render();
+    function buildPetMesh() {
+      ctx3.clearGroup(petGrp);
+      if (!active) {
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(1.7, 20, 20), R.mat(0xffd166, 0.2, 0.5, 0xffd166, 0.3));
+        egg.scale.set(1, 1.32, 1); egg.position.y = 2.4; petGrp.add(egg); return;
+      }
+      const sc = 0.75 + (xp / 100) * 0.65;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.6, 2.4), R.mat(active.col, 0.25, 0.2, active.col, xp >= 75 ? 0.85 : 0.2));
+      body.position.y = 1.4; body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), R.mat(active.col, 0.25, 0.2, active.col, xp >= 75 ? 0.85 : 0.2));
+      head.position.set(0, 2.6, 0.8);
+      const sp = R.makeSprite(active.icon, 2.0); sp.position.set(0, 4.3, 0);
+      petGrp.add(body, head, sp);
+      if (xp >= 75) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.14, 10, 28), R.neonMat(active.col, 1.2));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.4; petGrp.add(ring);
+      }
+      petGrp.scale.setScalar(sc);
     }
-    sh.onRestart = reset;
-
-    function render() {
+    function renderBar() {
       sh.updateScore(bucks + neons * 500); sh.setStat1(`$${bucks}`); sh.setStat3(neons);
-      root.innerHTML = `
-        <div class="dom-panel" style="max-width:660px;width:100%;text-align:center">
-          <div style="font-size:14px;color:#ffd166;font-weight:800;margin-bottom:10px">${msg}</div>
-          <div style="padding:20px;border-radius:16px;background:rgba(255,255,255,0.05);border:2px solid ${active ? active.col : '#38e8ff'};margin-bottom:14px">
-            <div style="font-size:66px">${active ? active.icon : '🥚'}</div>
-            <div style="font-size:20px;font-weight:900">${active ? (xp >= 100 ? '✨ NEON ' : '') + active.name : 'No Active Pet'}</div>
-            <div style="font-size:13px;color:#9eb3cc">${active ? `${active.rarity} • Growth: ${xp}%` : 'Click Adopt Egg ($75) below!'}</div>
-          </div>
-          <div class="dom-row" style="justify-content:center;margin-bottom:12px">
-            ${TASKS.map(t => `<button data-t="${t.id}" class="dom-btn ${active && need.id === t.id ? 'primary' : ''}">${t.label} ${active && need.id === t.id ? '(WANTED!)' : ''}</button>`).join('')}
-          </div>
-          <div class="dom-row" style="justify-content:center">
-            <button id="buyEgg" class="dom-btn primary">🥚 Hatch Royal Egg ($75)</button>
-          </div>
-          <div style="margin-top:12px;font-size:12px;color:#9eb3cc">Collection (${collection.length}): ${collection.join(' ')}</div>
-        </div>
-      `;
-      root.querySelector('#buyEgg').onclick = () => {
-        if (bucks < 75) { msg = 'Complete care tasks to earn $75 Bucks!'; render(); return; }
+      bar.innerHTML = `<button id="amEgg" class="dom-btn primary">🥚 Hatch Egg ($75)</button>` +
+        TASKS.map(t => `<button data-t="${t.id}" class="dom-btn ${active && need.id === t.id ? 'primary' : ''}">${t.label}${active && need.id === t.id ? ' ★' : ''}</button>`).join('');
+      bar.querySelector('#amEgg').onclick = () => {
+        if (bucks < 75) { banner.textContent = 'Need $75 Bucks!'; return; }
         bucks -= 75; active = A.pick(PETS); xp = 0; need = A.pick(TASKS);
-        msg = `🎉 Hatched ${active.rarity} ${active.name}!`; A.sfx.win(); render();
+        banner.textContent = `🎉 Hatched 3D ${active.name}! Needs: ${need.label}`; A.sfx.win(); buildPetMesh(); renderBar();
       };
-      root.querySelectorAll('[data-t]').forEach(b => {
+      bar.querySelectorAll('[data-t]').forEach(b => {
         b.onclick = () => {
           if (!active) return;
           const tk = TASKS.find(x => x.id === b.dataset.t);
           if (tk.id === need.id) {
             bucks += tk.pay; xp += 25; A.sfx.coin();
-            if (xp >= 100) {
-              neons++; bucks += 150; collection.push('✨' + active.icon);
-              msg = `🌟 YOUR ${active.name.toUpperCase()} BECAME A GLOWING NEON PET! +$150!`;
-              A.sfx.win(); active = null;
-            } else {
-              need = A.pick(TASKS); msg = `Happy Pet! +$${tk.pay} Bucks! Next task: ${need.label}`;
-            }
-          } else { msg = `Your pet wants ${need.label} right now!`; A.sfx.click(); }
-          render();
+            if (xp >= 100) { neons++; bucks += 160; banner.textContent = `🌟 GLOWING 3D NEON ${active.name.toUpperCase()} UNLOCKED! +$160!`; A.sfx.win(); active = null; }
+            else { need = A.pick(TASKS); banner.textContent = `Growth ${xp}%! Next Task: ${need.label}`; }
+            buildPetMesh(); renderBar();
+          } else { banner.textContent = `Your pet wants ${need.label}!`; A.sfx.click(); }
         };
       });
     }
-    reset();
+    function reset() { bucks = 100; neons = 0; active = null; xp = 0; need = A.pick(TASKS); buildPetMesh(); renderBar(); }
+    sh.onRestart = reset; reset();
+
+    ctx3.startLoop((dt, t) => {
+      petGrp.rotation.y = t * 0.9;
+      petGrp.position.y = Math.abs(Math.sin(t * 3.5)) * 0.55;
+      camera.position.set(0, 6.2, 11.5); camera.lookAt(0, 2, 0);
+    });
   });
 
   // =========================================================================
-  // 4. SKY BEDWARS (bedwars_sky)
+  // 4. SKY BEDWARS 3D (bedwars_sky)
   // =========================================================================
   A.register('bedwars_sky', () => {
     const sh = A.createShell({
-      id: 'bedwars_sky', title: 'Sky BedWars', genre: 'ROBLOX BEDWARS',
+      id: 'bedwars_sky', title: 'Sky BedWars 3D', genre: '3D ROBLOX BEDWARS',
       stat1Label: 'SCORE', stat2Label: 'BEST', stat3Label: 'IRON',
-      hint: 'WASD Move across Bridges • Click Fireball/Slash Enemies • Destroy all 3 Red Beds while protecting your Cyan Bed!'
+      hint: 'WASD Run across 3D Sky Bridges • Click to Launch 3D Fireballs • U Upgrade Sword • Smash all 3 Red 3D Beds!'
     });
-    const { canvas, ctx, w, h } = sh.makeCanvas(840, 520);
-    let keys = {}, p, iron, swordLv, beds, enemies, shots, score, over;
+    const ctx3 = R.createScene(sh, { bg: 0x0b1a3d, fov: 50 });
+    const { scene, camera } = ctx3;
+    const banner = ctx3.makeBanner('Defend your 3D Cyan Bed & storm the sky bridges to smash 3 Red Beds!');
 
+    // Sky Islands & Bridges
+    function addBlock(x, z, w, d, col) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), R.mat(col, 0.55));
+      m.position.set(x, -0.6, z); m.receiveShadow = true; scene.add(m);
+    }
+    addBlock(-13, 0, 7.5, 9, 0x15803d); // Player Island
+    addBlock(0, 0, 20, 2.8, 0x475569); // Main Bridge
+    addBlock(2, 0, 2.8, 17, 0x475569); // Cross Bridge
+    [-8, 0, 8].forEach(z => { addBlock(13, z, 6.5, 5.5, 0x7f1d1d); addBlock(7.5, z, 8, 2.4, 0x475569); });
+
+    const dyn = new THREE.Group(); scene.add(dyn);
+    const player = R.makeAvatar(0x38e8ff, 0x0f172a, 0xffd166, { sword: 0x38e8ff }); scene.add(player);
+    let keys = {}, iron = 20, swordLv = 1, beds = [], enemies = [], shots = [], score = 0, over = false, genT = 0;
+
+    function makeBed3D(x, z, col) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 1.3), R.neonMat(col, 0.5));
+      base.position.y = 0.35;
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, 1.2), R.mat(0xffffff, 0.4));
+      pil.position.set(-0.7, 0.4, 0);
+      g.add(base, pil); g.position.set(x, 0, z); dyn.add(g); return g;
+    }
     function reset() {
-      p = { x: 110, y: 260, hp: 100 }; iron = 20; swordLv = 1; score = 0; shots = []; over = false;
+      ctx3.clearGroup(dyn); player.position.set(-11, 0, 0); iron = 20; swordLv = 1; score = 0; shots = []; over = false;
       beds = [
-        { x: 68, y: 260, own: true, alive: true },
-        { x: 760, y: 110, own: false, alive: true },
-        { x: 760, y: 260, own: false, alive: true },
-        { x: 760, y: 410, own: false, alive: true },
+        { x: -14.5, z: 0, own: true, alive: true, mesh: makeBed3D(-14.5, 0, 0x38e8ff) },
+        { x: 14, z: -8, own: false, alive: true, mesh: makeBed3D(14, -8, 0xef4444) },
+        { x: 14, z: 0, own: false, alive: true, mesh: makeBed3D(14, 0, 0xef4444) },
+        { x: 14, z: 8, own: false, alive: true, mesh: makeBed3D(14, 8, 0xef4444) },
       ];
-      enemies = [
-        { x: 710, y: 110, hp: 4, bed: 1 }, { x: 710, y: 260, hp: 4, bed: 2 }, { x: 710, y: 410, hp: 4, bed: 3 }
-      ];
+      enemies = [1, 2, 3].map(bi => {
+        const av = R.makeAvatar(0xef4444, 0x1e293b, 0xffe0bd, { sword: 0xef4444, evil: true });
+        av.position.set(11.5, 0, beds[bi].z); dyn.add(av);
+        return { av, hp: 4, bed: bi };
+      });
       sh.setStat1(0); sh.setStat3('20 Iron');
     }
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
-      if (e.code === 'KeyU' && iron >= 30) { iron -= 30; swordLv++; A.sfx.win(); }
+      if (e.code === 'KeyU' && iron >= 30) { iron -= 30; swordLv++; banner.textContent = `⚔️ Upgraded to Diamond Sword Lv.${swordLv}!`; A.sfx.win(); }
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-    canvas.addEventListener('pointerdown', (e) => {
+    ctx3.canvas.addEventListener('pointerdown', (e) => {
       if (over) return;
-      const r = canvas.getBoundingClientRect();
-      const mx = (e.clientX - r.left) * (w / r.width), my = (e.clientY - r.top) * (h / r.height);
-      const a = Math.atan2(my - p.y, mx - p.x);
-      shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, dmg: swordLv * 1.6 });
+      const pt = ctx3.rayGround(e, 1); if (!pt) return;
+      const a = Math.atan2(pt.x - player.position.x, pt.z - player.position.z);
+      const fb = new THREE.Mesh(new THREE.SphereGeometry(0.45), R.neonMat(0xf97316, 1.3));
+      fb.position.set(player.position.x, 1.6, player.position.z); dyn.add(fb);
+      shots.push({ mesh: fb, vx: Math.sin(a) * 26, vz: Math.cos(a) * 26, dmg: swordLv * 1.6 });
       A.sfx.laser();
     });
 
-    let genT = 0, last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    reset();
+    ctx3.startLoop((dt) => {
       if (!over) {
         genT += dt; if (genT >= 0.8) { genT = 0; iron += 3; sh.setStat3(`${iron} Iron (U=Up)`); }
         const mx = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-        const my = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
-        p.x = A.clamp(p.x + mx * 235 * dt, 30, w - 30); p.y = A.clamp(p.y + my * 235 * dt, 30, h - 30);
+        const mz = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
+        if (mx || mz) {
+          const l = Math.hypot(mx, mz);
+          player.position.x = A.clamp(player.position.x + (mx / l) * 11 * dt, -16, 16);
+          player.position.z = A.clamp(player.position.z + (mz / l) * 11 * dt, -10.5, 10.5);
+          player.rotation.y = Math.atan2(mx, mz);
+        }
+        R.animateAvatar(player, dt, !!(mx || mz));
 
-        // Smash enemy beds up close
         beds.slice(1).forEach(b => {
-          if (b.alive && Math.hypot(p.x - b.x, p.y - b.y) < 36) {
-            b.alive = false; score += 350; sh.updateScore(score); A.sfx.boom();
+          if (b.alive && Math.hypot(player.position.x - b.x, player.position.z - b.z) < 2.6) {
+            b.alive = false; b.mesh.visible = false; score += 350; sh.updateScore(score); A.sfx.boom();
           }
         });
-
         for (let i = shots.length - 1; i >= 0; i--) {
-          const s = shots[i]; s.x += s.vx * dt; s.y += s.vy * dt;
+          const s = shots[i]; s.mesh.position.x += s.vx * dt; s.mesh.position.z += s.vz * dt;
           let hit = false;
-          for (const e of enemies) {
-            if (Math.hypot(s.x - e.x, s.y - e.y) < 20) { e.hp -= s.dmg; hit = true; break; }
+          for (const en of enemies) {
+            if (Math.hypot(s.mesh.position.x - en.av.position.x, s.mesh.position.z - en.av.position.z) < 1.5) { en.hp -= s.dmg; hit = true; break; }
           }
-          if (hit || s.x < 0 || s.x > w || s.y < 0 || s.y > h) shots.splice(i, 1);
+          if (hit || Math.abs(s.mesh.position.x) > 22) { dyn.remove(s.mesh); shots.splice(i, 1); }
         }
-
         for (let i = enemies.length - 1; i >= 0; i--) {
-          const e = enemies[i];
-          if (e.hp <= 0) {
+          const en = enemies[i];
+          if (en.hp <= 0) {
             score += 120; iron += 12; sh.updateScore(score); A.sfx.coin();
-            if (beds[e.bed].alive) { e.x = beds[e.bed].x - 30; e.y = beds[e.bed].y; e.hp = 4; }
-            else enemies.splice(i, 1);
+            if (beds[en.bed].alive) { en.av.position.set(12, 0, beds[en.bed].z); en.hp = 4; }
+            else { dyn.remove(en.av); enemies.splice(i, 1); }
             continue;
           }
-          const a = Math.atan2(beds[0].y - e.y, beds[0].x - e.x);
-          e.x += Math.cos(a) * 68 * dt; e.y += Math.sin(a) * 68 * dt;
-          if (Math.hypot(e.x - beds[0].x, e.y - beds[0].y) < 26) {
-            beds[0].alive = false; over = true; A.sfx.lose();
-            sh.showOverlay('YOUR BED WAS DESTROYED!', `Final Score: ${score}`, '▶ Queue Again', reset, 'SKY BEDWARS');
+          const a = Math.atan2(-14.5 - en.av.position.x, 0 - en.av.position.z);
+          en.av.position.x += Math.sin(a) * 3.4 * dt; en.av.position.z += Math.cos(a) * 3.4 * dt;
+          en.av.rotation.y = a; R.animateAvatar(en.av, dt, true, 8);
+          if (Math.hypot(en.av.position.x + 14.5, en.av.position.z) < 2.0) {
+            over = true; A.sfx.lose(); sh.showOverlay('YOUR 3D BED WAS SMASHED!', `Score: ${score}`, '▶ Queue Again', reset, 'SKY BEDWARS 3D');
           }
         }
         if (enemies.length === 0 && beds.slice(1).every(b => !b.alive)) {
           over = true; score += 500; sh.updateScore(score); A.sfx.win();
-          sh.showOverlay('VICTORY ROYALE! 🛏️', `All 3 Enemy Beds Smashed! Score: ${score}`, '▶ Play Again', reset, 'SKY BEDWARS');
+          sh.showOverlay('BEDWARS VICTORY! 🛏️', `All 3 Red Beds Smashed! Score: ${score}`, '▶ Play Again', reset, 'SKY BEDWARS 3D');
         }
       }
-
-      ctx.fillStyle = '#09142b'; ctx.fillRect(0, 0, w, h);
-      // Islands & bridges
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(150, 240, 560, 40); ctx.fillRect(390, 90, 40, 340); ctx.fillRect(410, 90, 300, 36); ctx.fillRect(410, 392, 300, 36);
-      ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.roundRect(32, 185, 130, 150, 18); ctx.fill();
-      [110, 260, 410].forEach(y => { ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.roundRect(695, y - 48, 115, 96, 16); ctx.fill(); });
-
-      beds.forEach(b => {
-        if (!b.alive) return;
-        ctx.fillStyle = b.own ? '#38e8ff' : '#ef4444'; ctx.fillRect(b.x - 16, b.y - 10, 32, 20);
-        ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 16, b.y - 10, 10, 20);
-      });
-      shots.forEach(s => { ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, Math.PI * 2); ctx.fill(); });
-      enemies.forEach(e => { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(e.x, e.y, 15, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#38e8ff'; ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px system-ui'; ctx.fillText(`Sword Lv.${swordLv} (Press U for 30 Iron)`, 18, 28);
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.lerp(new THREE.Vector3(player.position.x * 0.4, 19, 20), 5 * dt);
+      camera.lookAt(player.position.x * 0.3, 0.5, 0);
+    });
   });
 
   // =========================================================================
-  // 5. TOWER OF CHAOS OBBY (tower_of_hell)
+  // 5. TOWER OF CHAOS OBBY 3D (tower_of_hell)
   // =========================================================================
   A.register('tower_of_hell', () => {
     const sh = A.createShell({
-      id: 'tower_of_hell', title: 'Tower of Chaos Obby', genre: 'ROBLOX OBBY',
+      id: 'tower_of_hell', title: 'Tower of Chaos Obby 3D', genre: '3D ROBLOX OBBY',
       stat1Label: 'HEIGHT', stat2Label: 'BEST', stat3Label: 'STAGE',
-      hint: 'A/D Move • W/Space Jump (Double-Jump!) • Climb past moving neon blocks & red kill-lasers to the Halo Crown!'
+      hint: 'A/D Move • W/Space Jump & Double-Jump up the 3D Neon Obby Tower • Dodge spinning Red Kill-Beams!'
     });
-    const { ctx, w, h } = sh.makeCanvas(720, 560);
-    let keys = {}, p, plats, camY, maxH, over, t = 0;
+    const ctx3 = R.createScene(sh, { bg: 0x0e0b26, fov: 52 });
+    const { scene, camera } = ctx3;
+    const dyn = new THREE.Group(); scene.add(dyn);
+    const player = R.makeAvatar(0x38e8ff, 0x1e293b, 0xffd166, { glow: true }); scene.add(player);
 
+    let keys = {}, vy = 0, jumps = 2, plats = [], maxH = 0, over = false;
     function reset() {
-      p = { x: w / 2, y: 480, vx: 0, vy: 0, jumps: 2 };
-      plats = [{ x: 140, y: 520, w: 440, h: 20, col: '#00e08a', mv: 0, laser: false }];
-      const cols = ['#38e8ff','#ff4d94','#ffd166','#a855f7','#00e08a'];
-      for (let i = 1; i <= 45; i++) {
-        const y = 520 - i * 88;
-        plats.push({
-          x: A.rand(80, w - 220), y, w: A.rand(105, 165), h: 16,
-          col: cols[i % cols.length],
-          mv: i % 3 === 0 ? A.rand(60, 120) * (i % 2 ? 1 : -1) : 0,
-          laser: i % 4 === 0, ph: A.rand(0, 6.28)
-        });
+      ctx3.clearGroup(dyn); plats = []; maxH = 0; over = false; vy = 0; jumps = 2;
+      player.position.set(0, 0.2, 0);
+      const cols = [0x00e08a, 0x38e8ff, 0xff4d94, 0xffd166, 0xa855f7];
+      for (let i = 0; i < 42; i++) {
+        const w = i === 0 ? 14 : A.rand(3.8, 6.2);
+        const x = i === 0 ? 0 : A.rand(-6.5, 6.5);
+        const y = i * 3.2;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, 3.2), R.mat(cols[i % cols.length], 0.3, 0.15, cols[i % cols.length], 0.22));
+        m.position.set(x, y - 0.28, 0); m.castShadow = true; m.receiveShadow = true; dyn.add(m);
+        let laser = null;
+        if (i > 0 && i % 4 === 0) {
+          laser = new THREE.Mesh(new THREE.SphereGeometry(0.45), R.neonMat(0xff2244, 1.4));
+          laser.position.set(x, y + 0.55, 0); dyn.add(laser);
+        }
+        plats.push({ mesh: m, w, y, mv: i > 0 && i % 3 === 0 ? A.rand(2.5, 4.5) * (i % 2 ? 1 : -1) : 0, laser, ph: A.rand(0, 6.28) });
       }
-      camY = 0; maxH = 0; over = false;
       sh.setStat1('0m'); sh.setStat3('1');
     }
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
-      if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && !keys[e.code] && !over && p.jumps > 0) {
-        p.vy = -510; p.jumps--; A.sfx.pop(520 + (2 - p.jumps) * 120);
+      if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && !keys[e.code] && !over && jumps > 0) {
+        vy = 13.4; jumps--; A.sfx.pop(520 + (2 - jumps) * 120);
       }
       keys[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-      t += dt;
+    reset();
+    ctx3.startLoop((dt, t) => {
       if (!over) {
         const dir = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-        p.vx = dir * 280; p.vy += 1120 * dt;
-        p.x = A.clamp(p.x + p.vx * dt, 24, w - 24);
-        const prevY = p.y; p.y += p.vy * dt;
+        player.position.x = A.clamp(player.position.x + dir * 10.5 * dt, -9.5, 9.5);
+        if (dir) player.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        R.animateAvatar(player, dt, dir !== 0);
+        const prevY = player.position.y; vy -= 27 * dt; player.position.y += vy * dt;
 
         for (const pl of plats) {
-          if (pl.mv) { pl.x += pl.mv * dt; if (pl.x < 40 || pl.x + pl.w > w - 40) pl.mv *= -1; }
-          if (p.vy >= 0 && p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && prevY + 16 <= pl.y + 8 && p.y + 16 >= pl.y) {
-            p.y = pl.y - 16; p.vy = 0; p.jumps = 2;
+          if (pl.mv) { pl.mesh.position.x += pl.mv * dt; if (Math.abs(pl.mesh.position.x) > 7) pl.mv *= -1; }
+          if (vy <= 0 && Math.abs(player.position.x - pl.mesh.position.x) < pl.w / 2 + 0.4 && prevY >= pl.y - 0.2 && player.position.y <= pl.y + 0.25) {
+            player.position.y = pl.y; vy = 0; jumps = 2;
           }
           if (pl.laser) {
-            const lx = pl.x + ((Math.sin(t * 2.4 + pl.ph) + 1) / 2) * pl.w;
-            if (Math.hypot(p.x - lx, p.y - (pl.y - 12)) < 18) {
-              over = true; A.sfx.boom();
-              sh.showOverlay('OOF! HIT KILL-LASER!', `Reached ${maxH}m!`, '▶ Retry Tower', reset, 'TOWER OF CHAOS');
+            pl.laser.position.x = pl.mesh.position.x + Math.sin(t * 2.5 + pl.ph) * (pl.w * 0.45);
+            if (Math.hypot(player.position.x - pl.laser.position.x, player.position.y + 1.0 - pl.laser.position.y) < 1.0) {
+              over = true; A.sfx.boom(); sh.showOverlay('OOF! HIT 3D KILL-LASER!', `Reached ${maxH}m!`, '▶ Retry Tower', reset, 'TOWER OF CHAOS 3D');
             }
           }
         }
-        const curH = Math.max(0, Math.floor((500 - p.y) / 10));
-        if (curH > maxH) { maxH = curH; sh.updateScore(maxH); sh.setStat1(`${maxH}m`); sh.setStat3(1 + Math.floor(maxH / 40)); }
-        camY = A.lerp(camY, Math.min(0, p.y - 310), 8 * dt);
-        if (p.y - camY > h + 60) {
-          over = true; A.sfx.lose();
-          sh.showOverlay('FELL OFF TOWER!', `Peak Height: ${maxH}m`, '▶ Climb Again', reset, 'TOWER OF CHAOS');
-        }
+        const curH = Math.max(0, Math.floor(player.position.y * 2));
+        if (curH > maxH) { maxH = curH; sh.updateScore(maxH); sh.setStat1(`${maxH}m`); sh.setStat3(1 + Math.floor(maxH / 25)); }
+        if (player.position.y < maxH / 2 - 11) { over = true; A.sfx.lose(); sh.showOverlay('FELL OFF 3D TOWER!', `Peak Height: ${maxH}m`, '▶ Climb Again', reset, 'TOWER OF CHAOS 3D'); }
       }
-
-      ctx.fillStyle = '#0c1026'; ctx.fillRect(0, 0, w, h);
-      ctx.save(); ctx.translate(0, -camY);
-      plats.forEach(pl => {
-        ctx.fillStyle = pl.col; ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
-        if (pl.laser) {
-          const lx = pl.x + ((Math.sin(t * 2.4 + pl.ph) + 1) / 2) * pl.w;
-          ctx.fillStyle = '#ff3b5c'; ctx.shadowColor = '#ff3b5c'; ctx.shadowBlur = 12;
-          ctx.beginPath(); ctx.arc(lx, pl.y - 12, 9, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-        }
-      });
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(p.x - 13, p.y - 16, 26, 32, 7); ctx.fill();
-      ctx.fillStyle = '#38e8ff'; ctx.fillRect(p.x - 8, p.y - 10, 16, 8);
-      ctx.restore();
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.lerp(new THREE.Vector3(player.position.x * 0.35, Math.max(5, player.position.y + 4.5), 17), 6 * dt);
+      camera.lookAt(player.position.x * 0.2, Math.max(2, player.position.y + 2), 0);
+    });
   });
 
   // =========================================================================
-  // 6. FISCH CAST PRO (fisch_ocean)
+  // 6. FISCH CAST PRO 3D (fisch_ocean)
   // =========================================================================
   A.register('fisch_ocean', () => {
     const sh = A.createShell({
-      id: 'fisch_ocean', title: 'Fisch Cast Pro', genre: 'ROBLOX FISHING',
+      id: 'fisch_ocean', title: 'Fisch Cast Pro 3D', genre: '3D ROBLOX FISHING',
       stat1Label: 'C$ CASH', stat2Label: 'BEST', stat3Label: 'ROD',
-      hint: 'Hold Mouse / Space to keep the White Bar over the Darting Fish until Catch Meter hits 100%!'
+      hint: 'Hold Mouse / Space to keep the White Bar over the Darting Fish to reel 3D Megalodons out of the ocean!'
     });
-    const { canvas, ctx, w, h } = sh.makeCanvas(820, 480);
+    const ctx3 = R.createScene(sh, { bg: 0x073659, fov: 48 });
+    const { scene, camera } = ctx3;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), R.mat(0x0284c7, 0.16, 0.45));
+    sea.rotation.x = -Math.PI / 2; scene.add(sea);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(5, 1, 9), R.mat(0x78350f, 0.7));
+    pier.position.set(0, 0.6, 8); scene.add(pier);
+    const fisher = R.makeAvatar(0x38e8ff, 0x1e293b, 0xffd166); fisher.position.set(0, 1.1, 5.5); fisher.rotation.y = Math.PI; scene.add(fisher);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 4.5, 8), R.mat(0xffd166, 0.3, 0.7));
+    rod.position.set(0.6, 3.2, 4.2); rod.rotation.x = -0.65; scene.add(rod);
+    const bobber = new THREE.Mesh(new THREE.SphereGeometry(0.45), R.neonMat(0xff4d6d, 1.1));
+    bobber.position.set(0, 0.2, -3); scene.add(bobber);
+    const bigFish = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.8, 12), R.neonMat(0x38e8ff, 0.8));
+    bigFish.rotation.x = Math.PI / 2; bigFish.visible = false; scene.add(bigFish);
+
+    const banner = ctx3.makeBanner('Hold Click / Space to reel 3D Fish!');
+    const bar = ctx3.makeBottomBar();
+    bar.style.flexDirection = 'column'; bar.style.width = '480px';
+    bar.innerHTML = `
+      <div id="fTrack" style="position:relative;width:100%;height:26px;background:#071224;border-radius:10px;border:2px solid #38e8ff;overflow:hidden">
+        <div id="fBar" style="position:absolute;top:2px;height:18px;background:rgba(255,255,255,0.9);border-radius:6px"></div>
+        <div id="fDot" style="position:absolute;top:3px;width:16px;height:16px;border-radius:50%;background:#ff4d6d"></div>
+      </div>
+      <div style="width:100%;height:10px;background:#071224;border-radius:6px;overflow:hidden"><div id="fProg" style="height:100%;background:#00e08a;width:25%"></div></div>
+      <button id="fUp" class="dom-btn primary">🎣 Upgrade Rod (250 C$) [U]</button>
+    `;
     const FISH = [
-      { name: 'Neon Bass', val: 45, spd: 1.6, col: '#38e8ff' },
-      { name: 'Golden Koi', val: 130, spd: 2.3, col: '#ffd166' },
-      { name: 'Abyssal Shark', val: 360, spd: 3.1, col: '#a855f7' },
-      { name: 'MYTHIC MEGALODON', val: 1200, spd: 3.9, col: '#ff4d6d' },
+      { name: 'Neon Bass', val: 45, spd: 1.5, col: 0x38e8ff },
+      { name: 'Golden Koi', val: 130, spd: 2.2, col: 0xffd166 },
+      { name: 'Abyssal Shark', val: 360, spd: 3.0, col: 0xa855f7 },
+      { name: 'MYTHIC MEGALODON', val: 1200, spd: 3.8, col: 0xff4d6d },
     ];
-    let hold = false, barX, barV, fishX, fishTgt, prog, curFish, cash, rodLv, msg, state;
+    let hold = false, barX = 0.5, barV = 0, fishX = 0.5, fishTgt = 0.5, prog = 0.25, cur = FISH[0], cash = 0, rodLv = 1, state = 'reel', jumpT = 0;
 
     function cast() {
       const r = Math.random();
-      curFish = r < 0.1 + rodLv * 0.04 ? FISH[3] : r < 0.35 ? FISH[2] : r < 0.7 ? FISH[1] : FISH[0];
-      barX = 0.5; barV = 0; fishX = 0.5; fishTgt = A.rand(0.15, 0.85); prog = 0.25; state = 'reel';
-      msg = `HOOKED: ${curFish.name}! Hold Click/Space to push bar right!`; A.sfx.pop(600);
+      cur = r < 0.12 + rodLv * 0.04 ? FISH[3] : r < 0.36 ? FISH[2] : r < 0.72 ? FISH[1] : FISH[0];
+      barX = 0.5; barV = 0; fishX = 0.5; fishTgt = A.rand(0.15, 0.85); prog = 0.25; state = 'reel'; bigFish.visible = false;
+      banner.textContent = `HOOKED 3D ${cur.name}! Hold Click / Space!`; A.sfx.pop(600);
     }
-    function reset() {
-      cash = 0; rodLv = 1; sh.setStat1('0'); sh.setStat3('Lv.1'); cast();
+    function upgrade() {
+      if (cash >= rodLv * 250) { cash -= rodLv * 250; rodLv++; sh.setStat3(`Lv.${rodLv}`); bar.querySelector('#fUp').textContent = `🎣 Upgrade Rod (${rodLv * 250} C$) [U]`; A.sfx.win(); }
     }
+    function reset() { cash = 0; rodLv = 1; sh.setStat1('0'); sh.setStat3('Lv.1'); bar.querySelector('#fUp').textContent = '🎣 Upgrade Rod (250 C$) [U]'; cast(); }
     sh.onRestart = reset;
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') { e.preventDefault(); hold = true; }
-      if (e.code === 'KeyU' && cash >= rodLv * 250) { cash -= rodLv * 250; rodLv++; sh.setStat3(`Lv.${rodLv}`); A.sfx.win(); }
-    });
+    bar.querySelector('#fUp').onclick = (e) => { e.stopPropagation(); upgrade(); };
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); hold = true; } if (e.code === 'KeyU') upgrade(); });
     window.addEventListener('keyup', (e) => { if (e.code === 'Space') hold = false; });
-    canvas.addEventListener('pointerdown', () => { hold = true; });
+    ctx3.canvas.addEventListener('pointerdown', () => { hold = true; });
     window.addEventListener('pointerup', () => { hold = false; });
 
-    let t = 0, last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-      t += dt;
+    reset();
+    ctx3.startLoop((dt, t) => {
+      bobber.position.y = Math.sin(t * 7) * 0.2;
       if (state === 'reel') {
-        barV += (hold ? 1.85 : -1.85) * dt;
-        barV *= Math.pow(0.25, dt);
-        barX = A.clamp(barX + barV * dt, 0.1, 0.9);
+        barV += (hold ? 1.85 : -1.85) * dt; barV *= Math.pow(0.25, dt); barX = A.clamp(barX + barV * dt, 0.1, 0.9);
         if (Math.abs(fishX - fishTgt) < 0.04 || Math.random() < 0.015) fishTgt = A.rand(0.1, 0.9);
-        fishX += Math.sign(fishTgt - fishX) * Math.min(Math.abs(fishTgt - fishX), curFish.spd * 0.24 * dt);
-
-        const barW = 0.16 + rodLv * 0.025;
-        const on = Math.abs(fishX - barX) < barW / 2;
-        prog = A.clamp(prog + (on ? 0.34 : -0.22) * dt, 0, 1);
+        fishX += Math.sign(fishTgt - fishX) * Math.min(Math.abs(fishTgt - fishX), cur.spd * 0.24 * dt);
+        const bw = 0.18 + rodLv * 0.025;
+        prog = A.clamp(prog + (Math.abs(fishX - barX) < bw / 2 ? 0.35 : -0.22) * dt, 0, 1);
+        bobber.position.x = (fishX - 0.5) * 6;
+        bar.querySelector('#fBar').style.cssText = `position:absolute;top:2px;height:18px;background:rgba(255,255,255,0.92);border-radius:6px;left:${(barX - bw / 2) * 100}%;width:${bw * 100}%`;
+        bar.querySelector('#fDot').style.left = `calc(${fishX * 100}% - 8px)`;
+        bar.querySelector('#fProg').style.width = `${prog * 100}%`;
         if (prog >= 1) {
-          cash += curFish.val; sh.updateScore(cash); sh.setStat1(cash.toLocaleString()); A.sfx.win();
-          msg = `🐟 CAUGHT ${curFish.name}! +${curFish.val} C$!`; state = 'wait';
+          cash += cur.val; sh.updateScore(cash); sh.setStat1(cash.toLocaleString()); A.sfx.win();
+          banner.textContent = `🐟 CAUGHT 3D ${cur.name}! +${cur.val} C$!`; state = 'wait'; jumpT = 1.0;
+          bigFish.visible = true; bigFish.material.color.setHex(cur.col); bigFish.material.emissive.setHex(cur.col);
           setTimeout(cast, 1100);
         } else if (prog <= 0) {
-          A.sfx.lose(); msg = `The ${curFish.name} snapped the line! Casting again...`; state = 'wait';
-          setTimeout(cast, 1000);
+          A.sfx.lose(); banner.textContent = `The ${cur.name} snapped the line! Casting again...`; state = 'wait'; setTimeout(cast, 1000);
         }
+      } else if (jumpT > 0) {
+        jumpT -= dt; bigFish.position.set(0, Math.sin(jumpT * Math.PI) * 5, -2); bigFish.rotation.z = t * 6;
       }
-
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#072a45'); bg.addColorStop(1, '#0b527a');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-
-      // Reeling Minigame Track
-      const tx = 110, ty = 230, tw = 600, th = 46;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 14); ctx.fill();
-      const bw = (0.16 + rodLv * 0.025) * tw;
-      ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.roundRect(tx + barX * tw - bw / 2, ty + 4, bw, th - 8, 10); ctx.fill();
-      ctx.fillStyle = curFish.col; ctx.shadowColor = curFish.col; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(tx + fishX * tw, ty + th / 2, 16, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-
-      // Progress bar
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(tx, ty + 70, tw, 18);
-      ctx.fillStyle = '#00e08a'; ctx.fillRect(tx, ty + 70, tw * prog, 18);
-
-      ctx.fillStyle = '#fff'; ctx.font = '900 20px system-ui'; ctx.textAlign = 'center'; ctx.fillText(msg, w / 2, 140);
-      ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px system-ui'; ctx.fillText(`Press U to Upgrade Rod (${rodLv * 250} C$ — wider bar & rarer fish!)`, w / 2, h - 32);
-      ctx.textAlign = 'left';
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.set(0, 6.2, 13.5); camera.lookAt(0, 1.4, -1);
+    });
   });
 
   // =========================================================================
-  // 7. FLEE THE BEAST (flee_facility)
+  // 7. FLEE THE BEAST 3D (flee_facility)
   // =========================================================================
   A.register('flee_facility', () => {
     const sh = A.createShell({
-      id: 'flee_facility', title: 'Flee the Beast', genre: 'ROBLOX ESCAPE',
+      id: 'flee_facility', title: 'Flee the Beast 3D', genre: '3D ROBLOX ESCAPE',
       stat1Label: 'ESCAPES', stat2Label: 'BEST', stat3Label: 'COMPUTERS',
-      hint: 'WASD Move • Stand by Blue Computers & hold E to Hack all 4 • Escape through the Green Exit Door while dodging the Red Beast!'
+      hint: 'WASD Move 3D Survivor • Hold E next to Blue 3D Computers to Hack all 4 • Escape out the Green 3D Door!'
     });
-    const { ctx, w, h } = sh.makeCanvas(840, 520);
-    let keys = {}, p, beast, pcs, walls, escapes, over;
+    const ctx3 = R.createScene(sh, { bg: 0x0b0f1c, fov: 50 });
+    const { scene, camera } = ctx3;
+    ctx3.addStudFloor(34, 24, '#111827', '#1f2937');
+    const WALLS = [
+      { x: -5, z: -3, w: 1.4, d: 8 }, { x: 5, z: 3, w: 1.4, d: 8 }, { x: 0, z: 0, w: 6, d: 1.4 }
+    ];
+    WALLS.forEach(w => { const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 3.6, w.d), R.mat(0x334155, 0.6)); m.position.set(w.x, 1.8, w.z); m.castShadow = true; scene.add(m); });
+    const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.2, 4.5), R.neonMat(0x475569, 0.5));
+    exitDoor.position.set(16.2, 2.1, 0); scene.add(exitDoor);
+
+    const player = R.makeAvatar(0x38e8ff, 0x0f172a, 0xffe0bd); scene.add(player);
+    const beast = R.makeAvatar(0xef4444, 0x111827, 0x7f1d1d, { evil: true, sword: 0xff2244 }); beast.scale.setScalar(1.3); scene.add(beast);
+    const banner = ctx3.makeBanner('Hold E next to Blue 3D Computers to hack all 4!');
+
+    let keys = {}, pcs = [], escapes = 0, over = false;
+    const pcGrp = new THREE.Group(); scene.add(pcGrp);
 
     function startMap() {
-      p = { x: 80, y: 260 }; beast = { x: w - 90, y: 260 };
-      walls = [{ x: 260, y: 120, w: 30, h: 150 }, { x: 540, y: 240, w: 30, h: 150 }, { x: 360, y: 230, w: 120, h: 30 }];
-      pcs = [{ x: 180, y: 90, p: 0 }, { x: 660, y: 90, p: 0 }, { x: 180, y: 430, p: 0 }, { x: 660, y: 430, p: 0 }];
-      over = false; sh.setStat3('0 / 4');
+      ctx3.clearGroup(pcGrp); player.position.set(-13, 0, 0); beast.position.set(13, 0, 0); over = false;
+      pcs = [[-10,-7],[10,-7],[-10,7],[10,7]].map(([x,z]) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 1.4), R.neonMat(0x38bdf8, 0.7));
+        m.position.set(x, 0.9, z); pcGrp.add(m);
+        return { x, z, p: 0, mesh: m };
+      });
+      exitDoor.material.color.setHex(0x475569); exitDoor.material.emissive.setHex(0x475569);
+      sh.setStat3('0 / 4');
     }
     function reset() { escapes = 0; sh.setStat1(0); startMap(); }
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => { keys[e.code] = true; });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    function hitW(x, y, r) {
-      if (x < r + 14 || x > w - r - 14 || y < r + 14 || y > h - r - 14) return true;
-      return walls.some(b => x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h);
+    function hitW(x, z, r) {
+      if (Math.abs(x) > 15.8 || Math.abs(z) > 10.8) return true;
+      return WALLS.some(w => Math.abs(x - w.x) < w.w / 2 + r && Math.abs(z - w.z) < w.d / 2 + r);
     }
 
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    reset();
+    ctx3.startLoop((dt) => {
       if (!over) {
         const mx = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-        const my = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
-        const nx = p.x + mx * 215 * dt, ny = p.y + my * 215 * dt;
-        if (!hitW(nx, p.y, 14)) p.x = nx; if (!hitW(p.x, ny, 14)) p.y = ny;
+        const mz = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
+        if (mx || mz) {
+          const l = Math.hypot(mx, mz);
+          const nx = player.position.x + (mx / l) * 10 * dt, nz = player.position.z + (mz / l) * 10 * dt;
+          if (!hitW(nx, player.position.z, 0.7)) player.position.x = nx;
+          if (!hitW(player.position.x, nz, 0.7)) player.position.z = nz;
+          player.rotation.y = Math.atan2(mx, mz);
+        }
+        R.animateAvatar(player, dt, !!(mx || mz));
 
-        // Hack nearby PC
         let done = 0;
         pcs.forEach(c => {
-          if (c.p < 1 && keys['KeyE'] && Math.hypot(p.x - c.x, p.y - c.y) < 48) {
-            c.p = Math.min(1, c.p + 0.55 * dt);
-            if (c.p >= 1) A.sfx.coin();
+          if (c.p < 1 && keys['KeyE'] && Math.hypot(player.position.x - c.x, player.position.z - c.z) < 2.8) {
+            c.p = Math.min(1, c.p + 0.58 * dt);
+            if (c.p >= 1) { c.mesh.material.color.setHex(0x00e08a); c.mesh.material.emissive.setHex(0x00e08a); A.sfx.coin(); }
           }
           if (c.p >= 1) done++;
         });
         sh.setStat3(`${done} / 4`);
-
-        // Beast chases
-        const a = Math.atan2(p.y - beast.y, p.x - beast.x);
-        const bSpd = 128 + escapes * 10;
-        const bx = beast.x + Math.cos(a) * bSpd * dt, by = beast.y + Math.sin(a) * bSpd * dt;
-        if (!hitW(bx, beast.y, 18)) beast.x = bx;
-        if (!hitW(beast.x, by, 18)) beast.y = by;
-
-        if (Math.hypot(p.x - beast.x, p.y - beast.y) < 30) {
-          over = true; A.sfx.boom();
-          sh.showOverlay('CAPTURED BY BEAST!', `Escapes: ${escapes}`, '▶ Try Again', reset, 'FLEE THE BEAST');
+        if (done === 4) {
+          exitDoor.material.color.setHex(0x00e08a); exitDoor.material.emissive.setHex(0x00e08a);
+          banner.textContent = 'GREEN EXIT GATE UNLOCKED ON THE RIGHT! RUN!';
         }
-        if (done === 4 && p.x > w - 58 && Math.abs(p.y - h / 2) < 55) {
+
+        const a = Math.atan2(player.position.x - beast.position.x, player.position.z - beast.position.z);
+        const bSpd = 6.0 + escapes * 0.5;
+        const bx = beast.position.x + Math.sin(a) * bSpd * dt, bz = beast.position.z + Math.cos(a) * bSpd * dt;
+        if (!hitW(bx, beast.position.z, 0.9)) beast.position.x = bx;
+        if (!hitW(beast.position.x, bz, 0.9)) beast.position.z = bz;
+        beast.rotation.y = a; R.animateAvatar(beast, dt, true, 10);
+
+        if (beast.position.distanceTo(player.position) < 1.8) {
+          over = true; A.sfx.boom(); sh.showOverlay('CAPTURED BY 3D BEAST!', `Escapes: ${escapes}`, '▶ Try Again', reset, 'FLEE THE BEAST 3D');
+        }
+        if (done === 4 && player.position.x > 14.2 && Math.abs(player.position.z) < 2.6) {
           escapes++; sh.updateScore(escapes); A.sfx.win(); startMap();
         }
       }
-
-      ctx.fillStyle = '#0c111d'; ctx.fillRect(0, 0, w, h);
-      walls.forEach(b => { ctx.fillStyle = '#334155'; ctx.fillRect(b.x, b.y, b.w, b.h); });
-
-      const exitOpen = pcs.every(c => c.p >= 1);
-      ctx.fillStyle = exitOpen ? '#00e08a' : '#475569'; ctx.fillRect(w - 28, h / 2 - 48, 22, 96);
-
-      pcs.forEach(c => {
-        ctx.fillStyle = c.p >= 1 ? '#00e08a' : '#38bdf8';
-        ctx.fillRect(c.x - 16, c.y - 14, 32, 28);
-        ctx.fillStyle = '#000'; ctx.fillRect(c.x - 20, c.y - 24, 40, 6);
-        ctx.fillStyle = '#ffd166'; ctx.fillRect(c.x - 20, c.y - 24, 40 * c.p, 6);
-      });
-
-      ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 22;
-      ctx.beginPath(); ctx.arc(beast.x, beast.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = '#38e8ff'; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.fill();
-      if (exitOpen) { ctx.fillStyle = '#00e08a'; ctx.font = '900 16px system-ui'; ctx.fillText('EXIT DOOR UNLOCKED ON THE RIGHT →', 20, 32); }
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.lerp(new THREE.Vector3(player.position.x * 0.45, 18, player.position.z * 0.45 + 17), 5 * dt);
+      camera.lookAt(player.position.x * 0.35, 1, player.position.z * 0.35);
+    });
   });
 
   // =========================================================================
-  // 8. MEGA TYCOON DROPPER (restaurant_tycoon)
+  // 8. MEGA TYCOON DROPPER 3D (restaurant_tycoon)
   // =========================================================================
   A.register('restaurant_tycoon', () => {
     const sh = A.createShell({
-      id: 'restaurant_tycoon', title: 'Mega Tycoon Dropper', genre: 'ROBLOX TYCOON',
+      id: 'restaurant_tycoon', title: 'Mega Tycoon Dropper 3D', genre: '3D ROBLOX TYCOON',
       stat1Label: 'CASH', stat2Label: 'BEST', stat3Label: 'DROPPERS',
-      hint: 'WASD Walk onto Glowing Green Buy Pads (or Click them!) to build Droppers & Neon Upgraders!'
+      hint: 'WASD Walk your 3D Avatar onto Glowing Green 3D Buy Pads (or Click them!) to build 3D Droppers & 2x Laser Upgraders!'
     });
-    const { canvas, ctx, w, h } = sh.makeCanvas(840, 520);
-    let keys = {}, p, cash, total, droppers, upgraders, cubes, spawnT;
+    const ctx3 = R.createScene(sh, { bg: 0x0b162c, fov: 48 });
+    const { scene, camera } = ctx3;
+    ctx3.addStudFloor(36, 24, '#13223d', '#1e345c');
+    // 3D Conveyor + Furnace
+    const conv = new THREE.Mesh(new THREE.BoxGeometry(26, 0.4, 3.2), R.mat(0x1e293b, 0.5));
+    conv.position.set(-1, 0.2, -4); scene.add(conv);
+    const furnace = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.4, 4.2), R.neonMat(0xf97316, 0.85));
+    furnace.position.set(13, 1.7, -4); scene.add(furnace);
 
-    function reset() {
-      p = { x: 420, y: 420 }; cash = 60; total = 60; droppers = 1; upgraders = 0; cubes = []; spawnT = 0;
-      sync();
+    const padD = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 3.2), R.neonMat(0x00e08a, 0.7));
+    padD.position.set(-6, 0.2, 5.5); scene.add(padD);
+    const padU = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 3.2), R.neonMat(0xff4d94, 0.7));
+    padU.position.set(6, 0.2, 5.5); scene.add(padU);
+
+    const banner = ctx3.makeBanner('Step onto the glowing Green or Pink 3D Pads to expand your Factory!');
+    const bar = ctx3.makeBottomBar();
+    bar.innerHTML = `<button id="tyD" class="dom-btn primary">➕ Buy Dropper ($82)</button><button id="tyU" class="dom-btn">⚡ Buy 2x Laser ($120)</button>`;
+
+    const player = R.makeAvatar(0x38e8ff, 0x0f172a, 0xffd166); scene.add(player);
+    const dyn = new THREE.Group(); scene.add(dyn);
+    const cubeGrp = new THREE.Group(); scene.add(cubeGrp);
+
+    let keys = {}, cash = 60, total = 60, droppers = 1, upgraders = 0, cubes = [], spT = 0;
+    const dCost = () => Math.floor(50 * Math.pow(1.65, droppers));
+    const uCost = () => Math.floor(120 * Math.pow(2.1, upgraders));
+
+    function rebuildMachines() {
+      ctx3.clearGroup(dyn);
+      for (let i = 0; i < droppers; i++) {
+        const x = -12 + i * 3.0;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.8, 2.2), R.mat(0x38bdf8, 0.3, 0.4));
+        m.position.set(x, 2.2, -4); m.castShadow = true; dyn.add(m);
+      }
+      for (let i = 0; i < upgraders; i++) {
+        const x = 1.5 + i * 2.8;
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 3.6), new THREE.MeshStandardMaterial({ color: 0xff4d94, emissive: 0xff4d94, emissiveIntensity: 0.9, transparent: true, opacity: 0.55 }));
+        arch.position.set(x, 1.8, -4); dyn.add(arch);
+      }
     }
+    function sync() {
+      sh.updateScore(Math.floor(total)); sh.setStat1(`$${Math.floor(cash).toLocaleString()}`); sh.setStat3(`${droppers}D / ${upgraders}U`);
+      bar.querySelector('#tyD').textContent = droppers >= 6 ? 'Dropper MAX' : `➕ Buy Dropper ($${dCost().toLocaleString()})`;
+      bar.querySelector('#tyU').textContent = upgraders >= 4 ? 'Laser MAX' : `⚡ Buy 2x Laser ($${uCost().toLocaleString()})`;
+    }
+    function buyD() { if (droppers < 6 && cash >= dCost()) { cash -= dCost(); droppers++; rebuildMachines(); sync(); A.sfx.win(); } }
+    function buyU() { if (upgraders < 4 && cash >= uCost()) { cash -= uCost(); upgraders++; rebuildMachines(); sync(); A.sfx.win(); } }
+    function reset() { ctx3.clearGroup(cubeGrp); cubes = []; cash = 60; total = 60; droppers = 1; upgraders = 0; player.position.set(0, 0, 7); rebuildMachines(); sync(); }
     sh.onRestart = reset;
-    function dCost() { return Math.floor(50 * Math.pow(1.65, droppers)); }
-    function uCost() { return Math.floor(120 * Math.pow(2.1, upgraders)); }
-    function sync() { sh.updateScore(Math.floor(total)); sh.setStat1(`$${Math.floor(cash).toLocaleString()}`); sh.setStat3(`${droppers}D / ${upgraders}U`); }
-
-    function tryBuy(which) {
-      if (which === 'd' && droppers < 6 && cash >= dCost()) { cash -= dCost(); droppers++; A.sfx.win(); sync(); }
-      if (which === 'u' && upgraders < 4 && cash >= uCost()) { cash -= uCost(); upgraders++; A.sfx.win(); sync(); }
-    }
+    bar.querySelector('#tyD').onclick = buyD; bar.querySelector('#tyU').onclick = buyU;
     window.addEventListener('keydown', (e) => { keys[e.code] = true; });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-    canvas.addEventListener('pointerdown', (e) => {
-      const r = canvas.getBoundingClientRect();
-      const mx = (e.clientX - r.left) * (w / r.width), my = (e.clientY - r.top) * (h / r.height);
-      if (Math.hypot(mx - 240, my - 390) < 60) tryBuy('d');
-      if (Math.hypot(mx - 600, my - 390) < 60) tryBuy('u');
-    });
 
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    reset();
+    ctx3.startLoop((dt) => {
       const mx = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-      const my = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
-      p.x = A.clamp(p.x + mx * 240 * dt, 30, w - 30); p.y = A.clamp(p.y + my * 240 * dt, 30, h - 30);
+      const mz = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
+      if (mx || mz) {
+        const l = Math.hypot(mx, mz);
+        player.position.x = A.clamp(player.position.x + (mx / l) * 11 * dt, -15, 15);
+        player.position.z = A.clamp(player.position.z + (mz / l) * 11 * dt, -1, 10);
+        player.rotation.y = Math.atan2(mx, mz);
+      }
+      R.animateAvatar(player, dt, !!(mx || mz));
+      if (Math.hypot(player.position.x + 6, player.position.z - 5.5) < 2.6) buyD();
+      if (Math.hypot(player.position.x - 6, player.position.z - 5.5) < 2.6) buyU();
 
-      if (Math.hypot(p.x - 240, p.y - 390) < 42) tryBuy('d');
-      if (Math.hypot(p.x - 600, p.y - 390) < 42) tryBuy('u');
-
-      spawnT -= dt;
-      if (spawnT <= 0) {
+      spT -= dt;
+      if (spT <= 0) {
         for (let i = 0; i < droppers; i++) {
-          cubes.push({ x: 90 + i * 75, y: 170, val: 8 * (i + 1), upg: 0, col: '#94a3b8' });
+          const cm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), R.mat(0x94a3b8, 0.2, 0.6));
+          cm.position.set(-12 + i * 3.0, 1.1, -4); cubeGrp.add(cm);
+          cubes.push({ mesh: cm, val: 8 * (i + 1), upg: 0 });
         }
-        spawnT = 1.1;
+        spT = 1.15;
       }
       for (let i = cubes.length - 1; i >= 0; i--) {
-        const c = cubes[i]; c.x += 135 * dt;
-        const gate = Math.floor((c.x - 420) / 70);
+        const c = cubes[i]; c.mesh.position.x += 6.2 * dt; c.mesh.rotation.y += dt * 2;
+        const gate = Math.floor((c.mesh.position.x - 1.2) / 2.8);
         if (gate >= 0 && gate < upgraders && c.upg <= gate) {
-          c.upg = gate + 1; c.val *= 2; c.col = ['#38e8ff','#00e08a','#ffd166','#ff4d94'][gate % 4];
+          c.upg = gate + 1; c.val *= 2;
+          const col = [0x38e8ff, 0x00e08a, 0xffd166, 0xff4d94][gate % 4];
+          c.mesh.material.color.setHex(col); c.mesh.material.emissive.setHex(col); c.mesh.material.emissiveIntensity = 0.6;
         }
-        if (c.x > 740) {
-          cash += c.val; total += c.val; sync(); A.sfx.pop(580); cubes.splice(i, 1);
-        }
+        if (c.mesh.position.x > 12) { cash += c.val; total += c.val; sync(); A.sfx.pop(580); cubeGrp.remove(c.mesh); cubes.splice(i, 1); }
       }
-
-      ctx.fillStyle = '#0d1526'; ctx.fillRect(0, 0, w, h);
-      // Conveyor
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(50, 145, 720, 56);
-      // Droppers
-      for (let i = 0; i < droppers; i++) {
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(72 + i * 75, 90, 36, 55);
-      }
-      // Laser Upgrader Gates
-      for (let i = 0; i < upgraders; i++) {
-        ctx.fillStyle = 'rgba(255,77,148,0.45)'; ctx.fillRect(420 + i * 70, 138, 12, 70);
-      }
-      // Furnace
-      ctx.fillStyle = '#f97316'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 18;
-      ctx.fillRect(735, 130, 56, 86); ctx.shadowBlur = 0;
-
-      cubes.forEach(c => { ctx.fillStyle = c.col; ctx.fillRect(c.x - 10, c.y - 10, 20, 20); });
-
-      // Glowing Green Buy Pads
-      function pad(x, y, label, cost, maxed) {
-        const can = !maxed && cash >= cost;
-        ctx.fillStyle = can ? '#00e08a' : '#334155';
-        ctx.beginPath(); ctx.roundRect(x - 95, y - 30, 190, 60, 14); ctx.fill();
-        ctx.fillStyle = can ? '#061420' : '#94a3b8'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText(maxed ? `${label} MAX` : `${label} — $${cost.toLocaleString()}`, x, y + 5);
-      }
-      pad(240, 390, 'BUY DROPPER', dCost(), droppers >= 6);
-      pad(600, 390, 'BUY 2x LASER', uCost(), upgraders >= 4);
-
-      ctx.fillStyle = '#38e8ff'; ctx.beginPath(); ctx.roundRect(p.x - 14, p.y - 14, 28, 28, 7); ctx.fill();
-      ctx.textAlign = 'left';
-      requestAnimationFrame(loop);
-    }
-    reset(); requestAnimationFrame(loop);
+      camera.position.set(0, 16, 18); camera.lookAt(0, 1, 0);
+    });
   });
 })();
