@@ -108,7 +108,7 @@
     root.innerHTML = `
       <header class="arc-top">
         <div class="arc-left">
-          <a class="arc-back" href="../index.html">← NYEZ HUB</a>
+          <a class="arc-back" href="../../index.html">← NYEZ HUB</a>
           <span class="arc-title">${cfg.title}</span>
         </div>
         <div class="arc-center">

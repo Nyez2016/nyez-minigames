@@ -9,7 +9,7 @@
     {
       id: 'flight_simulator',
       title: 'Skyline Flight Sim 3D',
-      folder: 'flight_simulator',
+      folder: 'minigames/flight_simulator',
       thumb: 'thumbnails/flight_simulator.jpg',
       is3D: true,
       featured: true,
@@ -23,7 +23,7 @@
     {
       id: 'power_wash_sim',
       title: 'Hydro Shine 3D',
-      folder: 'power_wash_sim',
+      folder: 'minigames/power_wash_sim',
       thumb: 'thumbnails/power_wash_sim.jpg',
       is3D: true,
       featured: true,
@@ -37,7 +37,7 @@
     {
       id: 'aquarium_architect',
       title: 'Reef Sanctuary 3D',
-      folder: 'aquarium_architect',
+      folder: 'minigames/aquarium_architect',
       thumb: 'thumbnails/aquarium_architect.jpg',
       is3D: true,
       featured: true,
@@ -65,7 +65,7 @@
     {
       id: 'bistro_blitz',
       title: 'Bistro Blitz 3D',
-      folder: 'bistro_blitz',
+      folder: 'minigames/bistro_blitz',
       thumb: 'thumbnails/bistro_blitz.jpg',
       is3D: true,
       featured: true,
@@ -79,7 +79,7 @@
     {
       id: 'skyward_dash',
       title: 'Skyward Dash 3D',
-      folder: 'skyward_dash',
+      folder: 'minigames/skyward_dash',
       thumb: 'thumbnails/skyward_dash.jpg',
       is3D: true,
       featured: true,
@@ -93,7 +93,7 @@
     {
       id: 'orbital_defense',
       title: 'Orbital Defense 3D',
-      folder: 'orbital_defense',
+      folder: 'minigames/orbital_defense',
       thumb: 'thumbnails/orbital_defense.jpg',
       is3D: true,
       featured: true,
@@ -107,7 +107,7 @@
     {
       id: 'deep_sea_catch',
       title: 'Deep Sea Catch 3D',
-      folder: 'deep_sea_catch',
+      folder: 'minigames/deep_sea_catch',
       thumb: 'thumbnails/deep_sea_catch.jpg',
       is3D: true,
       featured: true,
@@ -191,7 +191,7 @@
     {
       id: 'neon_drift_racer',
       title: 'Neon Drift',
-      folder: 'neon_drift_racer',
+      folder: 'minigames/neon_drift_racer',
       thumb: 'thumbnails/neon_drift_racer.jpg',
       is3D: false,
       featured: false,
@@ -205,7 +205,7 @@
     {
       id: 'crypt_survivor',
       title: 'Crypt Survivor',
-      folder: 'crypt_survivor',
+      folder: 'minigames/crypt_survivor',
       thumb: 'thumbnails/crypt_survivor.jpg',
       is3D: false,
       featured: false,
@@ -219,7 +219,7 @@
     {
       id: 'cosmos_golf',
       title: 'Cosmos Golf',
-      folder: 'cosmos_golf',
+      folder: 'minigames/cosmos_golf',
       thumb: 'thumbnails/cosmos_golf.jpg',
       is3D: false,
       featured: false,
@@ -233,7 +233,7 @@
     {
       id: 'hex_conquest',
       title: 'Hex Conquest',
-      folder: 'hex_conquest',
+      folder: 'minigames/hex_conquest',
       thumb: 'thumbnails/hex_conquest.jpg',
       is3D: false,
       featured: false,
@@ -247,7 +247,7 @@
     {
       id: 'neon_snake',
       title: 'Neon Snake',
-      folder: 'neon_snake',
+      folder: 'minigames/neon_snake',
       thumb: 'thumbnails/neon_snake.svg',
       is3D: false,
       featured: false,
@@ -261,7 +261,7 @@
     {
       id: 'brick_breaker',
       title: 'Brick Breaker Neon',
-      folder: 'brick_breaker',
+      folder: 'minigames/brick_breaker',
       thumb: 'thumbnails/brick_breaker.svg',
       is3D: false,
       featured: false,
@@ -275,7 +275,7 @@
     {
       id: 'space_invaders',
       title: 'Galactic Invaders',
-      folder: 'space_invaders',
+      folder: 'minigames/space_invaders',
       thumb: 'thumbnails/space_invaders.svg',
       is3D: false,
       featured: false,
@@ -289,7 +289,7 @@
     {
       id: 'asteroid_blaster',
       title: 'Asteroid Blaster',
-      folder: 'asteroid_blaster',
+      folder: 'minigames/asteroid_blaster',
       thumb: 'thumbnails/asteroid_blaster.svg',
       is3D: false,
       featured: false,
@@ -303,7 +303,7 @@
     {
       id: 'flappy_cyber',
       title: 'Flappy Cyber',
-      folder: 'flappy_cyber',
+      folder: 'minigames/flappy_cyber',
       thumb: 'thumbnails/flappy_cyber.svg',
       is3D: false,
       featured: false,
@@ -317,7 +317,7 @@
     {
       id: 'dino_runner',
       title: 'Cyber Dino Run',
-      folder: 'dino_runner',
+      folder: 'minigames/dino_runner',
       thumb: 'thumbnails/dino_runner.svg',
       is3D: false,
       featured: false,
@@ -331,7 +331,7 @@
     {
       id: 'pac_maze',
       title: 'Neon Pac Maze',
-      folder: 'pac_maze',
+      folder: 'minigames/pac_maze',
       thumb: 'thumbnails/pac_maze.svg',
       is3D: false,
       featured: false,
@@ -345,7 +345,7 @@
     {
       id: 'frogger_highway',
       title: 'Neon Hopper',
-      folder: 'frogger_highway',
+      folder: 'minigames/frogger_highway',
       thumb: 'thumbnails/frogger_highway.svg',
       is3D: false,
       featured: false,
@@ -359,7 +359,7 @@
     {
       id: 'pong_cyber',
       title: 'Cyber Pong',
-      folder: 'pong_cyber',
+      folder: 'minigames/pong_cyber',
       thumb: 'thumbnails/pong_cyber.svg',
       is3D: false,
       featured: false,
@@ -373,7 +373,7 @@
     {
       id: 'missile_shield',
       title: 'Missile Shield',
-      folder: 'missile_shield',
+      folder: 'minigames/missile_shield',
       thumb: 'thumbnails/missile_shield.svg',
       is3D: false,
       featured: false,
@@ -387,7 +387,7 @@
     {
       id: 'whack_a_bot',
       title: 'Whack-a-Bot',
-      folder: 'whack_a_bot',
+      folder: 'minigames/whack_a_bot',
       thumb: 'thumbnails/whack_a_bot.svg',
       is3D: false,
       featured: false,
@@ -401,7 +401,7 @@
     {
       id: 'fruit_slicer',
       title: 'Katana Fruit Slice',
-      folder: 'fruit_slicer',
+      folder: 'minigames/fruit_slicer',
       thumb: 'thumbnails/fruit_slicer.svg',
       is3D: false,
       featured: false,
@@ -415,7 +415,7 @@
     {
       id: 'cannon_blaster',
       title: 'Siege Cannon',
-      folder: 'cannon_blaster',
+      folder: 'minigames/cannon_blaster',
       thumb: 'thumbnails/cannon_blaster.svg',
       is3D: false,
       featured: false,
@@ -429,7 +429,7 @@
     {
       id: 'bubble_shooter',
       title: 'Prism Bubble Pop',
-      folder: 'bubble_shooter',
+      folder: 'minigames/bubble_shooter',
       thumb: 'thumbnails/bubble_shooter.svg',
       is3D: false,
       featured: false,
@@ -443,7 +443,7 @@
     {
       id: 'helicopter_cave',
       title: 'Cave Chopper',
-      folder: 'helicopter_cave',
+      folder: 'minigames/helicopter_cave',
       thumb: 'thumbnails/helicopter_cave.svg',
       is3D: false,
       featured: false,
@@ -457,7 +457,7 @@
     {
       id: 'prism_tetris',
       title: 'Prism Stacker',
-      folder: 'prism_tetris',
+      folder: 'minigames/prism_tetris',
       thumb: 'thumbnails/prism_tetris.svg',
       is3D: false,
       featured: false,
@@ -471,7 +471,7 @@
     {
       id: 'puzzle_2048',
       title: 'Neon 2048',
-      folder: 'puzzle_2048',
+      folder: 'minigames/puzzle_2048',
       thumb: 'thumbnails/puzzle_2048.svg',
       is3D: false,
       featured: false,
@@ -485,7 +485,7 @@
     {
       id: 'minesweeper_pro',
       title: 'Cyber Minesweeper',
-      folder: 'minesweeper_pro',
+      folder: 'minigames/minesweeper_pro',
       thumb: 'thumbnails/minesweeper_pro.svg',
       is3D: false,
       featured: false,
@@ -499,7 +499,7 @@
     {
       id: 'sudoku_zen',
       title: 'Sudoku Zen',
-      folder: 'sudoku_zen',
+      folder: 'minigames/sudoku_zen',
       thumb: 'thumbnails/sudoku_zen.svg',
       is3D: false,
       featured: false,
@@ -513,7 +513,7 @@
     {
       id: 'memory_match',
       title: 'Neon Memory Flip',
-      folder: 'memory_match',
+      folder: 'minigames/memory_match',
       thumb: 'thumbnails/memory_match.svg',
       is3D: false,
       featured: false,
@@ -527,7 +527,7 @@
     {
       id: 'sliding_15',
       title: 'Quantum 15-Slide',
-      folder: 'sliding_15',
+      folder: 'minigames/sliding_15',
       thumb: 'thumbnails/sliding_15.svg',
       is3D: false,
       featured: false,
@@ -541,7 +541,7 @@
     {
       id: 'lights_out',
       title: 'Lights Out Matrix',
-      folder: 'lights_out',
+      folder: 'minigames/lights_out',
       thumb: 'thumbnails/lights_out.svg',
       is3D: false,
       featured: false,
@@ -555,7 +555,7 @@
     {
       id: 'word_guess',
       title: 'LexiPulse 5',
-      folder: 'word_guess',
+      folder: 'minigames/word_guess',
       thumb: 'thumbnails/word_guess.svg',
       is3D: false,
       featured: false,
@@ -569,7 +569,7 @@
     {
       id: 'simon_pulse',
       title: 'Simon Pulse',
-      folder: 'simon_pulse',
+      folder: 'minigames/simon_pulse',
       thumb: 'thumbnails/simon_pulse.svg',
       is3D: false,
       featured: false,
@@ -583,7 +583,7 @@
     {
       id: 'pipe_flow',
       title: 'Circuit Pipe Flow',
-      folder: 'pipe_flow',
+      folder: 'minigames/pipe_flow',
       thumb: 'thumbnails/pipe_flow.svg',
       is3D: false,
       featured: false,
@@ -597,7 +597,7 @@
     {
       id: 'match3_gems',
       title: 'Crystal Match 3',
-      folder: 'match3_gems',
+      folder: 'minigames/match3_gems',
       thumb: 'thumbnails/match3_gems.svg',
       is3D: false,
       featured: false,
@@ -611,7 +611,7 @@
     {
       id: 'tower_hanoi',
       title: 'Tower of Hanoi',
-      folder: 'tower_hanoi',
+      folder: 'minigames/tower_hanoi',
       thumb: 'thumbnails/tower_hanoi.svg',
       is3D: false,
       featured: false,
@@ -625,7 +625,7 @@
     {
       id: 'nonogram_pixel',
       title: 'Pixel Nonogram',
-      folder: 'nonogram_pixel',
+      folder: 'minigames/nonogram_pixel',
       thumb: 'thumbnails/nonogram_pixel.svg',
       is3D: false,
       featured: false,
@@ -639,7 +639,7 @@
     {
       id: 'flood_fill',
       title: 'Chroma Flood',
-      folder: 'flood_fill',
+      folder: 'minigames/flood_fill',
       thumb: 'thumbnails/flood_fill.svg',
       is3D: false,
       featured: false,
@@ -653,7 +653,7 @@
     {
       id: 'block_blast',
       title: 'Block Blast Grid',
-      folder: 'block_blast',
+      folder: 'minigames/block_blast',
       thumb: 'thumbnails/block_blast.svg',
       is3D: false,
       featured: false,
@@ -667,7 +667,7 @@
     {
       id: 'connect_four',
       title: 'Neon Connect 4',
-      folder: 'connect_four',
+      folder: 'minigames/connect_four',
       thumb: 'thumbnails/connect_four.svg',
       is3D: false,
       featured: false,
@@ -681,7 +681,7 @@
     {
       id: 'tic_tac_ultra',
       title: 'Tic-Tac-Toe Pro',
-      folder: 'tic_tac_ultra',
+      folder: 'minigames/tic_tac_ultra',
       thumb: 'thumbnails/tic_tac_ultra.svg',
       is3D: false,
       featured: false,
@@ -695,7 +695,7 @@
     {
       id: 'reversi_pro',
       title: 'Cyber Reversi',
-      folder: 'reversi_pro',
+      folder: 'minigames/reversi_pro',
       thumb: 'thumbnails/reversi_pro.svg',
       is3D: false,
       featured: false,
@@ -709,7 +709,7 @@
     {
       id: 'checkers_king',
       title: 'Royal Checkers',
-      folder: 'checkers_king',
+      folder: 'minigames/checkers_king',
       thumb: 'thumbnails/checkers_king.svg',
       is3D: false,
       featured: false,
@@ -723,7 +723,7 @@
     {
       id: 'chess_blitz',
       title: 'Blitz Chess',
-      folder: 'chess_blitz',
+      folder: 'minigames/chess_blitz',
       thumb: 'thumbnails/chess_blitz.svg',
       is3D: false,
       featured: false,
@@ -737,7 +737,7 @@
     {
       id: 'battleship_fleet',
       title: 'Naval Battleship',
-      folder: 'battleship_fleet',
+      folder: 'minigames/battleship_fleet',
       thumb: 'thumbnails/battleship_fleet.svg',
       is3D: false,
       featured: false,
@@ -751,7 +751,7 @@
     {
       id: 'blackjack_21',
       title: 'Neon Blackjack 21',
-      folder: 'blackjack_21',
+      folder: 'minigames/blackjack_21',
       thumb: 'thumbnails/blackjack_21.svg',
       is3D: false,
       featured: false,
@@ -765,7 +765,7 @@
     {
       id: 'higher_lower',
       title: 'Hi-Lo Deck Streak',
-      folder: 'higher_lower',
+      folder: 'minigames/higher_lower',
       thumb: 'thumbnails/higher_lower.svg',
       is3D: false,
       featured: false,
@@ -779,7 +779,7 @@
     {
       id: 'solitaire_klondike',
       title: 'Klondike Solitaire',
-      folder: 'solitaire_klondike',
+      folder: 'minigames/solitaire_klondike',
       thumb: 'thumbnails/solitaire_klondike.svg',
       is3D: false,
       featured: false,
@@ -793,7 +793,7 @@
     {
       id: 'mancala_stones',
       title: 'Mancala Oasis',
-      folder: 'mancala_stones',
+      folder: 'minigames/mancala_stones',
       thumb: 'thumbnails/mancala_stones.svg',
       is3D: false,
       featured: false,
@@ -807,7 +807,7 @@
     {
       id: 'nim_sticks',
       title: 'Neon Nim Duel',
-      folder: 'nim_sticks',
+      folder: 'minigames/nim_sticks',
       thumb: 'thumbnails/nim_sticks.svg',
       is3D: false,
       featured: false,
@@ -821,7 +821,7 @@
     {
       id: 'gomoku_five',
       title: 'Gomoku 5-in-a-Row',
-      folder: 'gomoku_five',
+      folder: 'minigames/gomoku_five',
       thumb: 'thumbnails/gomoku_five.svg',
       is3D: false,
       featured: false,
@@ -835,7 +835,7 @@
     {
       id: 'pool_8ball',
       title: 'Neon 8-Ball Pool',
-      folder: 'pool_8ball',
+      folder: 'minigames/pool_8ball',
       thumb: 'thumbnails/pool_8ball.svg',
       is3D: false,
       featured: false,
@@ -849,7 +849,7 @@
     {
       id: 'air_hockey',
       title: 'Cyber Air Hockey',
-      folder: 'air_hockey',
+      folder: 'minigames/air_hockey',
       thumb: 'thumbnails/air_hockey.svg',
       is3D: false,
       featured: false,
@@ -863,7 +863,7 @@
     {
       id: 'basketball_hoop',
       title: 'Swish Street Hoops',
-      folder: 'basketball_hoop',
+      folder: 'minigames/basketball_hoop',
       thumb: 'thumbnails/basketball_hoop.svg',
       is3D: false,
       featured: false,
@@ -877,7 +877,7 @@
     {
       id: 'penalty_kick',
       title: 'Penalty Shootout',
-      folder: 'penalty_kick',
+      folder: 'minigames/penalty_kick',
       thumb: 'thumbnails/penalty_kick.svg',
       is3D: false,
       featured: false,
@@ -891,7 +891,7 @@
     {
       id: 'archery_wind',
       title: 'Wind Archery Pro',
-      folder: 'archery_wind',
+      folder: 'minigames/archery_wind',
       thumb: 'thumbnails/archery_wind.svg',
       is3D: false,
       featured: false,
@@ -905,7 +905,7 @@
     {
       id: 'bowling_lanes',
       title: 'Cosmic Bowling',
-      folder: 'bowling_lanes',
+      folder: 'minigames/bowling_lanes',
       thumb: 'thumbnails/bowling_lanes.svg',
       is3D: false,
       featured: false,
@@ -919,7 +919,7 @@
     {
       id: 'ski_slalom',
       title: 'Alpine Ski Slalom',
-      folder: 'ski_slalom',
+      folder: 'minigames/ski_slalom',
       thumb: 'thumbnails/ski_slalom.svg',
       is3D: false,
       featured: false,
@@ -933,7 +933,7 @@
     {
       id: 'stack_tower',
       title: 'Neon Sky Stack',
-      folder: 'stack_tower',
+      folder: 'minigames/stack_tower',
       thumb: 'thumbnails/stack_tower.svg',
       is3D: false,
       featured: false,
@@ -947,7 +947,7 @@
     {
       id: 'pinball_neon',
       title: 'Cyber Pinball',
-      folder: 'pinball_neon',
+      folder: 'minigames/pinball_neon',
       thumb: 'thumbnails/pinball_neon.svg',
       is3D: false,
       featured: false,
@@ -961,7 +961,7 @@
     {
       id: 'plinko_drop',
       title: 'Neon Plinko Drop',
-      folder: 'plinko_drop',
+      folder: 'minigames/plinko_drop',
       thumb: 'thumbnails/plinko_drop.svg',
       is3D: false,
       featured: false,
@@ -975,7 +975,7 @@
     {
       id: 'lunar_lander',
       title: 'Lunar Lander Pro',
-      folder: 'lunar_lander',
+      folder: 'minigames/lunar_lander',
       thumb: 'thumbnails/lunar_lander.svg',
       is3D: false,
       featured: false,
@@ -989,7 +989,7 @@
     {
       id: 'pendulum_swing',
       title: 'Grapple Swing',
-      folder: 'pendulum_swing',
+      folder: 'minigames/pendulum_swing',
       thumb: 'thumbnails/pendulum_swing.svg',
       is3D: false,
       featured: false,
@@ -1003,7 +1003,7 @@
     {
       id: 'highway_rush',
       title: 'Midnight Highway',
-      folder: 'highway_rush',
+      folder: 'minigames/highway_rush',
       thumb: 'thumbnails/highway_rush.svg',
       is3D: false,
       featured: false,
@@ -1017,7 +1017,7 @@
     {
       id: 'rally_cross',
       title: 'Dust Rally',
-      folder: 'rally_cross',
+      folder: 'minigames/rally_cross',
       thumb: 'thumbnails/rally_cross.svg',
       is3D: false,
       featured: false,
@@ -1031,7 +1031,7 @@
     {
       id: 'boat_slalom',
       title: 'Jet Ski Rush',
-      folder: 'boat_slalom',
+      folder: 'minigames/boat_slalom',
       thumb: 'thumbnails/boat_slalom.svg',
       is3D: false,
       featured: false,
@@ -1045,7 +1045,7 @@
     {
       id: 'tunnel_rush',
       title: 'Vortex Tunnel 3D',
-      folder: 'tunnel_rush',
+      folder: 'minigames/tunnel_rush',
       thumb: 'thumbnails/tunnel_rush.svg',
       is3D: true,
       featured: false,
@@ -1059,7 +1059,7 @@
     {
       id: 'bike_trials',
       title: 'Turbo Wheelie',
-      folder: 'bike_trials',
+      folder: 'minigames/bike_trials',
       thumb: 'thumbnails/bike_trials.svg',
       is3D: false,
       featured: false,
@@ -1073,7 +1073,7 @@
     {
       id: 'parking_master',
       title: 'Valet Pro',
-      folder: 'parking_master',
+      folder: 'minigames/parking_master',
       thumb: 'thumbnails/parking_master.svg',
       is3D: false,
       featured: false,
@@ -1087,7 +1087,7 @@
     {
       id: 'meteor_dodge',
       title: 'Starship Evade',
-      folder: 'meteor_dodge',
+      folder: 'minigames/meteor_dodge',
       thumb: 'thumbnails/meteor_dodge.svg',
       is3D: false,
       featured: false,
@@ -1101,7 +1101,7 @@
     {
       id: 'laser_grid',
       title: 'Grid Runner',
-      folder: 'laser_grid',
+      folder: 'minigames/laser_grid',
       thumb: 'thumbnails/laser_grid.svg',
       is3D: false,
       featured: false,
@@ -1115,7 +1115,7 @@
     {
       id: 'zombie_arena',
       title: 'Deadzone Top-Down',
-      folder: 'zombie_arena',
+      folder: 'minigames/zombie_arena',
       thumb: 'thumbnails/zombie_arena.svg',
       is3D: false,
       featured: false,
@@ -1129,7 +1129,7 @@
     {
       id: 'tank_duel',
       title: 'Ricochet Tanks',
-      folder: 'tank_duel',
+      folder: 'minigames/tank_duel',
       thumb: 'thumbnails/tank_duel.svg',
       is3D: false,
       featured: false,
@@ -1143,7 +1143,7 @@
     {
       id: 'sniper_range',
       title: 'Optic Range',
-      folder: 'sniper_range',
+      folder: 'minigames/sniper_range',
       thumb: 'thumbnails/sniper_range.svg',
       is3D: false,
       featured: false,
@@ -1157,7 +1157,7 @@
     {
       id: 'bullet_hell',
       title: 'Star Nova Shmup',
-      folder: 'bullet_hell',
+      folder: 'minigames/bullet_hell',
       thumb: 'thumbnails/bullet_hell.svg',
       is3D: false,
       featured: false,
@@ -1171,7 +1171,7 @@
     {
       id: 'castle_archer',
       title: 'Rampart Bow',
-      folder: 'castle_archer',
+      folder: 'minigames/castle_archer',
       thumb: 'thumbnails/castle_archer.svg',
       is3D: false,
       featured: false,
@@ -1185,7 +1185,7 @@
     {
       id: 'turret_360',
       title: 'Core Turret 360',
-      folder: 'turret_360',
+      folder: 'minigames/turret_360',
       thumb: 'thumbnails/turret_360.svg',
       is3D: false,
       featured: false,
@@ -1199,7 +1199,7 @@
     {
       id: 'duel_draw',
       title: 'Quickdraw Noon',
-      folder: 'duel_draw',
+      folder: 'minigames/duel_draw',
       thumb: 'thumbnails/duel_draw.svg',
       is3D: false,
       featured: false,
@@ -1213,7 +1213,7 @@
     {
       id: 'duck_clay',
       title: 'Skeet Clay Shoot',
-      folder: 'duck_clay',
+      folder: 'minigames/duck_clay',
       thumb: 'thumbnails/duck_clay.svg',
       is3D: false,
       featured: false,
@@ -1227,7 +1227,7 @@
     {
       id: 'cookie_bakery',
       title: 'Cosmic Cookie Co.',
-      folder: 'cookie_bakery',
+      folder: 'minigames/cookie_bakery',
       thumb: 'thumbnails/cookie_bakery.svg',
       is3D: false,
       featured: false,
@@ -1241,7 +1241,7 @@
     {
       id: 'lemonade_stand',
       title: 'Sunny Lemonade Tycoon',
-      folder: 'lemonade_stand',
+      folder: 'minigames/lemonade_stand',
       thumb: 'thumbnails/lemonade_stand.svg',
       is3D: false,
       featured: false,
@@ -1255,7 +1255,7 @@
     {
       id: 'space_miner',
       title: 'Astro Miner Idle',
-      folder: 'space_miner',
+      folder: 'minigames/space_miner',
       thumb: 'thumbnails/space_miner.svg',
       is3D: false,
       featured: false,
@@ -1269,7 +1269,7 @@
     {
       id: 'stock_trader',
       title: 'Pulse Market Sim',
-      folder: 'stock_trader',
+      folder: 'minigames/stock_trader',
       thumb: 'thumbnails/stock_trader.svg',
       is3D: false,
       featured: false,
@@ -1283,7 +1283,7 @@
     {
       id: 'city_builder',
       title: 'Pocket Metro',
-      folder: 'city_builder',
+      folder: 'minigames/city_builder',
       thumb: 'thumbnails/city_builder.svg',
       is3D: false,
       featured: false,
@@ -1297,7 +1297,7 @@
     {
       id: 'farm_harvest',
       title: 'Golden Acre Farm',
-      folder: 'farm_harvest',
+      folder: 'minigames/farm_harvest',
       thumb: 'thumbnails/farm_harvest.svg',
       is3D: false,
       featured: false,
@@ -1311,7 +1311,7 @@
     {
       id: 'alchemy_lab',
       title: 'Element Forge',
-      folder: 'alchemy_lab',
+      folder: 'minigames/alchemy_lab',
       thumb: 'thumbnails/alchemy_lab.svg',
       is3D: false,
       featured: false,
@@ -1325,7 +1325,7 @@
     {
       id: 'rhythm_beats',
       title: 'Neon Beat 4K',
-      folder: 'rhythm_beats',
+      folder: 'minigames/rhythm_beats',
       thumb: 'thumbnails/rhythm_beats.svg',
       is3D: false,
       featured: false,
@@ -1339,7 +1339,7 @@
     {
       id: 'piano_tiles',
       title: 'Synth Tiles',
-      folder: 'piano_tiles',
+      folder: 'minigames/piano_tiles',
       thumb: 'thumbnails/piano_tiles.svg',
       is3D: false,
       featured: false,
@@ -1353,7 +1353,7 @@
     {
       id: 'reaction_lab',
       title: 'Reflex Lab',
-      folder: 'reaction_lab',
+      folder: 'minigames/reaction_lab',
       thumb: 'thumbnails/reaction_lab.svg',
       is3D: false,
       featured: false,
@@ -1367,7 +1367,7 @@
     {
       id: 'typing_turbo',
       title: 'Cyber Type Rush',
-      folder: 'typing_turbo',
+      folder: 'minigames/typing_turbo',
       thumb: 'thumbnails/typing_turbo.svg',
       is3D: false,
       featured: false,
@@ -1381,7 +1381,7 @@
     {
       id: 'color_catch',
       title: 'Chroma Drop',
-      folder: 'color_catch',
+      folder: 'minigames/color_catch',
       thumb: 'thumbnails/color_catch.svg',
       is3D: false,
       featured: false,
@@ -1395,7 +1395,7 @@
     {
       id: 'pixel_studio',
       title: 'Voxel & Pixel Paint',
-      folder: 'pixel_studio',
+      folder: 'minigames/pixel_studio',
       thumb: 'thumbnails/pixel_studio.svg',
       is3D: false,
       featured: false,
