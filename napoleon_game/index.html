@@ -11,14 +11,38 @@
     <!-- 3D WebGL Canvas -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Atmospheric Vignette, Imperial Focus (Dead Eye) & Damage Flash Overlays -->
+    <!-- Atmospheric Vignette, GTA-6 Sun Bloom, Wet Rain Lens, Imperial Focus & Damage Flash -->
+    <div id="sunBloomOverlay" class="active"></div>
+    <div id="wetLensOverlay"></div>
     <div id="vignetteOverlay"></div>
     <div id="focusOverlay"></div>
     <div id="damageOverlay"></div>
 
+    <!-- Cinema Cross-Fade Shutter & Floating 3D Damage Numbers Layer -->
+    <div id="cutsceneFade" class="cutscene-fade"></div>
+    <div id="damagePopups" class="damage-popups"></div>
+
     <!-- Cinematic Letterbox Bars -->
     <div id="letterboxTop" class="letterbox"></div>
     <div id="letterboxBottom" class="letterbox"></div>
+
+    <!-- Real-Time 3D Animated Movie Cutscene Overlay -->
+    <div id="cutsceneOverlay" class="cutscene-overlay hidden">
+      <div class="cutscene-top">
+        <div class="cutscene-badge">🎬 3D ANIMATED MOVIE SCENE</div>
+        <div id="cutsceneTitle" class="cutscene-title">THE FROZEN POND OF AUSTERLITZ</div>
+        <div id="cutsceneDots" class="cutscene-dots"></div>
+      </div>
+      <div class="cutscene-bottom">
+        <button id="btnToggleVoice" class="btn-skip-cutscene">🎙️ Voice: ON</button>
+        <div class="cutscene-sub-box">
+          <div id="cutsceneSpeaker" class="cutscene-speaker">NAPOLEON BONAPARTE</div>
+          <div id="cutsceneText" class="cutscene-text">"Never interrupt your enemy when he is making a mistake."</div>
+          <div class="cutscene-progress-track"><div id="cutsceneProgressFill" class="cutscene-progress-fill"></div></div>
+        </div>
+        <button id="btnSkipCutscene" class="btn-skip-cutscene">SKIP SCENE [SPACE] ⏭</button>
+      </div>
+    </div>
 
     <!-- Center Crosshair & Hit Marker -->
     <div id="crosshair" class="hidden">
@@ -38,9 +62,15 @@
     <div id="toastFeed" class="toast-feed"></div>
     <div id="interactPrompt" class="interact-prompt hidden">Press [E] to Interact</div>
 
-    <!-- ==================== GAMEPLAY HUD (RDR2 + ANCIENT WARS) ==================== -->
+    <!-- ==================== GAMEPLAY HUD (UN-SIMPLIFIED TACTICAL EPIC) ==================== -->
     <div id="hudLayer" class="hidden">
-      <!-- Top-Left: Chapter & Objective -->
+      <!-- Top-Center Live Tactical Compass Strip -->
+      <div class="compass-bar">
+        <div id="compassTrack" class="compass-track">W &nbsp; • &nbsp; NW &nbsp; • &nbsp; N &nbsp; • &nbsp; NE &nbsp; • &nbsp; E &nbsp; • &nbsp; SE &nbsp; • &nbsp; S &nbsp; • &nbsp; SW &nbsp; • &nbsp; W &nbsp; • &nbsp; NW &nbsp; • &nbsp; N &nbsp; • &nbsp; NE &nbsp; • &nbsp; E</div>
+        <div class="compass-caret">▼</div>
+      </div>
+
+      <!-- Top-Left: Chapter, Objective, Squad Status & Combo Badge -->
       <div class="hud-top-left">
         <div class="chapter-badge">
           <span id="hudChapterRoman">CHAPTER I</span>
@@ -52,17 +82,23 @@
           <div class="obj-label">OBJECTIVE</div>
           <div id="hudObjective" class="obj-title">Defend the Corsican Stone Fort</div>
           <div id="hudCounter" class="obj-counter">Enemies Remaining: 5</div>
+          <div id="hudSquadStatus" class="obj-squad">Grande Armée Squad: 3 / 3 • FOLLOW</div>
         </div>
+        <div id="comboBadge" class="combo-badge hidden">🔥 STREAK x2 — IMPERIAL FURY</div>
       </div>
 
-      <!-- Top-Right: Quick Controls & Audio -->
-      <div class="hud-top-right">
-        <button id="btnBattleCry" class="hud-pill-btn" title="Shout Quote / Battle Cry (J)">🗣️ Quote [J]</button>
-        <button id="btnTimelineHud" class="hud-pill-btn" title="Chapter Timeline">📜 Chapters</button>
-        <button id="btnCodexHud" class="hud-pill-btn" title="Quotes Codex">📖 Quotes</button>
-        <button id="btnMusicToggle" class="hud-pill-btn" title="Toggle Music">🎵</button>
-        <button id="btnMuteToggle" class="hud-pill-btn" title="Mute All">🔊</button>
-        <button id="btnPause" class="hud-pill-btn" title="Pause / Controls (Esc)">☰ Menu</button>
+      <!-- Top-Right: Quick Controls, Audio & Live Combat Kill Feed -->
+      <div class="hud-top-right-wrap">
+        <div class="hud-top-right">
+          <button id="btnCamMode" class="hud-pill-btn" title="Switch First-Person / 3rd-Person (C)">👁️ 1st Person [C]</button>
+          <button id="btnBattleCry" class="hud-pill-btn" title="Shout Quote / Battle Cry (J)">🗣️ Quote [J]</button>
+          <button id="btnTimelineHud" class="hud-pill-btn" title="Chapter Timeline">📜 Chapters</button>
+          <button id="btnCodexHud" class="hud-pill-btn" title="Quotes Codex">📖 Quotes</button>
+          <button id="btnMusicToggle" class="hud-pill-btn" title="Toggle Music">🎵</button>
+          <button id="btnMuteToggle" class="hud-pill-btn" title="Mute All">🔊</button>
+          <button id="btnPause" class="hud-pill-btn" title="Pause / Controls (Esc)">☰ Menu</button>
+        </div>
+        <div id="killFeed" class="kill-feed"></div>
       </div>
 
       <!-- Bottom-Left: RDR2 Cores + Live Radar Minimap -->
@@ -115,6 +151,11 @@
             <span class="slot-icon">💣</span>
             <span class="slot-name" id="slot3Label">Artillery</span>
           </button>
+          <button class="slot" id="slot4" data-slot="4">
+            <span class="slot-key">4</span>
+            <span class="slot-icon">🎺</span>
+            <span class="slot-name" id="slot4Label">Warhorn</span>
+          </button>
           <button class="slot" id="slotHorse">
             <span class="slot-key">H</span>
             <span class="slot-icon">🐎</span>
@@ -157,12 +198,7 @@
         <div class="title-quote-meta" id="titleQuoteMeta">— Napoleon Bonaparte (Historical)</div>
 
         <div class="title-buttons">
-          <button id="btnStartCampaign" class="btn-imperial primary">PLAY FULL LIFE CAMPAIGN</button>
-          <button id="btnOpenTimeline" class="btn-imperial">LIFE TIMELINE (10 CHAPTERS)</button>
-          <div class="title-btn-row">
-            <button id="btnOpenCodex" class="btn-imperial secondary">QUOTES &amp; MOVIE CODEX</button>
-            <button id="btnOpenControls" class="btn-imperial secondary">CONTROLS GUIDE</button>
-          </div>
+          <button id="btnStartCampaign" class="btn-imperial primary" style="font-size:19px; padding:16px 28px; letter-spacing:4px;">▶ PLAY</button>
           <a href="../index.html" class="btn-imperial ghost">← BACK TO NYEZ MINIGAMES</a>
         </div>
       </div>
@@ -193,6 +229,7 @@
         <div class="title-divider"></div>
         <div class="result-actions">
           <button id="btnNextChapter" class="btn-imperial primary">CONTINUE TO NEXT CHAPTER</button>
+          <button id="btnRewatchScene" class="btn-imperial secondary">🎬 REWATCH MOVIE SCENE</button>
           <button id="btnRetryChapter" class="btn-imperial secondary">REPLAY CHAPTER</button>
           <button id="btnResultTimeline" class="btn-imperial ghost">CHAPTER TIMELINE</button>
         </div>
@@ -226,10 +263,14 @@
       <div class="modal-panel wide">
         <div class="modal-header">
           <div>
-            <div class="intro-chapter">1769 — 1821</div>
+            <div class="intro-chapter">1769 — 1821 • BIRTH TO DEATH + NAPOLEON (2023) SCENES</div>
             <h2>THE LIFE OF NAPOLEON</h2>
           </div>
           <button class="modal-close" id="closeTimeline">✕</button>
+        </div>
+        <div class="codex-tabs">
+          <button class="tab-btn tl-tab-btn active" data-tlfilter="all">All 12 Chapters</button>
+          <button class="tab-btn tl-tab-btn" data-tlfilter="movie">🎬 Movie Scenes (2023 Film)</button>
         </div>
         <div id="timelineGrid" class="timeline-grid"></div>
       </div>
@@ -291,6 +332,7 @@
 
         <div class="pause-actions">
           <button id="btnResumeGame" class="btn-imperial primary">RESUME CAMPAIGN</button>
+          <button id="btnWatchCurrentMovie" class="btn-imperial secondary">🎬 WATCH MOVIE SCENE</button>
           <button id="btnReturnTitle" class="btn-imperial secondary">MAIN MENU</button>
         </div>
       </div>
@@ -306,6 +348,7 @@
   <script src="js/models.js"></script>
   <script src="js/world.js"></script>
   <script src="js/combat.js"></script>
+  <script src="js/cutscene.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

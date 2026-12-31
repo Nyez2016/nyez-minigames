@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b0b2e"/>
+      <stop offset="100%" stop-color="#461975"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1b0b2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050812" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#050812" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#spot)"/>
+  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+    <line x1="0" y1="90" x2="640" y2="90"/><line x1="0" y1="180" x2="640" y2="180"/><line x1="0" y1="270" x2="640" y2="270"/>
+    <line x1="160" y1="0" x2="160" y2="360"/><line x1="320" y1="0" x2="320" y2="360"/><line x1="480" y1="0" x2="480" y2="360"/>
+  </g>
+  <polygon points='295,86 345,86 345,134 405,244 235,244 295,134' fill='#c084fc' opacity='0.85' stroke='#fff' stroke-width='5' filter='url(#glow)'/><circle cx='315' cy='196' r='14' fill='#ffd166'/><circle cx='348' cy='214' r='10' fill='#38e8ff'/>
+  <rect y="235" width="640" height="125" fill="url(#scrim)"/>
+  <rect x="227" y="20" width="186" height="26" rx="14" fill="rgba(6,10,20,0.68)" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="320" y="37" text-anchor="middle" fill="#c084fc" font-family="system-ui,Segoe UI,sans-serif" font-weight="800" font-size="11" letter-spacing="1.2">ALCHEMY PUZZLE</text>
+  <text x="28" y="332" fill="#ffffff" font-family="system-ui,Segoe UI,sans-serif" font-weight="900" font-size="31" letter-spacing="0.5">ELEMENT FORGE</text>
+</svg>

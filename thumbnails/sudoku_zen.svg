@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#081b26"/>
+      <stop offset="100%" stop-color="#103c4f"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#00e08a" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#081b26" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050812" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#050812" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#spot)"/>
+  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+    <line x1="0" y1="90" x2="640" y2="90"/><line x1="0" y1="180" x2="640" y2="180"/><line x1="0" y1="270" x2="640" y2="270"/>
+    <line x1="160" y1="0" x2="160" y2="360"/><line x1="320" y1="0" x2="320" y2="360"/><line x1="480" y1="0" x2="480" y2="360"/>
+  </g>
+  <rect x='215' y='68' width='210' height='210' rx='14' fill='rgba(7,15,28,0.85)' stroke='#00e08a' stroke-width='4'/><line x1='285' y1='68' x2='285' y2='278' stroke='#38e8ff' stroke-width='3'/><line x1='355' y1='68' x2='355' y2='278' stroke='#38e8ff' stroke-width='3'/><line x1='215' y1='138' x2='425' y2='138' stroke='#38e8ff' stroke-width='3'/><line x1='215' y1='208' x2='425' y2='208' stroke='#38e8ff' stroke-width='3'/><text x='250' y='114' text-anchor='middle' fill='#fff' font-family='system-ui' font-weight='900' font-size='30'>9</text><text x='320' y='184' text-anchor='middle' fill='#00e08a' font-family='system-ui' font-weight='900' font-size='32'>5</text><text x='390' y='254' text-anchor='middle' fill='#ffd166' font-family='system-ui' font-weight='900' font-size='30'>7</text>
+  <rect y="235" width="640" height="125" fill="url(#scrim)"/>
+  <rect x="227" y="20" width="186" height="26" rx="14" fill="rgba(6,10,20,0.68)" stroke="#00e08a" stroke-width="1.5"/>
+  <text x="320" y="37" text-anchor="middle" fill="#00e08a" font-family="system-ui,Segoe UI,sans-serif" font-weight="800" font-size="11" letter-spacing="1.2">NUMBER LOGIC</text>
+  <text x="28" y="332" fill="#ffffff" font-family="system-ui,Segoe UI,sans-serif" font-weight="900" font-size="31" letter-spacing="0.5">SUDOKU ZEN</text>
+</svg>

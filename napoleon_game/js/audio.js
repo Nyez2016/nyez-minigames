@@ -570,6 +570,16 @@ window.NapoleonAudio = (function () {
     playTimpani(now + 0.32, 65, 0.5);
   }
 
+  // Deep Heroic Brass & Low String Swell behind Napoleon's epic movie speeches!
+  function playHeroicVoiceSwell() {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime;
+    playNote(midiToFreq(38), now, 2.4, "sawtooth", 0.12, sfxGain, 520); // Deep D2 horn pedal
+    playNote(midiToFreq(45), now + 0.08, 2.2, "sawtooth", 0.09, sfxGain, 680); // A2 fifth
+    playNote(midiToFreq(50), now + 0.16, 2.0, "triangle", 0.10, sfxGain, 900); // D3 heroic resonance
+    playTimpani(now, 58, 0.28);
+  }
+
   function playFootstep() {
     if (!ctx || !noiseBuffer || muted) return;
     const now = ctx.currentTime;
@@ -604,6 +614,11 @@ window.NapoleonAudio = (function () {
     return musicMuted;
   }
 
+  function duckMusic(ducked) {
+    if (!musicGain || !ctx || musicMuted || muted) return;
+    musicGain.gain.setTargetAtTime(ducked ? 0.11 : 0.28, ctx.currentTime, 0.22);
+  }
+
   return {
     init,
     setMusicTheme,
@@ -620,9 +635,11 @@ window.NapoleonAudio = (function () {
     playFocusToggle,
     playQuoteSting,
     playVictoryFanfare,
+    playHeroicVoiceSwell,
     playFootstep,
     toggleMute,
     toggleMusic,
+    duckMusic,
     isMuted: () => muted,
     isMusicMuted: () => musicMuted
   };

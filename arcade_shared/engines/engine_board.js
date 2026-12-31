@@ -1,0 +1,777 @@
+(() => {
+  'use strict';
+  const A = window.NyezArcade;
+  const { randInt, pick, sfx } = A;
+
+  // 48. GRAVITY FOUR (CONNECT 4)
+  A.register('connect_four', () => {
+    const sh = A.createShell({ id: 'connect_four', title: 'Gravity Four', genre: 'BOARD STRATEGY', stat1Label: 'WINS', stat3Label: 'TURN', hint: 'Click any column to drop your Cyan disc • Connect 4 in a row vs AI!' });
+    const dom = sh.makeDomStage();
+    const R = 6, C = 7;
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${C},64px);gap:8px;padding:14px;background:#12254a;border-radius:18px;border:2px solid rgba(56,232,255,0.35);`;
+    dom.appendChild(gridEl);
+    let b, over, wins = sh.store.getBest('connect_four', 0);
+    const checkWin = (p) => {
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        if (b[r][c] !== p) continue;
+        for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+          let ok = true;
+          for (let k = 1; k < 4; k++) { const nr = r + dr * k, nc = c + dc * k; if (nr < 0 || nr >= R || nc < 0 || nc >= C || b[nr][nc] !== p) ok = false; }
+          if (ok) return true;
+        }
+      }
+      return false;
+    };
+    const dropRow = (col) => { for (let r = R - 1; r >= 0; r--) if (b[r][col] === 0) return r; return -1; };
+    const aiMove = () => {
+      const valid = []; for (let c = 0; c < C; c++) if (dropRow(c) >= 0) valid.push(c);
+      if (!valid.length) return;
+      // Win if possible, else block, else prefer center
+      for (const p of [2, 1]) {
+        for (const c of valid) {
+          const r = dropRow(c); b[r][c] = p; const w = checkWin(p); b[r][c] = 0;
+          if (w) { b[r][c] = 2; return; }
+        }
+      }
+      valid.sort((a, z) => Math.abs(a - 3) - Math.abs(z - 3));
+      const c = Math.random() < 0.72 ? valid[0] : pick(valid);
+      b[dropRow(c)][c] = 2;
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const v = b[r][c];
+        const d = document.createElement('button');
+        d.style.cssText = `width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.12);background:${v === 1 ? '#38e8ff' : v === 2 ? '#ff5d7a' : '#080e1d'};box-shadow:${v ? 'inset 0 -4px 8px rgba(0,0,0,0.35)' : 'none'};cursor:pointer;`;
+        d.onclick = () => {
+          if (over) return;
+          const dr = dropRow(c); if (dr < 0) return;
+          b[dr][c] = 1; sfx.pop(560); draw();
+          if (checkWin(1)) { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('YOU WIN!', 'Four in a row!', '▶ Play Again', reset); return; }
+          if (b[0].every(Boolean)) { over = true; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); return; }
+          sh.setStat3('AI...');
+          setTimeout(() => {
+            if (over) return;
+            aiMove(); sfx.pop(400); draw(); sh.setStat3('YOU');
+            if (checkWin(2)) { over = true; sfx.lose(); sh.showOverlay('AI WINS', 'Blocked and outmaneuvered!', '▶ Rematch', reset); }
+            else if (b[0].every(Boolean)) { over = true; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); }
+          }, 260);
+        };
+        gridEl.appendChild(d);
+      }
+    };
+    const reset = () => { b = Array.from({ length: R }, () => Array(C).fill(0)); over = false; sh.setStat1(wins); sh.setStat3('YOU'); sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 49. QUANTUM TIC-TAC-TOE
+  A.register('tic_tac_ultra', () => {
+    const sh = A.createShell({ id: 'tic_tac_ultra', title: 'Quantum Tic-Tac-Toe', genre: 'CLASSIC BOARD', stat1Label: 'WINS', stat3Label: 'DRAWS', hint: 'Click a cell to place X • Can you outsmart the tactical AI?' });
+    const dom = sh.makeDomStage();
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(3,115px);gap:10px;padding:12px;background:#10172a;border-radius:18px;';
+    dom.appendChild(gridEl);
+    const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    let b, over, wins = sh.store.getBest('tic_tac_ultra', 0), draws = 0;
+    const winner = (arr) => { for (const [a, c, d] of LINES) if (arr[a] && arr[a] === arr[c] && arr[a] === arr[d]) return arr[a]; return null; };
+    const aiPick = () => {
+      const emp = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      for (const p of ['O', 'X']) for (const i of emp) { b[i] = p; const w = winner(b); b[i] = ''; if (w === p) return i; }
+      if (!b[4] && Math.random() < 0.85) return 4;
+      return pick(emp);
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      b.forEach((v, i) => {
+        const btn = document.createElement('button');
+        btn.style.cssText = `height:115px;border-radius:14px;border:2px solid rgba(140,185,255,0.22);background:#16223c;font-size:3rem;font-weight:900;color:${v === 'X' ? '#38e8ff' : '#ff5d7a'};cursor:pointer;`;
+        btn.textContent = v;
+        btn.onclick = () => {
+          if (over || b[i]) return;
+          b[i] = 'X'; sfx.pop(600); draw();
+          if (winner(b) === 'X') { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('YOU WIN!', 'Sharp tactics!', '▶ Play Again', reset); return; }
+          if (b.every(Boolean)) { over = true; draws++; sh.setStat3(draws); sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); return; }
+          setTimeout(() => {
+            if (over) return;
+            b[aiPick()] = 'O'; sfx.pop(420); draw();
+            if (winner(b) === 'O') { over = true; sfx.lose(); sh.showOverlay('AI WINS', 'Try a corner trap!', '▶ Rematch', reset); }
+            else if (b.every(Boolean)) { over = true; draws++; sh.setStat3(draws); sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); }
+          }, 220);
+        };
+        gridEl.appendChild(btn);
+      });
+    };
+    const reset = () => { b = Array(9).fill(''); over = false; sh.setStat1(wins); sh.setStat3(draws); sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 50. OTHELLO FLIP (REVERSI)
+  A.register('reversi_pro', () => {
+    const sh = A.createShell({ id: 'reversi_pro', title: 'Othello Flip', genre: 'STRATEGY BOARD', stat1Label: 'CYAN', stat3Label: 'CORAL AI', hint: 'Click any highlighted square to outflank & flip Coral discs!' });
+    const dom = sh.makeDomStage();
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,52px);gap:3px;padding:10px;background:#0d3b2e;border-radius:14px;border:2px solid rgba(56,232,255,0.3);';
+    dom.appendChild(gridEl);
+    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    let b, over;
+    const flipsFor = (r, c, p) => {
+      if (b[r][c] !== 0) return [];
+      const opp = 3 - p, all = [];
+      for (const [dr, dc] of DIRS) {
+        const line = []; let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === opp) { line.push([nr, nc]); nr += dr; nc += dc; }
+        if (line.length && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === p) all.push(...line);
+      }
+      return all;
+    };
+    const movesFor = (p) => { const m = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const fl = flipsFor(r, c, p); if (fl.length) m.push({ r, c, fl }); } return m; };
+    const finishCheck = () => {
+      if (movesFor(1).length === 0 && movesFor(2).length === 0) {
+        over = true;
+        const p1 = b.flat().filter(v => v === 1).length, p2 = b.flat().filter(v => v === 2).length;
+        sh.updateScore(p1);
+        if (p1 >= p2) { sfx.win(); sh.showOverlay('VICTORY!', `Cyan ${p1} – ${p2} Coral`, '▶ Play Again', reset); }
+        else { sfx.lose(); sh.showOverlay('AI WINS', `Cyan ${p1} – ${p2} Coral`, '▶ Rematch', reset); }
+        return true;
+      }
+      return false;
+    };
+    const aiTurn = () => {
+      const ms = movesFor(2);
+      if (ms.length) {
+        ms.sort((a, z) => (z.fl.length + ((z.r % 7 === 0 && z.c % 7 === 0) ? 10 : 0)) - (a.fl.length + ((a.r % 7 === 0 && a.c % 7 === 0) ? 10 : 0)));
+        const mv = ms[0]; b[mv.r][mv.c] = 2; mv.fl.forEach(([fr, fc]) => { b[fr][fc] = 2; }); sfx.pop(420);
+      }
+      draw();
+      if (!finishCheck() && movesFor(1).length === 0) setTimeout(aiTurn, 350);
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      const valids = new Set(movesFor(1).map(m => `${m.r},${m.c}`));
+      let c1 = 0, c2 = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const v = b[r][c]; if (v === 1) c1++; if (v === 2) c2++;
+        const ok = valids.has(`${r},${c}`);
+        const cell = document.createElement('button');
+        cell.style.cssText = `height:52px;border-radius:6px;border:none;background:${ok ? '#145a46' : '#0f4c3a'};display:grid;place-items:center;cursor:${ok ? 'pointer' : 'default'};`;
+        if (v) {
+          const disc = document.createElement('div');
+          disc.style.cssText = `width:38px;height:38px;border-radius:50%;background:${v === 1 ? '#38e8ff' : '#ff5d7a'};box-shadow:0 3px 8px rgba(0,0,0,0.4);`;
+          cell.appendChild(disc);
+        } else if (ok) {
+          const dot = document.createElement('div');
+          dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:rgba(56,232,255,0.45);';
+          cell.appendChild(dot);
+        }
+        cell.onclick = () => {
+          if (over || !ok) return;
+          const fl = flipsFor(r, c, 1); b[r][c] = 1; fl.forEach(([fr, fc]) => { b[fr][fc] = 1; }); sfx.pop(580); draw();
+          if (!finishCheck()) setTimeout(aiTurn, 300);
+        };
+        gridEl.appendChild(cell);
+      }
+      sh.setStat1(c1); sh.setStat3(c2);
+    };
+    const reset = () => {
+      b = Array.from({ length: 8 }, () => Array(8).fill(0));
+      b[3][3] = 2; b[4][4] = 2; b[3][4] = 1; b[4][3] = 1;
+      over = false; sh.hideOverlay(); draw();
+    };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 51. CROWN CHECKERS
+  A.register('checkers_king', () => {
+    const sh = A.createShell({ id: 'checkers_king', title: 'Crown Checkers', genre: 'STRATEGY BOARD', stat1Label: 'CAPTURED', stat3Label: 'YOUR MEN', hint: 'Click a Cyan checker, then click a highlighted diagonal square to move or jump!' });
+    const dom = sh.makeDomStage();
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,52px);gap:2px;padding:8px;background:#1e1a28;border-radius:14px;';
+    dom.appendChild(gridEl);
+    // 1=player, 2=playerKing, -1=ai, -2=aiKing
+    let b, sel, caps, over;
+    const getMoves = (r, c) => {
+      const v = b[r][c]; if (!v) return [];
+      const p = Math.sign(v), isK = Math.abs(v) === 2;
+      const dirs = isK ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (p === 1 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+      const ms = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === 0) ms.push({ r: nr, c: nc, jump: null });
+        const jr = r + dr * 2, jc = c + dc * 2;
+        if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && b[jr][jc] === 0 && Math.sign(b[nr][nc]) === -p) ms.push({ r: jr, c: jc, jump: [nr, nc] });
+      }
+      return ms;
+    };
+    const applyMove = (sr, sc, mv) => {
+      const v = b[sr][sc]; b[sr][sc] = 0; b[mv.r][mv.c] = v;
+      if (mv.jump) { b[mv.jump[0]][mv.jump[1]] = 0; if (v > 0) { caps++; sh.updateScore(caps); } }
+      if (v === 1 && mv.r === 0) b[mv.r][mv.c] = 2;
+      if (v === -1 && mv.r === 7) b[mv.r][mv.c] = -2;
+    };
+    const aiTurn = () => {
+      const all = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] < 0) getMoves(r, c).forEach(m => all.push({ r, c, m }));
+      if (!all.length) { over = true; sfx.win(); sh.showOverlay('VICTORY!', `Captured ${caps} enemy checkers!`, '▶ Play Again', reset); return; }
+      const jumps = all.filter(x => x.m.jump);
+      const chosen = jumps.length ? pick(jumps) : pick(all);
+      applyMove(chosen.r, chosen.c, chosen.m); sfx.pop(420); draw();
+      const left = b.flat().filter(v => v > 0).length;
+      if (left === 0) { over = true; sfx.lose(); sh.showOverlay('DEFEAT', 'All checkers captured!', '▶ Rematch', reset); }
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      const valid = sel ? getMoves(sel[0], sel[1]) : [];
+      sh.setStat3(b.flat().filter(v => v > 0).length);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const dark = (r + c) % 2 === 1, v = b[r][c];
+        const mv = valid.find(m => m.r === r && m.c === c);
+        const btn = document.createElement('button');
+        btn.style.cssText = `height:52px;border:none;background:${mv ? '#19544c' : dark ? '#1a2540' : '#2d3b5c'};display:grid;place-items:center;cursor:pointer;`;
+        if (v) {
+          const pc = document.createElement('div');
+          pc.style.cssText = `width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:${v > 0 ? '#38e8ff' : '#ff5d7a'};border:${sel && sel[0] === r && sel[1] === c ? '3px solid #ffd166' : '2px solid rgba(0,0,0,0.35)'};color:#08101c;`;
+          pc.textContent = Math.abs(v) === 2 ? '♛' : '';
+          btn.appendChild(pc);
+        }
+        btn.onclick = () => {
+          if (over) return;
+          if (mv) {
+            applyMove(sel[0], sel[1], mv); sel = null; sfx.pop(580); draw();
+            if (b.flat().filter(x => x < 0).length === 0) { over = true; sfx.win(); sh.showOverlay('CROWN VICTORY!', `Captured all pieces!`, '▶ Play Again', reset); return; }
+            setTimeout(aiTurn, 280);
+          } else if (v > 0) { sel = [r, c]; sfx.click(); draw(); }
+        };
+        gridEl.appendChild(btn);
+      }
+    };
+    const reset = () => {
+      b = Array.from({ length: 8 }, () => Array(8).fill(0));
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = -1;
+      for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = 1;
+      sel = null; caps = 0; over = false; sh.setStat1(0); sh.hideOverlay(); draw();
+    };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 52. ROYAL CHESS (FULL 8x8 CHESS VS AI)
+  A.register('chess_blitz', () => {
+    const sh = A.createShell({ id: 'chess_blitz', title: 'Royal Chess', genre: 'STRATEGY CLASSIC', stat1Label: 'MATERIAL', stat3Label: 'TURN', hint: 'You play White • Click a piece & move to any highlighted square • Capture the Black King!' });
+    const dom = sh.makeDomStage();
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,54px);gap:1px;padding:8px;background:#1e293b;border-radius:14px;border:2px solid rgba(255,209,102,0.35);';
+    dom.appendChild(gridEl);
+    const SYM = { P:'♙', R:'♖', N:'♘', B:'♗', Q:'♕', K:'♔', p:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚' };
+    const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+    const isW = (ch) => ch && ch === ch.toUpperCase();
+    const isB = (ch) => ch && ch === ch.toLowerCase();
+    let b, sel, score, over;
+    const movesFor = (r, c) => {
+      const pc = b[r][c]; if (!pc) return [];
+      const w = isW(pc), t = pc.toLowerCase(), ms = [];
+      const add = (nr, nc) => {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+        const tgt = b[nr][nc];
+        if (!tgt) { ms.push([nr, nc]); return true; }
+        if (isW(tgt) !== w) ms.push([nr, nc]);
+        return false;
+      };
+      if (t === 'p') {
+        const d = w ? -1 : 1, start = w ? 6 : 1;
+        if (r + d >= 0 && r + d < 8 && !b[r + d][c]) { ms.push([r + d, c]); if (r === start && !b[r + d * 2][c]) ms.push([r + d * 2, c]); }
+        for (const dc of [-1, 1]) { const nr = r + d, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] && isW(b[nr][nc]) !== w) ms.push([nr, nc]); }
+      } else if (t === 'n') {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
+      } else if (t === 'k') {
+        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
+      } else {
+        const dirs = t === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : t === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+        dirs.forEach(([dr, dc]) => { let nr = r + dr, nc = c + dc; while (add(nr, nc)) { nr += dr; nc += dc; } });
+      }
+      return ms;
+    };
+    const doMove = (sr, sc, dr, dc) => {
+      const cap = b[dr][dc];
+      b[dr][dc] = b[sr][sc]; b[sr][sc] = '';
+      if (b[dr][dc] === 'P' && dr === 0) b[dr][dc] = 'Q';
+      if (b[dr][dc] === 'p' && dr === 7) b[dr][dc] = 'q';
+      return cap;
+    };
+    const aiTurn = () => {
+      const all = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (isB(b[r][c])) {
+        movesFor(r, c).forEach(([dr, dc]) => {
+          const cap = b[dr][dc];
+          const sc = (cap ? VAL[cap.toLowerCase()] * 10 : 0) + (dr >= 3 && dr <= 5 && dc >= 2 && dc <= 5 ? 1.5 : 0) + Math.random() * 0.8;
+          all.push({ sr: r, sc: c, dr, dc, scScore: sc });
+        });
+      }
+      if (!all.length) { over = true; sfx.win(); sh.showOverlay('CHECKMATE!', 'Black has no legal moves!', '▶ New Game', reset); return; }
+      all.sort((a, z) => z.scScore - a.scScore);
+      const mv = all[0];
+      const cap = doMove(mv.sr, mv.sc, mv.dr, mv.dc); sfx.pop(420); sh.setStat3('WHITE'); draw();
+      if (cap === 'K') { over = true; sfx.lose(); sh.showOverlay('KING CAPTURED', 'Black wins this match!', '▶ Rematch', reset); }
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      const valid = sel ? movesFor(sel[0], sel[1]) : [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const light = (r + c) % 2 === 0, pc = b[r][c];
+        const ok = valid.some(([vr, vc]) => vr === r && vc === c);
+        const btn = document.createElement('button');
+        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:pointer;background:${ok ? '#196455' : sel && sel[0] === r && sel[1] === c ? '#2563eb' : light ? '#cbd5e1' : '#334155'};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};`;
+        btn.textContent = SYM[pc] || '';
+        btn.onclick = () => {
+          if (over) return;
+          if (ok) {
+            const cap = doMove(sel[0], sel[1], r, c); sel = null; sfx.pop(600);
+            if (cap) { score += VAL[cap.toLowerCase()]; sh.updateScore(score); }
+            draw();
+            if (cap === 'k') { over = true; sfx.win(); sh.showOverlay('CHECKMATE!', 'You captured the Black King!', '▶ New Game', reset); return; }
+            sh.setStat3('BLACK...'); setTimeout(aiTurn, 280);
+          } else if (isW(pc)) { sel = [r, c]; sfx.click(); draw(); }
+        };
+        gridEl.appendChild(btn);
+      }
+    };
+    const reset = () => {
+      b = [
+        ['r','n','b','q','k','b','n','r'], ['p','p','p','p','p','p','p','p'],
+        ['','','','','','','',''], ['','','','','','','',''],
+        ['','','','','','','',''], ['','','','','','','',''],
+        ['P','P','P','P','P','P','P','P'], ['R','N','B','Q','K','B','N','R'],
+      ];
+      sel = null; score = 0; over = false; sh.setStat1(0); sh.setStat3('WHITE'); sh.hideOverlay(); draw();
+    };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 53. NAVAL STRIKE (BATTLESHIP)
+  A.register('battleship_fleet', () => {
+    const sh = A.createShell({ id: 'battleship_fleet', title: 'Naval Strike', genre: 'NAVAL STRATEGY', stat1Label: 'HITS', stat3Label: 'SHOTS', hint: 'Click enemy radar waters to sink all 5 hidden warships (17 segments)!' });
+    const dom = sh.makeDomStage();
+    const N = 10;
+    const gridEl = document.createElement('div');
+    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${N},40px);gap:4px;padding:10px;background:#0a1c33;border-radius:14px;border:2px solid rgba(56,232,255,0.35);`;
+    dom.appendChild(gridEl);
+    let ships, state, hits, shots, over;
+    const placeShips = () => {
+      ships = Array.from({ length: N }, () => Array(N).fill(0));
+      [5, 4, 3, 3, 2].forEach(len => {
+        for (let tries = 0; tries < 200; tries++) {
+          const horiz = Math.random() < 0.5;
+          const r = randInt(0, horiz ? N - 1 : N - len), c = randInt(0, horiz ? N - len : N - 1);
+          let ok = true;
+          for (let k = 0; k < len; k++) if (ships[horiz ? r : r + k][horiz ? c + k : c]) ok = false;
+          if (ok) { for (let k = 0; k < len; k++) ships[horiz ? r : r + k][horiz ? c + k : c] = 1; break; }
+        }
+      });
+    };
+    const draw = () => {
+      gridEl.innerHTML = '';
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const s = state[r][c];
+        const b = document.createElement('button');
+        b.style.cssText = `height:40px;border-radius:7px;border:1px solid rgba(56,232,255,0.2);background:${s === 2 ? '#dc2626' : s === 1 ? '#1e3a5f' : '#0f2847'};color:#fff;font-size:1.1rem;cursor:pointer;`;
+        b.textContent = s === 2 ? '💥' : s === 1 ? '•' : '';
+        b.onclick = () => {
+          if (over || s !== 0) return;
+          shots++; sh.setStat3(shots);
+          if (ships[r][c]) { state[r][c] = 2; hits++; sh.setStat1(`${hits}/17`); sfx.boom(); }
+          else { state[r][c] = 1; sfx.pop(360); }
+          draw();
+          if (hits >= 17) { over = true; sh.updateScore(Math.max(10, 120 - shots)); sfx.win(); sh.showOverlay('FLEET SUNK!', `Cleared the ocean in ${shots} salvos!`, '▶ New Fleet', reset); }
+        };
+        gridEl.appendChild(b);
+      }
+    };
+    const reset = () => { placeShips(); state = Array.from({ length: N }, () => Array(N).fill(0)); hits = 0; shots = 0; over = false; sh.setStat1('0/17'); sh.setStat3(0); sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 54. VEGAS 21 (BLACKJACK)
+  A.register('blackjack_21', () => {
+    const sh = A.createShell({ id: 'blackjack_21', title: 'Vegas 21', genre: 'CARD CLASSIC', stat1Label: 'CHIPS', stat2Label: 'BEST', stat3Label: 'BET', hint: 'Hit, Stand, or Double Down to beat the Dealer without busting past 21!' });
+    const dom = sh.makeDomStage();
+    const table = document.createElement('div');
+    table.className = 'dom-panel';
+    table.style.cssText = 'min-width:460px;background:#0b3b2c;border:2px solid #ffd166;text-align:center;display:flex;flex-direction:column;gap:14px;';
+    dom.appendChild(table);
+    let chips = sh.store.load('bj_chips', 500), bet = 50, deck = [], pHand = [], dHand = [], inRound = false, msg = 'Place your bet & Deal!';
+    const buildDeck = () => {
+      const suits = ['♠', '♥', '♦', '♣'], ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+      deck = []; suits.forEach(s => ranks.forEach(r => deck.push({ s, r })));
+      deck.sort(() => Math.random() - 0.5);
+    };
+    const val = (hand) => {
+      let sum = 0, aces = 0;
+      hand.forEach(c => { if (c.r === 'A') { sum += 11; aces++; } else if (['K','Q','J'].includes(c.r)) sum += 10; else sum += Number(c.r); });
+      while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+      return sum;
+    };
+    const cardHTML = (c, hide) => hide
+      ? `<span style="display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#1e3a8a;border:2px solid #93c5fd;font-weight:900;">?</span>`
+      : `<span style="display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#fff;color:${['♥','♦'].includes(c.s) ? '#dc2626' : '#0f172a'};font-weight:900;font-size:1.15rem;box-shadow:0 4px 10px rgba(0,0,0,0.35);">${c.r}${c.s}</span>`;
+    const render = () => {
+      sh.updateScore(chips); sh.setStat3(`$${bet}`);
+      table.innerHTML = `
+        <div><div style="color:#99f6e4;font-size:0.8rem;font-weight:800;margin-bottom:6px">DEALER ${inRound ? '' : `(${val(dHand)})`}</div>
+        <div class="dom-row">${dHand.map((c, i) => cardHTML(c, inRound && i === 1)).join('')}</div></div>
+        <div style="font-weight:800;color:#ffd166;font-size:1.05rem">${msg}</div>
+        <div><div style="color:#99f6e4;font-size:0.8rem;font-weight:800;margin-bottom:6px">YOUR HAND (${val(pHand)})</div>
+        <div class="dom-row">${pHand.map(c => cardHTML(c, false)).join('')}</div></div>
+        <div class="dom-row" id="bjBtns"></div>`;
+      const row = table.querySelector('#bjBtns');
+      if (!inRound) {
+        const deal = document.createElement('button'); deal.className = 'dom-btn gold'; deal.textContent = `Deal ($${bet})`;
+        deal.onclick = () => {
+          if (chips < 10) chips = 500;
+          bet = Math.min(bet, chips); chips -= bet;
+          if (deck.length < 15) buildDeck();
+          pHand = [deck.pop(), deck.pop()]; dHand = [deck.pop(), deck.pop()]; inRound = true; msg = 'Hit or Stand?'; sfx.click(); render();
+        };
+        row.appendChild(deal);
+      } else {
+        const hit = document.createElement('button'); hit.className = 'dom-btn accent'; hit.textContent = 'Hit';
+        hit.onclick = () => {
+          pHand.push(deck.pop()); sfx.pop(560);
+          if (val(pHand) > 21) { inRound = false; msg = 'BUST! Dealer wins.'; sfx.lose(); sh.store.save('bj_chips', chips); }
+          render();
+        };
+        const stand = document.createElement('button'); stand.className = 'dom-btn'; stand.textContent = 'Stand';
+        stand.onclick = () => {
+          while (val(dHand) < 17) dHand.push(deck.pop());
+          const pv = val(pHand), dv = val(dHand); inRound = false;
+          if (dv > 21 || pv > dv) { chips += bet * 2; msg = `YOU WIN +$${bet}!`; sfx.win(); }
+          else if (pv === dv) { chips += bet; msg = 'PUSH (Tie)'; sfx.click(); }
+          else { msg = 'Dealer wins.'; sfx.lose(); }
+          sh.store.save('bj_chips', chips); render();
+        };
+        row.append(hit, stand);
+      }
+    };
+    const reset = () => { chips = 500; bet = 50; buildDeck(); pHand = []; dHand = []; inRound = false; msg = 'Ready to deal!'; sh.store.save('bj_chips', chips); render(); };
+    sh.onRestart = reset;
+    buildDeck(); render();
+  });
+
+  // 55. DECK ORACLE (HIGHER OR LOWER)
+  A.register('higher_lower', () => {
+    const sh = A.createShell({ id: 'higher_lower', title: 'Deck Oracle', genre: 'CARD STREAK', stat1Label: 'STREAK', hideStat3: true, hint: 'Predict whether the next card is Higher or Lower!' });
+    const dom = sh.makeDomStage();
+    const box = document.createElement('div'); box.className = 'dom-panel'; box.style.cssText = 'text-align:center;min-width:340px;display:flex;flex-direction:column;gap:16px;align-items:center;';
+    dom.appendChild(box);
+    const SUITS = ['♠', '♥', '♦', '♣'], NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    let cur, streak, msg;
+    const drawCard = () => ({ v: randInt(1, 13), s: pick(SUITS) });
+    const render = () => {
+      const red = ['♥', '♦'].includes(cur.s);
+      box.innerHTML = `
+        <div style="width:130px;height:185px;border-radius:16px;background:#fff;color:${red ? '#dc2626' : '#0f172a'};display:grid;place-items:center;font-size:3rem;font-weight:900;box-shadow:0 16px 35px rgba(0,0,0,0.45);">${NAMES[cur.v]}${cur.s}</div>
+        <div style="color:#ffd166;font-weight:800">${msg}</div>
+        <div class="dom-row">
+          <button id="hlHi" class="dom-btn accent">▲ Higher</button>
+          <button id="hlLo" class="dom-btn danger">▼ Lower</button>
+        </div>`;
+      const guess = (dir) => {
+        const nxt = drawCard();
+        const win = dir === 'hi' ? nxt.v >= cur.v : nxt.v <= cur.v;
+        cur = nxt;
+        if (win) { streak++; sh.updateScore(streak); msg = `NICE! Streak: ${streak}`; sfx.coin(); }
+        else { msg = `BROKE AT ${streak}! Starting fresh.`; streak = 0; sh.setStat1(0); sfx.lose(); }
+        render();
+      };
+      box.querySelector('#hlHi').onclick = () => guess('hi');
+      box.querySelector('#hlLo').onclick = () => guess('lo');
+    };
+    const reset = () => { cur = drawCard(); streak = 0; msg = 'Higher or Lower?'; sh.setStat1(0); render(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 56. EMERALD SOLITAIRE (KLONDIKE-STYLE STACK BUILDER)
+  A.register('solitaire_klondike', () => {
+    const sh = A.createShell({ id: 'solitaire_klondike', title: 'Emerald Solitaire', genre: 'CARD CLASSIC', stat1Label: 'FOUNDATION', stat3Label: 'MOVES', hint: 'Click any card to auto-move to Foundation (A→K) or click another pile to stack alternating colors!' });
+    const dom = sh.makeDomStage();
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;background:#0a3b2c;border:2px solid rgba(56,232,255,0.28);min-width:650px;';
+    dom.appendChild(wrap);
+    const SUITS = ['♠', '♥', '♣', '♦'], RN = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const isRed = (s) => s === '♥' || s === '♦';
+    let stock, waste, found, cols, sel, moves;
+    const cardBtn = (c, highlight) => {
+      const b = document.createElement('button');
+      b.style.cssText = `width:74px;height:96px;border-radius:9px;border:2px solid ${highlight ? '#ffd166' : 'rgba(0,0,0,0.28)'};background:${c.up ? '#fff' : '#1e3a8a'};color:${c.up ? (isRed(c.s) ? '#dc2626' : '#0f172a') : '#93c5fd'};font-weight:900;font-size:1.1rem;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;padding:6px;`;
+      b.textContent = c.up ? `${RN[c.v]}${c.s}` : '✦';
+      return b;
+    };
+    const tryFoundation = (card, removeFn) => {
+      const fi = SUITS.indexOf(card.s);
+      if (found[fi].length + 1 === card.v) {
+        found[fi].push(card); removeFn(); moves++; sfx.coin();
+        const total = found.reduce((a, f) => a + f.length, 0);
+        sh.updateScore(total); sh.setStat3(moves);
+        if (total === 52) { sfx.win(); sh.showOverlay('SOLITAIRE WON!', `All 52 cards stacked in ${moves} moves!`, '▶ Deal Again', reset); }
+        return true;
+      }
+      return false;
+    };
+    const draw = () => {
+      wrap.innerHTML = '';
+      const topRow = document.createElement('div'); topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+      const left = document.createElement('div'); left.className = 'dom-row';
+      const stBtn = document.createElement('button');
+      stBtn.style.cssText = 'width:74px;height:96px;border-radius:9px;border:2px solid #38e8ff;background:#1e3a8a;color:#fff;font-weight:800;cursor:pointer;';
+      stBtn.textContent = stock.length ? `DECK (${stock.length})` : '↻';
+      stBtn.onclick = () => {
+        if (stock.length) { const c = stock.pop(); c.up = true; waste.push(c); }
+        else { while (waste.length) { const c = waste.pop(); c.up = false; stock.push(c); } }
+        sel = null; sfx.click(); draw();
+      };
+      left.appendChild(stBtn);
+      if (waste.length) {
+        const topW = waste[waste.length - 1];
+        const wb = cardBtn(topW, sel && sel.src === 'waste');
+        wb.onclick = () => {
+          if (tryFoundation(topW, () => waste.pop())) { sel = null; draw(); return; }
+          sel = sel && sel.src === 'waste' ? null : { src: 'waste' }; draw();
+        };
+        left.appendChild(wb);
+      }
+      const right = document.createElement('div'); right.className = 'dom-row';
+      found.forEach((f, i) => {
+        const d = document.createElement('div');
+        d.style.cssText = 'width:74px;height:96px;border-radius:9px;border:2px dashed rgba(255,255,255,0.28);display:grid;place-items:center;font-weight:900;background:rgba(0,0,0,0.2);color:#ffd166;';
+        d.textContent = f.length ? `${RN[f[f.length - 1].v]}${SUITS[i]}` : SUITS[i];
+        right.appendChild(d);
+      });
+      topRow.append(left, right);
+      const tab = document.createElement('div'); tab.style.cssText = 'display:grid;grid-template-columns:repeat(7,76px);gap:10px;align-items:start;min-height:280px;';
+      cols.forEach((col, ci) => {
+        const pile = document.createElement('div'); pile.style.cssText = 'display:flex;flex-direction:column;';
+        if (!col.length) {
+          const empty = document.createElement('button');
+          empty.style.cssText = 'width:74px;height:96px;border-radius:9px;border:2px dashed rgba(255,255,255,0.18);background:transparent;color:rgba(255,255,255,0.25);cursor:pointer;';
+          empty.textContent = 'K';
+          empty.onclick = () => {
+            if (!sel) return;
+            const moving = sel.src === 'waste' ? [waste[waste.length - 1]] : cols[sel.ci].slice(sel.idx);
+            if (moving[0].v === 13) {
+              if (sel.src === 'waste') waste.pop(); else { cols[sel.ci].splice(sel.idx); if (cols[sel.ci].length) cols[sel.ci][cols[sel.ci].length - 1].up = true; }
+              col.push(...moving); moves++; sh.setStat3(moves); sel = null; sfx.pop(520); draw();
+            }
+          };
+          pile.appendChild(empty);
+        } else {
+          col.forEach((c, idx) => {
+            const cb = cardBtn(c, sel && sel.src === 'col' && sel.ci === ci && sel.idx === idx);
+            if (idx > 0) cb.style.marginTop = '-68px';
+            cb.onclick = () => {
+              if (!c.up) return;
+              if (sel) {
+                const moving = sel.src === 'waste' ? [waste[waste.length - 1]] : cols[sel.ci].slice(sel.idx);
+                const topDest = col[col.length - 1];
+                if (isRed(moving[0].s) !== isRed(topDest.s) && moving[0].v + 1 === topDest.v) {
+                  if (sel.src === 'waste') waste.pop(); else { cols[sel.ci].splice(sel.idx); if (cols[sel.ci].length) cols[sel.ci][cols[sel.ci].length - 1].up = true; }
+                  col.push(...moving); moves++; sh.setStat3(moves); sel = null; sfx.pop(560); draw(); return;
+                }
+              }
+              if (idx === col.length - 1 && tryFoundation(c, () => { col.pop(); if (col.length) col[col.length - 1].up = true; })) { sel = null; draw(); return; }
+              sel = { src: 'col', ci, idx }; sfx.click(); draw();
+            };
+            pile.appendChild(cb);
+          });
+        }
+        tab.appendChild(pile);
+      });
+      wrap.append(topRow, tab);
+    };
+    const reset = () => {
+      const deck = []; SUITS.forEach(s => { for (let v = 1; v <= 13; v++) deck.push({ s, v, up: false }); });
+      deck.sort(() => Math.random() - 0.5);
+      cols = Array.from({ length: 7 }, (_, i) => { const a = []; for (let j = 0; j <= i; j++) { const c = deck.pop(); if (j === i) c.up = true; a.push(c); } return a; });
+      stock = deck; waste = []; found = [[], [], [], []]; sel = null; moves = 0;
+      sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); draw();
+    };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 57. PEBBLE MANCALA
+  A.register('mancala_stones', () => {
+    const sh = A.createShell({ id: 'mancala_stones', title: 'Pebble Mancala', genre: 'CLASSIC BOARD', stat1Label: 'YOUR STORE', stat3Label: 'AI STORE', hint: 'Click any bottom pit (0–5) to sow pebbles counter-clockwise • Land in your store for a free turn!' });
+    const dom = sh.makeDomStage();
+    const boardEl = document.createElement('div');
+    boardEl.style.cssText = 'display:grid;grid-template-columns:86px repeat(6,74px) 86px;grid-template-rows:84px 84px;gap:10px;padding:18px;background:#4a2e1b;border-radius:24px;border:3px solid #9c6644;box-shadow:0 20px 45px rgba(0,0,0,0.5);';
+    dom.appendChild(boardEl);
+    let pits, over; // 0..5 player, 6 player store, 7..12 ai, 13 ai store
+    const sow = (idx, isPlayer) => {
+      let stones = pits[idx]; pits[idx] = 0; let cur = idx;
+      while (stones > 0) {
+        cur = (cur + 1) % 14;
+        if (isPlayer && cur === 13) continue;
+        if (!isPlayer && cur === 6) continue;
+        pits[cur]++; stones--;
+      }
+      // Capture opposite if landing in empty own pit
+      if (isPlayer && cur < 6 && pits[cur] === 1 && pits[12 - cur] > 0) { pits[6] += pits[12 - cur] + 1; pits[cur] = 0; pits[12 - cur] = 0; sfx.coin(); }
+      if (!isPlayer && cur >= 7 && cur <= 12 && pits[cur] === 1 && pits[12 - cur] > 0) { pits[13] += pits[12 - cur] + 1; pits[cur] = 0; pits[12 - cur] = 0; }
+      return (isPlayer && cur === 6) || (!isPlayer && cur === 13);
+    };
+    const checkEnd = () => {
+      const pSum = pits.slice(0, 6).reduce((a, b) => a + b, 0), aSum = pits.slice(7, 13).reduce((a, b) => a + b, 0);
+      if (pSum === 0 || aSum === 0) {
+        pits[6] += pSum; pits[13] += aSum;
+        for (let i = 0; i < 6; i++) pits[i] = 0;
+        for (let i = 7; i < 13; i++) pits[i] = 0;
+        over = true; draw(); sh.updateScore(pits[6]);
+        if (pits[6] >= pits[13]) { sfx.win(); sh.showOverlay('MANCALA VICTORY!', `You ${pits[6]} – ${pits[13]} AI`, '▶ Play Again', reset); }
+        else { sfx.lose(); sh.showOverlay('AI WINS', `You ${pits[6]} – ${pits[13]} AI`, '▶ Rematch', reset); }
+        return true;
+      }
+      return false;
+    };
+    const aiTurn = () => {
+      const opts = [7,8,9,10,11,12].filter(i => pits[i] > 0);
+      if (!opts.length) { checkEnd(); return; }
+      const free = opts.find(i => (i + pits[i]) % 14 === 13);
+      const extra = sow(free ?? pick(opts), false); sfx.pop(400); draw();
+      if (!checkEnd() && extra) setTimeout(aiTurn, 420);
+    };
+    const draw = () => {
+      boardEl.innerHTML = '';
+      sh.setStat1(pits[6]); sh.setStat3(pits[13]);
+      const mkStore = (val, col) => {
+        const d = document.createElement('div');
+        d.style.cssText = `grid-row:1 / span 2;border-radius:18px;background:#2b1a0e;border:2px solid ${col};display:grid;place-items:center;font-size:1.7rem;font-weight:900;color:${col};`;
+        d.textContent = val; return d;
+      };
+      boardEl.appendChild(mkStore(pits[13], '#ff5d7a'));
+      // Top row AI (12 down to 7)
+      for (let i = 12; i >= 7; i--) {
+        const d = document.createElement('div');
+        d.style.cssText = 'border-radius:50%;background:#2b1a0e;border:2px solid rgba(255,93,122,0.45);display:grid;place-items:center;font-size:1.3rem;font-weight:900;color:#ffb3c1;';
+        d.textContent = pits[i]; boardEl.appendChild(d);
+      }
+      boardEl.appendChild(mkStore(pits[6], '#38e8ff'));
+      // Bottom row Player (0..5)
+      for (let i = 0; i < 6; i++) {
+        const b = document.createElement('button');
+        b.style.cssText = `border-radius:50%;background:#2b1a0e;border:2px solid ${pits[i] ? '#38e8ff' : 'rgba(255,255,255,0.12)'};display:grid;place-items:center;font-size:1.3rem;font-weight:900;color:#7df9ff;cursor:${pits[i] ? 'pointer' : 'default'};`;
+        b.textContent = pits[i];
+        b.onclick = () => {
+          if (over || pits[i] === 0) return;
+          const extra = sow(i, true); sfx.pop(580); draw();
+          if (!checkEnd() && !extra) setTimeout(aiTurn, 420);
+        };
+        boardEl.appendChild(b);
+      }
+    };
+    const reset = () => { pits = [4,4,4,4,4,4,0, 4,4,4,4,4,4,0]; over = false; sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 58. TORCH NIM
+  A.register('nim_sticks', () => {
+    const sh = A.createShell({ id: 'nim_sticks', title: 'Torch Nim', genre: 'MATH STRATEGY', stat1Label: 'WINS', stat3Label: 'LEFT', hint: 'Take 1, 2, or 3 torches from any single row • Take the LAST torch to win!' });
+    const dom = sh.makeDomStage();
+    const wrap = document.createElement('div'); wrap.className = 'dom-panel'; wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;min-width:420px;';
+    dom.appendChild(wrap);
+    let rows, wins = sh.store.getBest('nim_sticks', 0), over;
+    const draw = () => {
+      wrap.innerHTML = '';
+      sh.setStat3(rows.reduce((a, b) => a + b, 0));
+      rows.forEach((cnt, ri) => {
+        const line = document.createElement('div'); line.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#101729;border-radius:12px;';
+        const torches = document.createElement('div'); torches.style.fontSize = '1.5rem'; torches.textContent = cnt ? '🔥'.repeat(cnt) : '—';
+        const btns = document.createElement('div'); btns.className = 'dom-row';
+        [1, 2, 3].forEach(take => {
+          const b = document.createElement('button'); b.className = 'dom-btn'; b.textContent = `-${take}`; b.disabled = cnt < take || over;
+          b.onclick = () => {
+            rows[ri] -= take; sfx.pop(560); draw();
+            if (rows.every(v => v === 0)) { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('VICTORY!', 'You claimed the final torch!', '▶ Play Again', reset); return; }
+            setTimeout(() => {
+              const nonZero = rows.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+              const i = pick(nonZero), t = randInt(1, Math.min(3, rows[i]));
+              rows[i] -= t; sfx.pop(380); draw();
+              if (rows.every(v => v === 0)) { over = true; sfx.lose(); sh.showOverlay('AI WINS', 'The AI took the final torch!', '▶ Rematch', reset); }
+            }, 340);
+          };
+          btns.appendChild(b);
+        });
+        line.append(torches, btns); wrap.appendChild(line);
+      });
+    };
+    const reset = () => { rows = [3, 5, 7]; over = false; sh.setStat1(wins); sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+
+  // 59. FIVE IN A ROW (GOMOKU 13x13)
+  A.register('gomoku_five', () => {
+    const sh = A.createShell({ id: 'gomoku_five', title: 'Five In A Row', genre: 'STRATEGY BOARD', stat1Label: 'WINS', stat3Label: 'MOVES', hint: 'Click any intersection to place a stone • Connect 5 in a row before AI!' });
+    const { canvas, ctx, w, h } = sh.makeCanvas(560, 560);
+    const N = 13, PAD = 34, STEP = (w - PAD * 2) / (N - 1);
+    let b, moves, wins = sh.store.getBest('gomoku_five', 0), over;
+    const hasFive = (p) => {
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (b[r][c] === p) {
+        for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+          let ok = true;
+          for (let k = 1; k < 5; k++) { const nr = r + dr * k, nc = c + dc * k; if (nr < 0 || nr >= N || nc < 0 || nc >= N || b[nr][nc] !== p) ok = false; }
+          if (ok) return true;
+        }
+      }
+      return false;
+    };
+    const scoreCell = (r, c, p) => {
+      let best = 0;
+      for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+        let len = 1;
+        for (const s of [-1, 1]) { let nr = r + dr * s, nc = c + dc * s; while (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === p) { len++; nr += dr * s; nc += dc * s; } }
+        best = Math.max(best, len);
+      }
+      return best;
+    };
+    const aiPlay = () => {
+      let best = { r: 6, c: 6, sc: -1 };
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (b[r][c] === 0) {
+        const sc = Math.max(scoreCell(r, c, 2) * 1.15, scoreCell(r, c, 1)) * 10 - Math.hypot(r - 6, c - 6) * 0.2 + Math.random() * 0.3;
+        if (sc > best.sc) best = { r, c, sc };
+      }
+      b[best.r][best.c] = 2; sfx.pop(420); draw();
+      if (hasFive(2)) { over = true; sfx.lose(); sh.showOverlay('AI CONNECTED 5', 'Try building double threats!', '▶ Rematch', reset); }
+    };
+    const draw = () => {
+      ctx.fillStyle = '#c89b5b'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#3b2611'; ctx.lineWidth = 1.4;
+      for (let i = 0; i < N; i++) {
+        ctx.beginPath(); ctx.moveTo(PAD, PAD + i * STEP); ctx.lineTo(w - PAD, PAD + i * STEP); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(PAD + i * STEP, PAD); ctx.lineTo(PAD + i * STEP, h - PAD); ctx.stroke();
+      }
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (b[r][c]) {
+        ctx.fillStyle = b[r][c] === 1 ? '#0f172a' : '#f8fafc';
+        ctx.beginPath(); ctx.arc(PAD + c * STEP, PAD + r * STEP, STEP * 0.42, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (over) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * w, y = ((e.clientY - rect.top) / rect.height) * h;
+      const c = Math.round((x - PAD) / STEP), r = Math.round((y - PAD) / STEP);
+      if (r < 0 || r >= N || c < 0 || c >= N || b[r][c]) return;
+      b[r][c] = 1; moves++; sh.setStat3(moves); sfx.pop(580); draw();
+      if (hasFive(1)) { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('FIVE IN A ROW!', `Victory in ${moves} moves!`, '▶ Play Again', reset); return; }
+      setTimeout(aiPlay, 220);
+    });
+    const reset = () => { b = Array.from({ length: N }, () => Array(N).fill(0)); moves = 0; over = false; sh.setStat1(wins); sh.setStat3(0); sh.hideOverlay(); draw(); };
+    sh.onRestart = reset;
+    reset();
+  });
+})();
