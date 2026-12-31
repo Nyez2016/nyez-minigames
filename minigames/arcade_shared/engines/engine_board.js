@@ -258,18 +258,85 @@
     reset();
   });
 
-  // 52. ROYAL CHESS (FULL 8x8 CHESS VS AI)
+  // 52. ROYAL CHESS (ONLINE-STYLE MATCHMAKING + HUMAN-PACED 8x8 CHESS)
   A.register('chess_blitz', () => {
-    const sh = A.createShell({ id: 'chess_blitz', title: 'Royal Chess', genre: 'STRATEGY CLASSIC', stat1Label: 'MATERIAL', stat3Label: 'TURN', hint: 'You play White • Click a piece & move to any highlighted square • Capture the Black King!' });
+    const sh = A.createShell({ id: 'chess_blitz', title: 'Royal Chess', genre: 'ONLINE BLITZ CHESS', stat1Label: 'MATERIAL', stat3Label: 'TURN', hint: 'You play White • Click a piece & move to any highlighted square • Capture the Black King!' });
     const dom = sh.makeDomStage();
+
+    const OPPONENTS = [
+      { name: 'ShadowKnight99', elo: 1185, flag: '🇺🇸', ava: '🦊', ping: 22 },
+      { name: 'NovaQueen_YT', elo: 1240, flag: '🇨🇦', ava: '🐉', ping: 31 },
+      { name: 'PixelRook42', elo: 1160, flag: '🇬🇧', ava: '🤖', ping: 44 },
+      { name: 'TurboBishop', elo: 1295, flag: '🇯🇵', ava: '⚡', ping: 58 },
+      { name: 'BlazeGambit', elo: 1210, flag: '🇩🇪', ava: '🔥', ping: 39 },
+      { name: 'KingSlayer_X', elo: 1340, flag: '🇧🇷', ava: '👑', ping: 48 },
+      { name: 'FrostyPawn', elo: 1125, flag: '🇦🇺', ava: '❄️', ping: 62 },
+      { name: 'CyberMate77', elo: 1265, flag: '🇰🇷', ava: '🎮', ping: 53 },
+      { name: 'VortexELO', elo: 1310, flag: '🇫🇷', ava: '🌀', ping: 36 },
+      { name: 'StarBlitz2026', elo: 1225, flag: '🇺🇸', ava: '🌟', ping: 19 },
+    ];
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;';
+    dom.appendChild(wrap);
+
+    // Top Opponent Bar
+    const oppBar = document.createElement('div');
+    oppBar.style.cssText = 'width:454px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.12);';
+    wrap.appendChild(oppBar);
+
     const gridEl = document.createElement('div');
-    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,54px);gap:1px;padding:8px;background:#1e293b;border-radius:14px;border:2px solid rgba(255,209,102,0.35);';
-    dom.appendChild(gridEl);
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,54px);gap:1px;padding:8px;background:#1e293b;border-radius:14px;border:2px solid rgba(255,209,102,0.35);box-shadow:0 16px 40px rgba(0,0,0,0.45);';
+    wrap.appendChild(gridEl);
+
+    // Bottom Player Bar
+    const youBar = document.createElement('div');
+    youBar.style.cssText = 'width:454px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,232,255,0.28);';
+    wrap.appendChild(youBar);
+
+    // Multiplayer Matchmaking Modal Overlay (inside stage)
+    const mmScreen = document.createElement('div');
+    mmScreen.style.cssText = 'position:absolute;inset:-14px;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,0.88);backdrop-filter:blur(10px);border-radius:16px;';
+    wrap.appendChild(mmScreen);
+
     const SYM = { P:'♙', R:'♖', N:'♘', B:'♗', Q:'♕', K:'♔', p:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚' };
     const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
     const isW = (ch) => ch && ch === ch.toUpperCase();
     const isB = (ch) => ch && ch === ch.toLowerCase();
-    let b, sel, score, over;
+    const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
+
+    let b, sel, score, over, waitingAi = false, opp = OPPONENTS[0], lastMv = null;
+    let wTime = 300, bTime = 300, chatMsg = '', aiTimer = null, mmTimer1 = null, mmTimer2 = null, clockInt = null, dotTick = 0;
+
+    const clearTimers = () => {
+      clearTimeout(aiTimer); clearTimeout(mmTimer1); clearTimeout(mmTimer2);
+      clearInterval(clockInt);
+    };
+
+    const renderBars = () => {
+      const dots = '.'.repeat((dotTick % 3) + 1);
+      oppBar.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;border-radius:10px;background:#1e293b;border:2px solid ${waitingAi ? '#ffd166' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">${opp.ava}</div>
+          <div>
+            <div style="font-weight:800;font-size:13px;color:#fff">${opp.name} <span style="color:#94a3b8;font-weight:600">(${opp.elo})</span> ${opp.flag}</div>
+            <div style="font-size:11px;color:${waitingAi ? '#ffd166' : '#00e08a'}">${waitingAi ? `Thinking${dots}` : chatMsg ? `💬 "${chatMsg}"` : `● Online • ${opp.ping}ms`}</div>
+          </div>
+        </div>
+        <div style="font-family:monospace;font-weight:900;font-size:15px;padding:5px 10px;border-radius:8px;background:${waitingAi ? '#ffd166' : '#0f172a'};color:${waitingAi ? '#061420' : '#e2e8f0'}">${fmtClock(bTime)}</div>
+      `;
+      youBar.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;border-radius:10px;background:#0e2a47;border:2px solid ${!waitingAi && !over ? '#38e8ff' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">♔</div>
+          <div>
+            <div style="font-weight:800;font-size:13px;color:#fff">You <span style="color:#38e8ff;font-weight:700">(1200)</span></div>
+            <div style="font-size:11px;color:${!waitingAi && !over ? '#38e8ff' : '#94a3b8'}">${over ? 'Match Finished' : waitingAi ? 'Waiting for opponent...' : '⚡ Your Move (White)'}</div>
+          </div>
+        </div>
+        <div style="font-family:monospace;font-weight:900;font-size:15px;padding:5px 10px;border-radius:8px;background:${!waitingAi && !over ? '#38e8ff' : '#0f172a'};color:${!waitingAi && !over ? '#061420' : '#e2e8f0'}">${fmtClock(wTime)}</div>
+      `;
+    };
+
     const movesFor = (r, c) => {
       const pc = b[r][c]; if (!pc) return [];
       const w = isW(pc), t = pc.toLowerCase(), ms = [];
@@ -294,58 +361,153 @@
       }
       return ms;
     };
+
     const doMove = (sr, sc, dr, dc) => {
       const cap = b[dr][dc];
       b[dr][dc] = b[sr][sc]; b[sr][sc] = '';
       if (b[dr][dc] === 'P' && dr === 0) b[dr][dc] = 'Q';
       if (b[dr][dc] === 'p' && dr === 7) b[dr][dc] = 'q';
+      lastMv = { sr, sc, dr, dc };
       return cap;
     };
+
     const aiTurn = () => {
+      if (over) return;
       const all = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (isB(b[r][c])) {
         movesFor(r, c).forEach(([dr, dc]) => {
           const cap = b[dr][dc];
-          const sc = (cap ? VAL[cap.toLowerCase()] * 10 : 0) + (dr >= 3 && dr <= 5 && dc >= 2 && dc <= 5 ? 1.5 : 0) + Math.random() * 0.8;
+          const sc = (cap ? VAL[cap.toLowerCase()] * 10 : 0) + (dr >= 3 && dr <= 5 && dc >= 2 && dc <= 5 ? 1.5 : 0) + Math.random() * 1.1;
           all.push({ sr: r, sc: c, dr, dc, scScore: sc });
         });
       }
-      if (!all.length) { over = true; sfx.win(); sh.showOverlay('CHECKMATE!', 'Black has no legal moves!', '▶ New Game', reset); return; }
+      if (!all.length) {
+        over = true; waitingAi = false; clearInterval(clockInt); sfx.win();
+        sh.showOverlay('CHECKMATE!', `${opp.name} has no legal moves! +16 ELO`, '▶ Find New Opponent', reset);
+        return;
+      }
       all.sort((a, z) => z.scScore - a.scScore);
       const mv = all[0];
-      const cap = doMove(mv.sr, mv.sc, mv.dr, mv.dc); sfx.pop(420); sh.setStat3('WHITE'); draw();
-      if (cap === 'K') { over = true; sfx.lose(); sh.showOverlay('KING CAPTURED', 'Black wins this match!', '▶ Rematch', reset); }
+      const cap = doMove(mv.sr, mv.sc, mv.dr, mv.dc);
+      waitingAi = false;
+      chatMsg = cap && VAL[cap.toLowerCase()] >= 3 ? A.pick(['Gotcha!', 'Nice trade!', 'Watch out!']) : '';
+      sfx.pop(420); sh.setStat3('WHITE'); renderBars(); draw();
+      if (cap === 'K') {
+        over = true; clearInterval(clockInt); chatMsg = 'gg!'; renderBars(); sfx.lose();
+        sh.showOverlay('KING CAPTURED', `${opp.name} (${opp.elo}) won this match!`, '▶ Find New Opponent', reset);
+      }
     };
+
     const draw = () => {
       gridEl.innerHTML = '';
-      const valid = sel ? movesFor(sel[0], sel[1]) : [];
+      const valid = sel && !waitingAi ? movesFor(sel[0], sel[1]) : [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const light = (r + c) % 2 === 0, pc = b[r][c];
         const ok = valid.some(([vr, vc]) => vr === r && vc === c);
+        const isLast = lastMv && ((lastMv.sr === r && lastMv.sc === c) || (lastMv.dr === r && lastMv.dc === c));
+        const bg = ok ? '#196455' : sel && sel[0] === r && sel[1] === c ? '#2563eb' : isLast ? (light ? '#e2c978' : '#7a6932') : light ? '#cbd5e1' : '#334155';
         const btn = document.createElement('button');
-        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:pointer;background:${ok ? '#196455' : sel && sel[0] === r && sel[1] === c ? '#2563eb' : light ? '#cbd5e1' : '#334155'};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};`;
+        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:${waitingAi ? 'wait' : 'pointer'};background:${bg};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};`;
         btn.textContent = SYM[pc] || '';
         btn.onclick = () => {
-          if (over) return;
+          if (over || waitingAi) return;
           if (ok) {
             const cap = doMove(sel[0], sel[1], r, c); sel = null; sfx.pop(600);
-            if (cap) { score += VAL[cap.toLowerCase()]; sh.updateScore(score); }
+            if (cap) {
+              score += VAL[cap.toLowerCase()]; sh.updateScore(score);
+              if (VAL[cap.toLowerCase()] >= 3) chatMsg = A.pick(['Whoa nice move!', 'Ouch!', 'Hmm...']);
+            }
             draw();
-            if (cap === 'k') { over = true; sfx.win(); sh.showOverlay('CHECKMATE!', 'You captured the Black King!', '▶ New Game', reset); return; }
-            sh.setStat3('BLACK...'); setTimeout(aiTurn, 280);
+            if (cap === 'k') {
+              over = true; clearInterval(clockInt); chatMsg = 'gg wp!'; renderBars(); sfx.win();
+              sh.showOverlay('CHECKMATE! 🏆', `You defeated ${opp.name} (${opp.elo})! +18 ELO`, '▶ Find New Opponent', reset);
+              return;
+            }
+            waitingAi = true; sh.setStat3(`${opp.name.slice(0, 8)}...`); renderBars();
+            // Realistic human-like opponent wait time (0.95s to 2.35s)
+            const thinkMs = A.randInt(950, 2350);
+            aiTimer = setTimeout(aiTurn, thinkMs);
           } else if (isW(pc)) { sel = [r, c]; sfx.click(); draw(); }
         };
         gridEl.appendChild(btn);
       }
     };
+
+    const startClock = () => {
+      clearInterval(clockInt);
+      clockInt = setInterval(() => {
+        dotTick++;
+        if (!over && mmScreen.style.display === 'none') {
+          if (waitingAi) bTime = Math.max(0, bTime - 1);
+          else wTime = Math.max(0, wTime - 1);
+          renderBars();
+          if (wTime <= 0) { over = true; clearInterval(clockInt); sfx.lose(); sh.showOverlay('TIME OUT', `${opp.name} won on time!`, '▶ Find New Opponent', reset); }
+        }
+      }, 1000);
+    };
+
+    const runMatchmaking = () => {
+      clearTimers();
+      opp = A.pick(OPPONENTS);
+      const onlineCnt = A.randInt(1180, 1890).toLocaleString();
+      mmScreen.style.display = 'flex';
+      mmScreen.innerHTML = `
+        <div style="width:360px;padding:24px;border-radius:18px;background:#0e172a;border:2px solid rgba(56,232,255,0.45);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.65)">
+          <div style="font-size:11px;letter-spacing:1.6px;color:#38e8ff;font-weight:900;margin-bottom:8px">● ONLINE BLITZ LOBBY • ${onlineCnt} PLAYING</div>
+          <h2 id="mmTitle" style="margin:0 0 12px;font-size:22px;color:#fff">Finding Opponent...</h2>
+          <div id="mmSpinner" style="margin:12px auto 16px;width:64px;height:64px;border-radius:50%;border:4px solid rgba(56,232,255,0.2);border-top-color:#38e8ff;display:grid;place-items:center;font-size:26px">🔍</div>
+          <div id="mmCard" style="padding:12px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:13px;color:#9eb3cc">Matching near 1200 ELO (5+0 Blitz)...</div>
+        </div>
+      `;
+
+      // Stage 1: Searching -> Found opponent!
+      mmTimer1 = setTimeout(() => {
+        sfx.coin();
+        mmScreen.innerHTML = `
+          <div style="width:390px;padding:24px;border-radius:18px;background:#0e172a;border:2px solid #00e08a;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
+            <div style="font-size:11px;letter-spacing:1.6px;color:#00e08a;font-weight:900;margin-bottom:6px">✓ MATCH FOUND! YOU WERE CHOSEN</div>
+            <h2 style="margin:0 0 16px;font-size:20px;color:#ffd166">VS ${opp.name} ${opp.flag}</h2>
+            <div style="display:flex;align-items:center;justify-content:space-around;gap:10px;margin-bottom:18px">
+              <div style="padding:12px 14px;border-radius:12px;background:rgba(56,232,255,0.12);border:1px solid #38e8ff;min-width:130px">
+                <div style="font-size:28px">♔</div>
+                <div style="font-weight:900;color:#fff;font-size:13px">You</div>
+                <div style="font-size:11px;color:#38e8ff">1200 ELO • White</div>
+              </div>
+              <div style="font-weight:900;font-size:18px;color:#ffd166">VS</div>
+              <div style="padding:12px 14px;border-radius:12px;background:rgba(255,209,102,0.12);border:1px solid #ffd166;min-width:130px">
+                <div style="font-size:28px">${opp.ava}</div>
+                <div style="font-weight:900;color:#fff;font-size:13px">${opp.name}</div>
+                <div style="font-size:11px;color:#ffd166">${opp.elo} ELO • Black</div>
+              </div>
+            </div>
+            <button id="mmStartNow" class="dom-btn primary" style="width:100%;padding:10px;font-size:14px">⚔️ Enter Match Now</button>
+          </div>
+        `;
+        const enterMatch = () => {
+          clearTimeout(mmTimer2);
+          mmScreen.style.display = 'none';
+          chatMsg = A.pick(['gl hf!', 'Good luck!', 'Ready!']);
+          renderBars();
+          startClock();
+        };
+        const btn = mmScreen.querySelector('#mmStartNow');
+        if (btn) btn.onclick = enterMatch;
+        mmTimer2 = setTimeout(enterMatch, 1900);
+      }, 1500);
+    };
+
     const reset = () => {
+      clearTimers();
       b = [
         ['r','n','b','q','k','b','n','r'], ['p','p','p','p','p','p','p','p'],
         ['','','','','','','',''], ['','','','','','','',''],
         ['','','','','','','',''], ['','','','','','','',''],
         ['P','P','P','P','P','P','P','P'], ['R','N','B','Q','K','B','N','R'],
       ];
-      sel = null; score = 0; over = false; sh.setStat1(0); sh.setStat3('WHITE'); sh.hideOverlay(); draw();
+      sel = null; score = 0; over = false; waitingAi = false; lastMv = null;
+      wTime = 300; bTime = 300; chatMsg = '';
+      sh.setStat1(0); sh.setStat3('WHITE'); sh.hideOverlay();
+      draw(); renderBars(); runMatchmaking();
     };
     sh.onRestart = reset;
     reset();
