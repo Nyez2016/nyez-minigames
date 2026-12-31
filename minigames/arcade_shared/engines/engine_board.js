@@ -258,9 +258,9 @@
     reset();
   });
 
-  // 52. ROYAL CHESS (ONLINE-STYLE MATCHMAKING + HUMAN-PACED 8x8 CHESS)
+  // 52. ROYAL CHESS (ONLINE-STYLE MATCHMAKING + FULL FIDE CHESS RULES)
   A.register('chess_blitz', () => {
-    const sh = A.createShell({ id: 'chess_blitz', title: 'Royal Chess', genre: 'ONLINE BLITZ CHESS', stat1Label: 'MATERIAL', stat3Label: 'TURN', hint: 'You play White • Click a piece & move to any highlighted square • Capture the Black King!' });
+    const sh = A.createShell({ id: 'chess_blitz', title: 'Royal Chess', genre: 'ONLINE BLITZ CHESS', stat1Label: 'MATERIAL', stat3Label: 'TURN', hint: 'Official Chess Rules: Check, Checkmate, Stalemate, Castling, En Passant & Promotion!' });
     const dom = sh.makeDomStage();
 
     const OPPONENTS = [
@@ -280,7 +280,6 @@
     wrap.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;';
     dom.appendChild(wrap);
 
-    // Top Opponent Bar
     const oppBar = document.createElement('div');
     oppBar.style.cssText = 'width:454px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.12);';
     wrap.appendChild(oppBar);
@@ -289,23 +288,28 @@
     gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(8,54px);gap:1px;padding:8px;background:#1e293b;border-radius:14px;border:2px solid rgba(255,209,102,0.35);box-shadow:0 16px 40px rgba(0,0,0,0.45);';
     wrap.appendChild(gridEl);
 
-    // Bottom Player Bar
     const youBar = document.createElement('div');
     youBar.style.cssText = 'width:454px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,232,255,0.28);';
     wrap.appendChild(youBar);
 
-    // Multiplayer Matchmaking Modal Overlay (inside stage)
+    // Multiplayer Matchmaking Modal Overlay
     const mmScreen = document.createElement('div');
     mmScreen.style.cssText = 'position:absolute;inset:-14px;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,0.88);backdrop-filter:blur(10px);border-radius:16px;';
     wrap.appendChild(mmScreen);
 
+    // Pawn Promotion Picker Overlay
+    const promoModal = document.createElement('div');
+    promoModal.style.cssText = 'position:absolute;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(6,10,22,0.75);backdrop-filter:blur(4px);border-radius:16px;';
+    wrap.appendChild(promoModal);
+
     const SYM = { P:'♙', R:'♖', N:'♘', B:'♗', Q:'♕', K:'♔', p:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚' };
-    const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-    const isW = (ch) => ch && ch === ch.toUpperCase();
-    const isB = (ch) => ch && ch === ch.toLowerCase();
+    const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    const isW = (ch) => !!ch && ch === ch.toUpperCase();
+    const isB = (ch) => !!ch && ch === ch.toLowerCase();
     const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
 
     let b, sel, score, over, waitingAi = false, opp = OPPONENTS[0], lastMv = null;
+    let rights, epSq, halfMove;
     let wTime = 300, bTime = 300, chatMsg = '', aiTimer = null, mmTimer1 = null, mmTimer2 = null, clockInt = null, dotTick = 0;
 
     const clearTimers = () => {
@@ -313,13 +317,179 @@
       clearInterval(clockInt);
     };
 
+    const cloneBoard = (bd) => bd.map(row => row.slice());
+    const findKing = (bd, white) => {
+      const k = white ? 'K' : 'k';
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (bd[r][c] === k) return [r, c];
+      return null;
+    };
+
+    const isSquareAttacked = (bd, tr, tc, byWhite) => {
+      // Pawns
+      const pRow = byWhite ? tr + 1 : tr - 1;
+      const pChar = byWhite ? 'P' : 'p';
+      if (pRow >= 0 && pRow < 8) {
+        if (tc > 0 && bd[pRow][tc - 1] === pChar) return true;
+        if (tc < 7 && bd[pRow][tc + 1] === pChar) return true;
+      }
+      // Knights
+      const nChar = byWhite ? 'N' : 'n';
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = tr + dr, nc = tc + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bd[nr][nc] === nChar) return true;
+      }
+      // King
+      const kChar = byWhite ? 'K' : 'k';
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = tr + dr, nc = tc + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bd[nr][nc] === kChar) return true;
+      }
+      // Rooks / Queens (orthogonal)
+      const rChar = byWhite ? 'R' : 'r', qChar = byWhite ? 'Q' : 'q', bChar = byWhite ? 'B' : 'b';
+      for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        let nr = tr + dr, nc = tc + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const ch = bd[nr][nc];
+          if (ch) { if (ch === rChar || ch === qChar) return true; break; }
+          nr += dr; nc += dc;
+        }
+      }
+      // Bishops / Queens (diagonal)
+      for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+        let nr = tr + dr, nc = tc + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const ch = bd[nr][nc];
+          if (ch) { if (ch === bChar || ch === qChar) return true; break; }
+          nr += dr; nc += dc;
+        }
+      }
+      return false;
+    };
+
+    const inCheck = (bd, white) => {
+      const k = findKing(bd, white);
+      return k ? isSquareAttacked(bd, k[0], k[1], !white) : false;
+    };
+
+    const applyMoveOn = (bd, mv, promoChar = null) => {
+      const nb = cloneBoard(bd);
+      const pc = nb[mv.sr][mv.sc];
+      let cap = nb[mv.dr][mv.dc];
+      nb[mv.dr][mv.dc] = pc;
+      nb[mv.sr][mv.sc] = '';
+      // En passant capture removes the passed pawn
+      if (mv.ep) {
+        cap = nb[mv.sr][mv.dc];
+        nb[mv.sr][mv.dc] = '';
+      }
+      // Castling moves the rook
+      if (mv.castle === 'K') { nb[mv.sr][5] = nb[mv.sr][7]; nb[mv.sr][7] = ''; }
+      if (mv.castle === 'Q') { nb[mv.sr][3] = nb[mv.sr][0]; nb[mv.sr][0] = ''; }
+      // Promotion
+      if (pc === 'P' && mv.dr === 0) nb[mv.dr][mv.dc] = promoChar || 'Q';
+      if (pc === 'p' && mv.dr === 7) nb[mv.dr][mv.dc] = promoChar || 'q';
+      return { nb, cap };
+    };
+
+    const legalMovesForOn = (bd, r, c, cr, ep) => {
+      const pc = bd[r][c]; if (!pc) return [];
+      const w = isW(pc), t = pc.toLowerCase(), pseudo = [];
+      const push = (dr, dc, extra = {}) => pseudo.push({ sr: r, sc: c, dr, dc, ...extra });
+      const add = (nr, nc) => {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+        const tgt = bd[nr][nc];
+        if (!tgt) { push(nr, nc); return true; }
+        if (isW(tgt) !== w) push(nr, nc);
+        return false;
+      };
+      if (t === 'p') {
+        const d = w ? -1 : 1, start = w ? 6 : 1;
+        if (r + d >= 0 && r + d < 8 && !bd[r + d][c]) {
+          push(r + d, c);
+          if (r === start && !bd[r + d * 2][c]) push(r + d * 2, c, { dbl: true });
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + d, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            if (bd[nr][nc] && isW(bd[nr][nc]) !== w) push(nr, nc);
+            else if (ep && ep[0] === nr && ep[1] === nc) push(nr, nc, { ep: true });
+          }
+        }
+      } else if (t === 'n') {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
+      } else if (t === 'k') {
+        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
+        // Official Castling Rules (not in check, clear path, no attacked pass-through squares)
+        const homeR = w ? 7 : 0;
+        if (r === homeR && c === 4 && !isSquareAttacked(bd, homeR, 4, !w)) {
+          if ((w ? cr.wK : cr.bK) && !bd[homeR][5] && !bd[homeR][6] && bd[homeR][7] === (w ? 'R' : 'r') &&
+              !isSquareAttacked(bd, homeR, 5, !w) && !isSquareAttacked(bd, homeR, 6, !w)) {
+            push(homeR, 6, { castle: 'K' });
+          }
+          if ((w ? cr.wQ : cr.bQ) && !bd[homeR][3] && !bd[homeR][2] && !bd[homeR][1] && bd[homeR][0] === (w ? 'R' : 'r') &&
+              !isSquareAttacked(bd, homeR, 3, !w) && !isSquareAttacked(bd, homeR, 2, !w)) {
+            push(homeR, 2, { castle: 'Q' });
+          }
+        }
+      } else {
+        const dirs = t === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : t === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+        dirs.forEach(([dr, dc]) => { let nr = r + dr, nc = c + dc; while (add(nr, nc)) { nr += dr; nc += dc; } });
+      }
+      // Filter: ONLY moves that keep your King safe from Check!
+      return pseudo.filter(mv => !inCheck(applyMoveOn(bd, mv).nb, w));
+    };
+
+    const allLegalMoves = (bd, white, cr, ep) => {
+      const out = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const ch = bd[r][c];
+        if (ch && isW(ch) === white) {
+          legalMovesForOn(bd, r, c, cr, ep).forEach(mv => out.push(mv));
+        }
+      }
+      return out;
+    };
+
+    const isInsufficientMaterial = (bd) => {
+      const pcs = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const ch = bd[r][c];
+        if (ch && ch.toLowerCase() !== 'k') pcs.push(ch.toLowerCase());
+      }
+      if (pcs.length === 0) return true;
+      if (pcs.length === 1 && (pcs[0] === 'n' || pcs[0] === 'b')) return true;
+      return false;
+    };
+
+    const commitMove = (mv, promoChar = null) => {
+      const pc = b[mv.sr][mv.sc];
+      const { nb, cap } = applyMoveOn(b, mv, promoChar);
+      b = nb;
+      // Update castling rights
+      if (pc === 'K') { rights.wK = false; rights.wQ = false; }
+      if (pc === 'k') { rights.bK = false; rights.bQ = false; }
+      if ((mv.sr === 7 && mv.sc === 7) || (mv.dr === 7 && mv.dc === 7)) rights.wK = false;
+      if ((mv.sr === 7 && mv.sc === 0) || (mv.dr === 7 && mv.dc === 0)) rights.wQ = false;
+      if ((mv.sr === 0 && mv.sc === 7) || (mv.dr === 0 && mv.dc === 7)) rights.bK = false;
+      if ((mv.sr === 0 && mv.sc === 0) || (mv.dr === 0 && mv.dc === 0)) rights.bQ = false;
+      // Update en passant square
+      epSq = mv.dbl ? [(mv.sr + mv.dr) / 2, mv.sc] : null;
+      // 50-move clock
+      halfMove = (pc.toLowerCase() === 'p' || cap) ? 0 : halfMove + 1;
+      lastMv = { sr: mv.sr, sc: mv.sc, dr: mv.dr, dc: mv.dc };
+      return cap;
+    };
+
     const renderBars = () => {
       const dots = '.'.repeat((dotTick % 3) + 1);
+      const wChk = !over && inCheck(b, true);
+      const bChk = !over && inCheck(b, false);
       oppBar.innerHTML = `
         <div style="display:flex;align-items:center;gap:10px">
-          <div style="width:34px;height:34px;border-radius:10px;background:#1e293b;border:2px solid ${waitingAi ? '#ffd166' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">${opp.ava}</div>
+          <div style="width:34px;height:34px;border-radius:10px;background:#1e293b;border:2px solid ${bChk ? '#ff3b5c' : waitingAi ? '#ffd166' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">${opp.ava}</div>
           <div>
-            <div style="font-weight:800;font-size:13px;color:#fff">${opp.name} <span style="color:#94a3b8;font-weight:600">(${opp.elo})</span> ${opp.flag}</div>
+            <div style="font-weight:800;font-size:13px;color:#fff">${opp.name} <span style="color:#94a3b8;font-weight:600">(${opp.elo})</span> ${opp.flag} ${bChk ? '<span style="color:#ff3b5c;font-weight:900">• CHECK!</span>' : ''}</div>
             <div style="font-size:11px;color:${waitingAi ? '#ffd166' : '#00e08a'}">${waitingAi ? `Thinking${dots}` : chatMsg ? `💬 "${chatMsg}"` : `● Online • ${opp.ping}ms`}</div>
           </div>
         </div>
@@ -327,107 +497,152 @@
       `;
       youBar.innerHTML = `
         <div style="display:flex;align-items:center;gap:10px">
-          <div style="width:34px;height:34px;border-radius:10px;background:#0e2a47;border:2px solid ${!waitingAi && !over ? '#38e8ff' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">♔</div>
+          <div style="width:34px;height:34px;border-radius:10px;background:#0e2a47;border:2px solid ${wChk ? '#ff3b5c' : !waitingAi && !over ? '#38e8ff' : 'rgba(255,255,255,0.16)'};display:grid;place-items:center;font-size:1.15rem">♔</div>
           <div>
-            <div style="font-weight:800;font-size:13px;color:#fff">You <span style="color:#38e8ff;font-weight:700">(1200)</span></div>
-            <div style="font-size:11px;color:${!waitingAi && !over ? '#38e8ff' : '#94a3b8'}">${over ? 'Match Finished' : waitingAi ? 'Waiting for opponent...' : '⚡ Your Move (White)'}</div>
+            <div style="font-weight:800;font-size:13px;color:#fff">You <span style="color:#38e8ff;font-weight:700">(1200)</span> ${wChk ? '<span style="color:#ff3b5c;font-weight:900">• IN CHECK!</span>' : ''}</div>
+            <div style="font-size:11px;color:${wChk ? '#ff3b5c' : !waitingAi && !over ? '#38e8ff' : '#94a3b8'}">${over ? 'Match Finished' : waitingAi ? 'Waiting for opponent...' : wChk ? '⚠️ Protect your King!' : '⚡ Your Move (White)'}</div>
           </div>
         </div>
         <div style="font-family:monospace;font-weight:900;font-size:15px;padding:5px 10px;border-radius:8px;background:${!waitingAi && !over ? '#38e8ff' : '#0f172a'};color:${!waitingAi && !over ? '#061420' : '#e2e8f0'}">${fmtClock(wTime)}</div>
       `;
     };
 
-    const movesFor = (r, c) => {
-      const pc = b[r][c]; if (!pc) return [];
-      const w = isW(pc), t = pc.toLowerCase(), ms = [];
-      const add = (nr, nc) => {
-        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
-        const tgt = b[nr][nc];
-        if (!tgt) { ms.push([nr, nc]); return true; }
-        if (isW(tgt) !== w) ms.push([nr, nc]);
-        return false;
-      };
-      if (t === 'p') {
-        const d = w ? -1 : 1, start = w ? 6 : 1;
-        if (r + d >= 0 && r + d < 8 && !b[r + d][c]) { ms.push([r + d, c]); if (r === start && !b[r + d * 2][c]) ms.push([r + d * 2, c]); }
-        for (const dc of [-1, 1]) { const nr = r + d, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] && isW(b[nr][nc]) !== w) ms.push([nr, nc]); }
-      } else if (t === 'n') {
-        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
-      } else if (t === 'k') {
-        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
-      } else {
-        const dirs = t === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : t === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
-        dirs.forEach(([dr, dc]) => { let nr = r + dr, nc = c + dc; while (add(nr, nc)) { nr += dr; nc += dc; } });
+    const checkEndState = (nextIsWhite) => {
+      const legal = allLegalMoves(b, nextIsWhite, rights, epSq);
+      if (legal.length === 0) {
+        over = true; waitingAi = false; clearInterval(clockInt);
+        if (inCheck(b, nextIsWhite)) {
+          if (nextIsWhite) {
+            chatMsg = 'gg!'; renderBars(); sfx.lose();
+            sh.showOverlay('CHECKMATE!', `${opp.name} (${opp.elo}) checkmated your King!`, '▶ Find New Opponent', reset);
+          } else {
+            chatMsg = 'gg wp!'; renderBars(); sfx.win();
+            sh.showOverlay('CHECKMATE! 🏆', `You checkmated ${opp.name} (${opp.elo})! +18 ELO`, '▶ Find New Opponent', reset);
+          }
+        } else {
+          chatMsg = 'Draw! gg'; renderBars(); sfx.click();
+          sh.showOverlay('STALEMATE — DRAW', 'No legal moves left and King is not in check!', '▶ Find New Opponent', reset);
+        }
+        return true;
       }
-      return ms;
+      if (isInsufficientMaterial(b) || halfMove >= 100) {
+        over = true; waitingAi = false; clearInterval(clockInt); renderBars(); sfx.click();
+        sh.showOverlay('DRAW!', halfMove >= 100 ? '50-Move Rule Draw!' : 'Insufficient checkmating material!', '▶ Find New Opponent', reset);
+        return true;
+      }
+      return false;
     };
 
-    const doMove = (sr, sc, dr, dc) => {
-      const cap = b[dr][dc];
-      b[dr][dc] = b[sr][sc]; b[sr][sc] = '';
-      if (b[dr][dc] === 'P' && dr === 0) b[dr][dc] = 'Q';
-      if (b[dr][dc] === 'p' && dr === 7) b[dr][dc] = 'q';
-      lastMv = { sr, sc, dr, dc };
-      return cap;
+    const evalBoardBlack = (bd) => {
+      let s = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const ch = bd[r][c]; if (!ch) continue;
+        const v = VAL[ch.toLowerCase()] || 0;
+        const center = (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 0.25 : 0;
+        s += isB(ch) ? (v + center) : -(v + center);
+      }
+      return s;
     };
 
     const aiTurn = () => {
       if (over) return;
-      const all = [];
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (isB(b[r][c])) {
-        movesFor(r, c).forEach(([dr, dc]) => {
-          const cap = b[dr][dc];
-          const sc = (cap ? VAL[cap.toLowerCase()] * 10 : 0) + (dr >= 3 && dr <= 5 && dc >= 2 && dc <= 5 ? 1.5 : 0) + Math.random() * 1.1;
-          all.push({ sr: r, sc: c, dr, dc, scScore: sc });
-        });
+      const legal = allLegalMoves(b, false, rights, epSq);
+      if (!legal.length) { checkEndState(false); return; }
+
+      // 2-ply tactical evaluation (avoids blundering pieces & spots checkmates!)
+      let bestScore = -1e9, bestMoves = [];
+      for (const mv of legal) {
+        const { nb } = applyMoveOn(b, mv, 'q');
+        const wReplies = allLegalMoves(nb, true, rights, null);
+        let sc;
+        if (wReplies.length === 0) {
+          sc = inCheck(nb, true) ? 9999 : 0; // Checkmate or Stalemate
+        } else {
+          let worstForBlack = 1e9;
+          for (const wm of wReplies) {
+            const { nb: nb2 } = applyMoveOn(nb, wm, 'Q');
+            const val = evalBoardBlack(nb2);
+            if (val < worstForBlack) worstForBlack = val;
+          }
+          sc = worstForBlack + (mv.castle ? 0.6 : 0) + (inCheck(nb, true) ? 0.35 : 0) + Math.random() * 0.18;
+        }
+        if (sc > bestScore) { bestScore = sc; bestMoves = [mv]; }
+        else if (sc > bestScore - 0.08) bestMoves.push(mv);
       }
-      if (!all.length) {
-        over = true; waitingAi = false; clearInterval(clockInt); sfx.win();
-        sh.showOverlay('CHECKMATE!', `${opp.name} has no legal moves! +16 ELO`, '▶ Find New Opponent', reset);
-        return;
-      }
-      all.sort((a, z) => z.scScore - a.scScore);
-      const mv = all[0];
-      const cap = doMove(mv.sr, mv.sc, mv.dr, mv.dc);
+
+      const pickMv = A.pick(bestMoves);
+      const cap = commitMove(pickMv, 'q');
       waitingAi = false;
-      chatMsg = cap && VAL[cap.toLowerCase()] >= 3 ? A.pick(['Gotcha!', 'Nice trade!', 'Watch out!']) : '';
-      sfx.pop(420); sh.setStat3('WHITE'); renderBars(); draw();
-      if (cap === 'K') {
-        over = true; clearInterval(clockInt); chatMsg = 'gg!'; renderBars(); sfx.lose();
-        sh.showOverlay('KING CAPTURED', `${opp.name} (${opp.elo}) won this match!`, '▶ Find New Opponent', reset);
+      const givesCheck = inCheck(b, true);
+      chatMsg = givesCheck ? 'Check!' : cap && VAL[cap.toLowerCase()] >= 3 ? A.pick(['Gotcha!', 'Nice trade!', 'Watch out!']) : '';
+      sfx[givesCheck ? 'boom' : 'pop'](givesCheck ? 300 : 420);
+      sh.setStat3(givesCheck ? 'CHECK!' : 'WHITE');
+      draw(); renderBars();
+      checkEndState(true);
+    };
+
+    const finishWhiteMove = (mv, promoChar = null) => {
+      const cap = commitMove(mv, promoChar);
+      sel = null;
+      const givesCheck = inCheck(b, false);
+      sfx[givesCheck ? 'coin' : 'pop'](600);
+      if (cap) {
+        score += VAL[cap.toLowerCase()]; sh.updateScore(score);
+        if (VAL[cap.toLowerCase()] >= 3) chatMsg = A.pick(['Whoa nice move!', 'Ouch!', 'Hmm...']);
       }
+      draw();
+      if (checkEndState(false)) return;
+      waitingAi = true; sh.setStat3(givesCheck ? 'CHECK!' : `${opp.name.slice(0, 8)}...`); renderBars();
+      const thinkMs = A.randInt(950, 2250);
+      aiTimer = setTimeout(aiTurn, thinkMs);
+    };
+
+    const openPromoPicker = (mv) => {
+      promoModal.style.display = 'flex';
+      promoModal.innerHTML = `
+        <div style="padding:18px 22px;border-radius:16px;background:#0e172a;border:2px solid #ffd166;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,0.7)">
+          <div style="font-size:12px;font-weight:900;color:#ffd166;letter-spacing:1.2px;margin-bottom:10px">PAWN PROMOTION — CHOOSE PIECE</div>
+          <div style="display:flex;gap:10px">
+            ${[['Q','♕','Queen'],['R','♖','Rook'],['B','♗','Bishop'],['N','♘','Knight']].map(([ch, sym, lbl]) =>
+              `<button data-p="${ch}" style="width:74px;padding:10px 6px;border-radius:10px;border:1px solid rgba(56,232,255,0.4);background:#1e293b;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:2rem">${sym}</span><span style="font-size:11px;font-weight:700">${lbl}</span></button>`
+            ).join('')}
+          </div>
+        </div>
+      `;
+      promoModal.querySelectorAll('[data-p]').forEach(btn => {
+        btn.onclick = () => {
+          promoModal.style.display = 'none';
+          finishWhiteMove(mv, btn.dataset.p);
+        };
+      });
     };
 
     const draw = () => {
       gridEl.innerHTML = '';
-      const valid = sel && !waitingAi ? movesFor(sel[0], sel[1]) : [];
+      const valid = sel && !waitingAi ? legalMovesForOn(b, sel[0], sel[1], rights, epSq) : [];
+      const wKing = inCheck(b, true) ? findKing(b, true) : null;
+      const bKing = inCheck(b, false) ? findKing(b, false) : null;
+
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const light = (r + c) % 2 === 0, pc = b[r][c];
-        const ok = valid.some(([vr, vc]) => vr === r && vc === c);
+        const mv = valid.find(m => m.dr === r && m.dc === c);
         const isLast = lastMv && ((lastMv.sr === r && lastMv.sc === c) || (lastMv.dr === r && lastMv.dc === c));
-        const bg = ok ? '#196455' : sel && sel[0] === r && sel[1] === c ? '#2563eb' : isLast ? (light ? '#e2c978' : '#7a6932') : light ? '#cbd5e1' : '#334155';
+        const isChkKing = (wKing && wKing[0] === r && wKing[1] === c) || (bKing && bKing[0] === r && bKing[1] === c);
+        const bg = isChkKing ? '#dc2626' : mv ? (mv.castle ? '#0d9488' : '#196455') : sel && sel[0] === r && sel[1] === c ? '#2563eb' : isLast ? (light ? '#e2c978' : '#7a6932') : light ? '#cbd5e1' : '#334155';
         const btn = document.createElement('button');
-        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:${waitingAi ? 'wait' : 'pointer'};background:${bg};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};`;
-        btn.textContent = SYM[pc] || '';
+        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:${waitingAi ? 'wait' : 'pointer'};background:${bg};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};position:relative;`;
+        btn.textContent = SYM[pc] || (mv ? '•' : '');
+        if (!pc && mv) { btn.style.color = 'rgba(255,255,255,0.55)'; btn.style.fontSize = '1.4rem'; }
         btn.onclick = () => {
           if (over || waitingAi) return;
-          if (ok) {
-            const cap = doMove(sel[0], sel[1], r, c); sel = null; sfx.pop(600);
-            if (cap) {
-              score += VAL[cap.toLowerCase()]; sh.updateScore(score);
-              if (VAL[cap.toLowerCase()] >= 3) chatMsg = A.pick(['Whoa nice move!', 'Ouch!', 'Hmm...']);
-            }
-            draw();
-            if (cap === 'k') {
-              over = true; clearInterval(clockInt); chatMsg = 'gg wp!'; renderBars(); sfx.win();
-              sh.showOverlay('CHECKMATE! 🏆', `You defeated ${opp.name} (${opp.elo})! +18 ELO`, '▶ Find New Opponent', reset);
-              return;
-            }
-            waitingAi = true; sh.setStat3(`${opp.name.slice(0, 8)}...`); renderBars();
-            // Realistic human-like opponent wait time (0.95s to 2.35s)
-            const thinkMs = A.randInt(950, 2350);
-            aiTimer = setTimeout(aiTurn, thinkMs);
-          } else if (isW(pc)) { sel = [r, c]; sfx.click(); draw(); }
+          if (mv) {
+            if (b[mv.sr][mv.sc] === 'P' && mv.dr === 0) { openPromoPicker(mv); return; }
+            finishWhiteMove(mv);
+          } else if (isW(pc)) {
+            sel = [r, c]; sfx.click(); draw();
+          } else {
+            sel = null; draw();
+          }
         };
         gridEl.appendChild(btn);
       }
@@ -442,6 +657,7 @@
           else wTime = Math.max(0, wTime - 1);
           renderBars();
           if (wTime <= 0) { over = true; clearInterval(clockInt); sfx.lose(); sh.showOverlay('TIME OUT', `${opp.name} won on time!`, '▶ Find New Opponent', reset); }
+          if (bTime <= 0) { over = true; clearInterval(clockInt); sfx.win(); sh.showOverlay('OPPONENT FLAGGED! 🏆', `${opp.name} ran out of time! +15 ELO`, '▶ Find New Opponent', reset); }
         }
       }, 1000);
     };
@@ -460,9 +676,7 @@
         </div>
       `;
 
-      // Stage 1: Searching -> Found opponent!
       mmTimer1 = setTimeout(() => {
-        sfx.coin();
         mmScreen.innerHTML = `
           <div style="width:390px;padding:24px;border-radius:18px;background:#0e172a;border:2px solid #00e08a;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
             <div style="font-size:11px;letter-spacing:1.6px;color:#00e08a;font-weight:900;margin-bottom:6px">✓ MATCH FOUND! YOU WERE CHOSEN</div>
@@ -491,19 +705,22 @@
           startClock();
         };
         const btn = mmScreen.querySelector('#mmStartNow');
-        if (btn) btn.onclick = enterMatch;
+        if (btn) btn.onclick = () => { sfx.click(); enterMatch(); };
         mmTimer2 = setTimeout(enterMatch, 1900);
       }, 1500);
     };
 
     const reset = () => {
       clearTimers();
+      promoModal.style.display = 'none';
       b = [
         ['r','n','b','q','k','b','n','r'], ['p','p','p','p','p','p','p','p'],
         ['','','','','','','',''], ['','','','','','','',''],
         ['','','','','','','',''], ['','','','','','','',''],
         ['P','P','P','P','P','P','P','P'], ['R','N','B','Q','K','B','N','R'],
       ];
+      rights = { wK: true, wQ: true, bK: true, bQ: true };
+      epSq = null; halfMove = 0;
       sel = null; score = 0; over = false; waitingAi = false; lastMv = null;
       wTime = 300; bTime = 300; chatMsg = '';
       sh.setStat1(0); sh.setStat3('WHITE'); sh.hideOverlay();
