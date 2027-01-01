@@ -26,13 +26,11 @@
         this.master.gain.value = this.muted ? 0 : 0.36;
         this.master.connect(this.ctx.destination);
 
-        // Shared white noise buffer for pressurized ODM gas & Titan steam
         const len = this.ctx.sampleRate * 2;
         this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-        // Continuous ODM Gas Thruster loop (gain-modulated)
         const gasSrc = this.ctx.createBufferSource();
         gasSrc.buffer = this.noiseBuf;
         gasSrc.loop = true;
@@ -68,7 +66,6 @@
       this.init();
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      // Metallic anchor latch CLANK + wire zip
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'triangle';
@@ -94,7 +91,6 @@
       this.init();
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      // Razor ultrahard steel SHING!
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'sawtooth';
@@ -120,7 +116,6 @@
       this.init();
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      // Deep cinematic impact + sizzling steam hiss
       const sub = this.ctx.createOscillator();
       const sg = this.ctx.createGain();
       sub.type = 'sine';
@@ -185,6 +180,22 @@
       osc.start(now); osc.stop(now + 0.9);
     }
 
+    fanfare() {
+      this.init();
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [392, 493.88, 587.33, 783.99].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.11);
+        g.gain.setValueAtTime(0.24, now + i * 0.11);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.48);
+        o.connect(g); g.connect(this.master);
+        o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.5);
+      });
+    }
+
     reload() {
       this.init();
       if (!this.ctx || this.muted) return;
@@ -205,7 +216,6 @@
       this.init();
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      // Blinding electric crackle + thunderous sub-bass drop + Attack Titan roar!
       const n = this.ctx.createBufferSource();
       n.buffer = this.noiseBuf;
       const bp = this.ctx.createBiquadFilter();
@@ -229,8 +239,6 @@
       sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
       sub.connect(lp); lp.connect(sg); sg.connect(this.master);
       sub.start(now); sub.stop(now + 1.2);
-
-      // Iconic Attack Titan battle roar
       setTimeout(() => this.roar(), 180);
     }
 
@@ -248,7 +256,6 @@
       o.connect(g); g.connect(this.master);
       o.start(now); o.stop(now + 0.35);
 
-      // Crystal hardening chime
       const c = this.ctx.createOscillator();
       const cg = this.ctx.createGain();
       c.type = 'sine';
@@ -264,7 +271,7 @@
   const audio = new AotAudio();
 
   // =========================================================================
-  // 2. PROCEDURAL PHOTOREALISTIC PBR TEXTURE FACTORY (DIFFUSE + BUMP MAPS)
+  // 2. PROCEDURAL PHOTOREALISTIC PBR TEXTURES (DIFFUSE + BUMP MAPS)
   // =========================================================================
   function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1, isColor = true) {
     const c = document.createElement('canvas');
@@ -280,101 +287,139 @@
     return tex;
   }
 
-  // Weathered Ashlar Limestone (50m Wall Maria)
   function createWallTextures() {
     const drawBlocks = (ctx, w, h, bump) => {
       ctx.fillStyle = bump ? '#161616' : '#3a352e';
       ctx.fillRect(0, 0, w, h);
-      const rows = 10, cols = 5;
-      const rh = h / rows, cw = w / cols;
+      const rows = 10, cols = 5, rh = h / rows, cw = w / cols;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) * (cw * 0.5);
         for (let c = -1; c <= cols; c++) {
           const x = c * cw + off, y = r * rh;
           const v = 96 + Math.floor(Math.sin(r * 7.1 + c * 3.7) * 16 + Math.random() * 14);
-          if (bump) {
-            ctx.fillStyle = `rgb(${v + 60},${v + 60},${v + 60})`;
-          } else {
-            ctx.fillStyle = `rgb(${v + 14},${v + 8},${v - 4})`;
-          }
+          ctx.fillStyle = bump ? `rgb(${v + 60},${v + 60},${v + 60})` : `rgb(${v + 14},${v + 8},${v - 4})`;
           ctx.fillRect(x + 3, y + 3, cw - 6, rh - 6);
-          for (let s = 0; s < 22; s++) {
-            const sx = x + 4 + Math.random() * (cw - 8);
-            const sy = y + 4 + Math.random() * (rh - 8);
-            ctx.fillStyle = bump ? 'rgba(0,0,0,0.22)' : (Math.random() < 0.55 ? 'rgba(22,18,14,0.22)' : 'rgba(220,210,190,0.12)');
-            ctx.fillRect(sx, sy, 3 + Math.random() * 6, 2 + Math.random() * 4);
-          }
         }
       }
       if (!bump) {
-        for (let i = 0; i < 36; i++) {
+        for (let i = 0; i < 30; i++) {
           const gx = Math.random() * w;
           const grad = ctx.createLinearGradient(gx, 0, gx, h);
-          grad.addColorStop(0, 'rgba(20,22,18,0.38)');
-          grad.addColorStop(0.55, 'rgba(32,36,26,0.12)');
-          grad.addColorStop(1, 'rgba(24,38,18,0.44)');
+          grad.addColorStop(0, 'rgba(20,22,18,0.36)');
+          grad.addColorStop(1, 'rgba(24,38,18,0.4)');
           ctx.fillStyle = grad;
-          ctx.fillRect(gx, 0, 6 + Math.random() * 18, h);
+          ctx.fillRect(gx, 0, 6 + Math.random() * 16, h);
         }
       }
     };
     return {
-      map: makeCanvasTex(512, 512, (ctx, w, h) => drawBlocks(ctx, w, h, false), 14, 3, true),
-      bump: makeCanvasTex(512, 512, (ctx, w, h) => drawBlocks(ctx, w, h, true), 14, 3, false),
+      map: makeCanvasTex(512, 512, (ctx, w, h) => drawBlocks(ctx, w, h, false), 4, 2, true),
+      bump: makeCanvasTex(512, 512, (ctx, w, h) => drawBlocks(ctx, w, h, true), 4, 2, false),
     };
   }
 
-  // Shiganshina Cobblestone Plaza & Streets (rich worn slate-sandstone)
-  function createCobbleTextures() {
-    const drawCobble = (ctx, w, h, bump) => {
-      ctx.fillStyle = bump ? '#121212' : '#2a2621';
+  function createGrassTextures() {
+    const draw = (ctx, w, h, bump) => {
+      ctx.fillStyle = bump ? '#606060' : '#3d582c';
       ctx.fillRect(0, 0, w, h);
-      const rows = 14, cols = 10;
-      const rh = h / rows, cw = w / cols;
+      for (let i = 0; i < 900; i++) {
+        const x = Math.random() * w, y = Math.random() * h;
+        if (bump) {
+          const b = 70 + Math.floor(Math.random() * 120);
+          ctx.fillStyle = `rgb(${b},${b},${b})`;
+        } else {
+          const g = 72 + Math.floor(Math.random() * 44);
+          ctx.fillStyle = `rgb(${Math.floor(g * 0.72)},${g},${Math.floor(g * 0.42)})`;
+        }
+        ctx.fillRect(x, y, 4 + Math.random() * 12, 3 + Math.random() * 8);
+      }
+    };
+    return {
+      map: makeCanvasTex(512, 512, (ctx, w, h) => draw(ctx, w, h, false), 48, 48, true),
+      bump: makeCanvasTex(512, 512, (ctx, w, h) => draw(ctx, w, h, true), 48, 48, false),
+    };
+  }
+
+  function createCobbleTextures() {
+    const draw = (ctx, w, h, bump) => {
+      ctx.fillStyle = bump ? '#141414' : '#2d2823';
+      ctx.fillRect(0, 0, w, h);
+      const rows = 12, cols = 9, rh = h / rows, cw = w / cols;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) * (cw * 0.5);
         for (let c = -1; c <= cols; c++) {
-          const x = c * cw + off + 2, y = r * rh + 2;
-          const shade = 68 + Math.floor(Math.random() * 28);
-          ctx.fillStyle = bump ? `rgb(${shade + 95},${shade + 95},${shade + 95})` : `rgb(${shade + 12},${shade + 6},${shade - 2})`;
+          const shade = 72 + Math.floor(Math.random() * 28);
+          ctx.fillStyle = bump ? `rgb(${shade + 90},${shade + 90},${shade + 90})` : `rgb(${shade + 12},${shade + 6},${shade - 2})`;
           ctx.beginPath();
-          ctx.roundRect(x, y, cw - 4, rh - 4, 5);
-          ctx.fill();
-        }
-      }
-      if (!bump) {
-        for (let i = 0; i < 45; i++) {
-          ctx.fillStyle = Math.random() < 0.45 ? 'rgba(42,56,28,0.18)' : 'rgba(130,112,88,0.14)';
-          ctx.beginPath();
-          ctx.arc(Math.random() * w, Math.random() * h, 14 + Math.random() * 34, 0, Math.PI * 2);
+          ctx.roundRect(c * cw + off + 2, r * rh + 2, cw - 4, rh - 4, 4);
           ctx.fill();
         }
       }
     };
     return {
-      map: makeCanvasTex(512, 512, (ctx, w, h) => drawCobble(ctx, w, h, false), 34, 34, true),
-      bump: makeCanvasTex(512, 512, (ctx, w, h) => drawCobble(ctx, w, h, true), 34, 34, false),
+      map: makeCanvasTex(256, 256, (ctx, w, h) => draw(ctx, w, h, false), 14, 14, true),
+      bump: makeCanvasTex(256, 256, (ctx, w, h) => draw(ctx, w, h, true), 14, 14, false),
     };
   }
 
-  // Leafy Natural Oak/Cypress Foliage Texture + Bump
+  function createRoofTextures() {
+    const draw = (ctx, w, h, bump) => {
+      ctx.fillStyle = bump ? '#202020' : '#6c2e1c';
+      ctx.fillRect(0, 0, w, h);
+      const rows = 14, cols = 12, rh = h / rows, cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * cw + off, y = r * rh, t = Math.random();
+          ctx.fillStyle = bump ? `rgb(${120 + Math.floor(t * 90)},${120 + Math.floor(t * 90)},${120 + Math.floor(t * 90)})`
+            : `rgb(${150 + Math.floor(t * 36)},${65 + Math.floor(t * 24)},${38 + Math.floor(t * 16)})`;
+          ctx.beginPath();
+          ctx.roundRect(x + 2, y + 1, cw - 3, rh - 2, [0, 0, 8, 8]);
+          ctx.fill();
+        }
+      }
+    };
+    return {
+      map: makeCanvasTex(256, 256, (ctx, w, h) => draw(ctx, w, h, false), 3, 3, true),
+      bump: makeCanvasTex(256, 256, (ctx, w, h) => draw(ctx, w, h, true), 3, 3, false),
+    };
+  }
+
+  function createHouseFacadeTex(tintHex, warmWindows = true) {
+    return makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = tintHex; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#5e584e'; ctx.fillRect(0, h - 38, w, 38);
+      ctx.fillStyle = '#362418';
+      ctx.fillRect(0, 0, w, 12); ctx.fillRect(0, h * 0.5 - 6, w, 12); ctx.fillRect(0, h - 44, w, 10);
+      [0, w * 0.5 - 6, w - 12].forEach(x => ctx.fillRect(x, 0, 12, h - 36));
+      ctx.strokeStyle = '#362418'; ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(8, h * 0.5); ctx.lineTo(w * 0.28, 8);
+      ctx.moveTo(w - 8, h * 0.5); ctx.lineTo(w * 0.72, 8);
+      ctx.stroke();
+      [[44, 34], [156, 34], [44, 146], [156, 146]].forEach(([wx, wy], idx) => {
+        ctx.fillStyle = '#291b12'; ctx.fillRect(wx - 5, wy - 5, 62, 64);
+        const lit = warmWindows && (idx % 3 === 0);
+        const wg = ctx.createLinearGradient(wx, wy, wx, wy + 54);
+        if (lit) { wg.addColorStop(0, '#ffe4a8'); wg.addColorStop(1, '#d97706'); }
+        else { wg.addColorStop(0, '#2a3642'); wg.addColorStop(1, '#121821'); }
+        ctx.fillStyle = wg; ctx.fillRect(wx, wy, 52, 54);
+        ctx.fillStyle = '#362418'; ctx.fillRect(wx + 24, wy, 4, 54); ctx.fillRect(wx, wy + 25, 52, 4);
+      });
+    }, 1, 1, true);
+  }
+
   function createFoliageTextures() {
     const draw = (ctx, w, h, bump) => {
-      ctx.fillStyle = bump ? '#1e1e1e' : '#1b2e16';
+      ctx.fillStyle = bump ? '#1e1e1e' : '#182b14';
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 520; i++) {
+      for (let i = 0; i < 480; i++) {
         const x = Math.random() * w, y = Math.random() * h;
-        const rx = 5 + Math.random() * 12, ry = 3 + Math.random() * 7;
-        const ang = Math.random() * Math.PI;
-        if (bump) {
-          const b = 80 + Math.floor(Math.random() * 160);
-          ctx.fillStyle = `rgb(${b},${b},${b})`;
-        } else {
-          const g = 52 + Math.floor(Math.random() * 58);
-          ctx.fillStyle = `rgb(${Math.floor(g * 0.62)},${g},${Math.floor(g * 0.36)})`;
-        }
+        const g = 48 + Math.floor(Math.random() * 58);
+        ctx.fillStyle = bump ? `rgb(${80 + Math.floor(Math.random() * 150)},${80 + Math.floor(Math.random() * 150)},${80 + Math.floor(Math.random() * 150)})`
+          : `rgb(${Math.floor(g * 0.6)},${g},${Math.floor(g * 0.35)})`;
         ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 5 + Math.random() * 12, 3 + Math.random() * 7, Math.random() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
       }
     };
@@ -384,111 +429,22 @@
     };
   }
 
-  // Terracotta European Clay Roof Tiles
-  function createRoofTextures() {
-    const drawRoof = (ctx, w, h, bump) => {
-      ctx.fillStyle = bump ? '#202020' : '#6c2e1c';
-      ctx.fillRect(0, 0, w, h);
-      const rows = 14, cols = 12;
-      const rh = h / rows, cw = w / cols;
-      for (let r = 0; r < rows; r++) {
-        const off = (r % 2) * (cw * 0.5);
-        for (let c = -1; c <= cols; c++) {
-          const x = c * cw + off, y = r * rh;
-          const t = Math.random();
-          if (bump) {
-            const g = ctx.createLinearGradient(x, y, x, y + rh);
-            g.addColorStop(0, '#c8c8c8'); g.addColorStop(1, '#3a3a3a');
-            ctx.fillStyle = g;
-          } else {
-            const rr = 152 + Math.floor(t * 36);
-            const gg = 66 + Math.floor(t * 24);
-            const bb = 40 + Math.floor(t * 16);
-            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-          }
-          ctx.beginPath();
-          ctx.roundRect(x + 2, y + 1, cw - 3, rh - 2, [0, 0, 8, 8]);
-          ctx.fill();
-        }
-      }
-    };
-    return {
-      map: makeCanvasTex(256, 256, (ctx, w, h) => drawRoof(ctx, w, h, false), 3, 3, true),
-      bump: makeCanvasTex(256, 256, (ctx, w, h) => drawRoof(ctx, w, h, true), 3, 3, false),
-    };
-  }
-
-  // Medieval Half-Timbered Stucco Facade (Shiganshina Houses)
-  function createHouseFacadeTex(tintHex, warmWindows = true) {
-    return makeCanvasTex(256, 256, (ctx, w, h) => {
-      // Aged plaster base
-      ctx.fillStyle = tintHex;
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 420; i++) {
-        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(60,46,32,0.06)' : 'rgba(255,250,235,0.07)';
-        ctx.fillRect(Math.random() * w, Math.random() * h, 6 + Math.random() * 14, 4 + Math.random() * 10);
-      }
-      // Stone foundation plinth at bottom
-      ctx.fillStyle = '#6c665c';
-      ctx.fillRect(0, h - 38, w, 38);
-      // Dark weathered oak timber framing
-      ctx.fillStyle = '#3d2a1d';
-      ctx.fillRect(0, 0, w, 12);
-      ctx.fillRect(0, h * 0.5 - 6, w, 12);
-      ctx.fillRect(0, h - 44, w, 10);
-      [0, w * 0.5 - 6, w - 12].forEach(x => ctx.fillRect(x, 0, 12, h - 36));
-      // Diagonal timber braces
-      ctx.strokeStyle = '#3d2a1d';
-      ctx.lineWidth = 9;
-      ctx.beginPath();
-      ctx.moveTo(8, h * 0.5); ctx.lineTo(w * 0.28, 8);
-      ctx.moveTo(w - 8, h * 0.5); ctx.lineTo(w * 0.72, 8);
-      ctx.stroke();
-
-      // Recessed Medieval Windows
-      const winPositions = [[44, 34], [156, 34], [44, 146], [156, 146]];
-      winPositions.forEach(([wx, wy], idx) => {
-        ctx.fillStyle = '#2d1e14';
-        ctx.fillRect(wx - 5, wy - 5, 62, 64);
-        const lit = warmWindows && (idx % 3 === 0);
-        const wg = ctx.createLinearGradient(wx, wy, wx, wy + 54);
-        if (lit) {
-          wg.addColorStop(0, '#ffe4a8'); wg.addColorStop(1, '#d97706');
-        } else {
-          wg.addColorStop(0, '#2a3642'); wg.addColorStop(1, '#121821');
-        }
-        ctx.fillStyle = wg;
-        ctx.fillRect(wx, wy, 52, 54);
-        // Mullion crossbars
-        ctx.fillStyle = '#3d2a1d';
-        ctx.fillRect(wx + 24, wy, 4, 54);
-        ctx.fillRect(wx, wy + 25, 52, 4);
-      });
-    }, 1, 1, true);
-  }
-
-  // Organic Titan Skin Texture + Bump & Glistening Striated Colossal Muscle Texture
   function createTitanSkinTex(baseRgb, bump = false) {
     return makeCanvasTex(256, 256, (ctx, w, h) => {
       ctx.fillStyle = bump ? '#808080' : `rgb(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]})`;
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 750; i++) {
-        const x = Math.random() * w, y = Math.random() * h;
-        ctx.fillStyle = bump
-          ? (Math.random() < 0.5 ? 'rgba(20,20,20,0.14)' : 'rgba(230,230,230,0.14)')
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = bump ? (Math.random() < 0.5 ? 'rgba(20,20,20,0.14)' : 'rgba(230,230,230,0.14)')
           : (Math.random() < 0.55 ? 'rgba(85,34,24,0.14)' : 'rgba(235,195,168,0.08)');
         ctx.beginPath();
-        ctx.ellipse(x, y, 4 + Math.random() * 14, 3 + Math.random() * 8, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.ellipse(Math.random() * w, Math.random() * h, 4 + Math.random() * 14, 3 + Math.random() * 8, Math.random() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.strokeStyle = bump ? 'rgba(0,0,0,0.22)' : 'rgba(95,38,28,0.22)';
       ctx.lineWidth = 2.4;
-      for (let i = 0; i < 34; i++) {
-        ctx.beginPath();
+      for (let i = 0; i < 30; i++) {
         const x = Math.random() * w;
-        ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + 16, h * 0.35, x - 16, h * 0.7, x, h);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 15, h * 0.35, x - 15, h * 0.7, x, h); ctx.stroke();
       }
     }, 2, 2, !bump);
   }
@@ -497,30 +453,30 @@
     return makeCanvasTex(256, 256, (ctx, w, h) => {
       ctx.fillStyle = bump ? '#303030' : '#4a0d0b';
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 84; i++) {
-        const x = (i / 84) * w;
-        if (bump) {
-          ctx.strokeStyle = i % 6 === 0 ? '#f0f0f0' : (i % 2 === 0 ? '#b8b8b8' : '#252525');
-        } else {
-          ctx.strokeStyle = i % 7 === 0 ? 'rgba(218,186,168,0.52)' : (i % 2 === 0 ? '#8c1c17' : '#3a0908');
-        }
+      for (let i = 0; i < 80; i++) {
+        const x = (i / 80) * w;
+        ctx.strokeStyle = bump ? (i % 6 === 0 ? '#f0f0f0' : (i % 2 === 0 ? '#b8b8b8' : '#252525'))
+          : (i % 7 === 0 ? 'rgba(218,186,168,0.52)' : (i % 2 === 0 ? '#8c1c17' : '#3a0908'));
         ctx.lineWidth = i % 7 === 0 ? 1.9 : 3.2;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + 12, h * 0.33, x - 12, h * 0.66, x, h);
-        ctx.stroke();
-      }
-      if (!bump) {
-        // Deep muscular shadow bands
-        for (let j = 0; j < 18; j++) {
-          ctx.fillStyle = 'rgba(24,4,4,0.22)';
-          ctx.fillRect(0, Math.random() * h, w, 4 + Math.random() * 10);
-        }
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 12, h * 0.33, x - 12, h * 0.66, x, h); ctx.stroke();
       }
     }, 2, 2, !bump);
   }
 
-  // Soft Radial Steam Cloud Sprite Texture
+  function createOceanTex() {
+    return makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#0e5b78';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * w, y = Math.random() * h;
+        ctx.fillStyle = Math.random() < 0.45 ? 'rgba(120,230,255,0.22)' : 'rgba(6,44,66,0.25)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 10 + Math.random() * 26, 2 + Math.random() * 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, 26, 26, true);
+  }
+
   function createSteamSpriteTex() {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 128;
@@ -537,7 +493,7 @@
   }
 
   // =========================================================================
-  // 3. THREE.JS SCENE, HDR ENVIRONMENT & REALISTIC LIGHTING
+  // 3. THREE.JS SCENE, HDR SKY & DYNAMIC PLAYER-FOLLOWING REAL-TIME SHADOWS
   // =========================================================================
   const canvas = document.getElementById('aotCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -546,60 +502,56 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.04;
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.25, 650);
-
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.25, 1150);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
-  // Lights
-  const hemiLight = new THREE.HemisphereLight(0xcbe2ff, 0x5c4d3c, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xffe1b0, 2.75);
-  sunLight.position.set(110, 135, 85);
+  const sunLight = new THREE.DirectionalLight(0xffc178, 3.1);
+  sunLight.position.set(95, 68, 72);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
   sunLight.shadow.mapSize.height = 2048;
-  sunLight.shadow.camera.near = 20;
+  sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 380;
-  sunLight.shadow.camera.left = -150;
-  sunLight.shadow.camera.right = 150;
-  sunLight.shadow.camera.top = 150;
-  sunLight.shadow.camera.bottom = -150;
+  sunLight.shadow.camera.left = -135;
+  sunLight.shadow.camera.right = 135;
+  sunLight.shadow.camera.top = 135;
+  sunLight.shadow.camera.bottom = -135;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
+  scene.add(sunLight.target);
 
-  const rimLight = new THREE.DirectionalLight(0x7cb8ff, 0.55);
-  rimLight.position.set(-90, 60, -110);
-  scene.add(rimLight);
-
-  // Sky Dome
-  const skyGeo = new THREE.SphereGeometry(480, 32, 20);
-  const skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
-  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+  const skyMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(950, 32, 20),
+    new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
+  );
   scene.add(skyMesh);
 
+  let sunOffset = new THREE.Vector3(95, 68, 72);
   const TOD_PRESETS = {
     golden: {
       top: '#172c52', mid: '#637ea6', horizon: '#eb9b54', sunCol: '#ffdf9e',
-      fogCol: 0xb68b67, fogDensity: 0.0044,
-      sunHex: 0xffc178, sunInt: 3.1, sunPos: [95, 58, 72],
-      hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.44, exp: 1.04,
+      fogCol: 0xb68b67, fogDensity: 0.0018,
+      sunHex: 0xffc178, sunInt: 3.1, sunPos: [95, 64, 72],
+      hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.46, exp: 1.05,
     },
     overcast: {
       top: '#1f2937', mid: '#4b5563', horizon: '#8894a2', sunCol: '#d6e2f0',
-      fogCol: 0x677280, fogDensity: 0.0056,
-      sunHex: 0xd0e2f8, sunInt: 1.75, sunPos: [60, 110, 45],
-      hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.62, exp: 0.96,
+      fogCol: 0x677280, fogDensity: 0.0026,
+      sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [60, 110, 45],
+      hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.65, exp: 0.98,
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.0048,
-      sunHex: 0xff6e38, sunInt: 3.15, sunPos: [-110, 46, 85],
-      hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.42, exp: 1.08,
+      fogCol: 0x7c2f1f, fogDensity: 0.0022,
+      sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-110, 48, 85],
+      hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
     },
   };
 
@@ -611,50 +563,34 @@
       g.addColorStop(0.0, p.top);
       g.addColorStop(0.42, p.mid);
       g.addColorStop(0.56, p.horizon);
-      g.addColorStop(1.0, '#2a241f');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-
-      // Realistic wispy clouds
+      g.addColorStop(1.0, '#162836');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       for (let i = 0; i < 42; i++) {
-        const cx = Math.random() * w;
-        const cy = h * (0.14 + Math.random() * 0.34);
-        const rw = 36 + Math.random() * 90;
-        const rh = 7 + Math.random() * 14;
+        const cx = Math.random() * w, cy = h * (0.14 + Math.random() * 0.34);
+        const rw = 36 + Math.random() * 90, rh = 7 + Math.random() * 14;
         const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
         cg.addColorStop(0, name === 'crimson' ? 'rgba(255,175,130,0.42)' : 'rgba(255,248,238,0.46)');
         cg.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = cg;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Glowing Sun Disc
       const sx = w * 0.66, sy = h * (name === 'crimson' ? 0.48 : 0.36);
       const sg = ctx.createRadialGradient(sx, sy, 3, sx, sy, 52);
-      sg.addColorStop(0, '#ffffff');
-      sg.addColorStop(0.22, p.sunCol);
-      sg.addColorStop(1, 'rgba(255,220,160,0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 52, 0, Math.PI * 2);
-      ctx.fill();
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.22, p.sunCol); sg.addColorStop(1, 'rgba(255,220,160,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 52, 0, Math.PI * 2); ctx.fill();
     }, 1, 1, true);
 
-    skyMat.map = skyTex;
-    skyMat.needsUpdate = true;
-
+    skyMesh.material.map = skyTex;
+    skyMesh.material.needsUpdate = true;
     scene.fog = new THREE.FogExp2(p.fogCol, p.fogDensity);
     sunLight.color.setHex(p.sunHex);
     sunLight.intensity = p.sunInt;
-    sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+    sunOffset.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
     hemiLight.color.setHex(p.hemiSky);
     hemiLight.groundColor.setHex(p.hemiGnd);
     hemiLight.intensity = p.hemiInt;
     renderer.toneMappingExposure = p.exp;
 
-    // Build glossy PBR environment map from sky dome
     const envScene = new THREE.Scene();
     envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })));
     if (curEnvRT) curEnvRT.dispose();
@@ -664,142 +600,28 @@
   applyTimeOfDay('golden');
 
   // =========================================================================
-  // 4. SHIGANSHINA DISTRICT & 50-METER WALL MARIA ARCHITECTURE
+  // 4. ENTIRE PARADIS ISLAND 3D WORLD (3 WALLS + FOREST + PLAINS + OCEAN!)
   // =========================================================================
   const wallTex = createWallTextures();
+  const grassTex = createGrassTextures();
   const cobbleTex = createCobbleTextures();
   const roofTex = createRoofTextures();
+  const foliageTex = createFoliageTextures();
+  const oceanTex = createOceanTex();
   const steamSpriteTex = createSteamSpriteTex();
 
-  const wallMat = new THREE.MeshStandardMaterial({
-    map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 0.55, roughness: 0.9, metalness: 0.03, envMapIntensity: 0.35,
-  });
-  const roofMat = new THREE.MeshStandardMaterial({
-    map: roofTex.map, bumpMap: roofTex.bump, bumpScale: 0.42, roughness: 0.82, metalness: 0.05, envMapIntensity: 0.4,
-  });
-  const darkRoofMat = new THREE.MeshStandardMaterial({
-    map: roofTex.map, color: 0x7c5b48, bumpMap: roofTex.bump, bumpScale: 0.38, roughness: 0.86, envMapIntensity: 0.35,
-  });
-  const timberMat = new THREE.MeshStandardMaterial({ color: 0x322117, roughness: 0.9, envMapIntensity: 0.25 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 0.52, roughness: 0.9, envMapIntensity: 0.35 });
+  const roofMat = new THREE.MeshStandardMaterial({ map: roofTex.map, bumpMap: roofTex.bump, bumpScale: 0.4, roughness: 0.82, envMapIntensity: 0.4 });
+  const darkRoofMat = new THREE.MeshStandardMaterial({ map: roofTex.map, color: 0x7c5b48, bumpMap: roofTex.bump, bumpScale: 0.38, roughness: 0.86, envMapIntensity: 0.35 });
+  const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bump, bumpScale: 0.24, roughness: 0.9, envMapIntensity: 0.3 });
+  const marbleMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd2, roughness: 0.48, metalness: 0.08, envMapIntensity: 0.5 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.38, metalness: 0.88, envMapIntensity: 1.2 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xeaf4ff, roughness: 0.14, metalness: 0.96, envMapIntensity: 1.5 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.9, envMapIntensity: 0.22 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x3b2619, roughness: 0.96, envMapIntensity: 0.18 });
+  const leafMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, bumpMap: foliageTex.bump, bumpScale: 0.45, roughness: 0.92, envMapIntensity: 0.24 });
+  const redwoodLeafMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, color: 0x2f5a2e, bumpMap: foliageTex.bump, bumpScale: 0.5, roughness: 0.9, envMapIntensity: 0.22 });
 
-  // Ground: Cobblestone Shiganshina City + Surrounding Grass Meadow
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(360, 360),
-    new THREE.MeshStandardMaterial({ map: cobbleTex.map, bumpMap: cobbleTex.bump, bumpScale: 0.26, roughness: 0.9, metalness: 0.04, envMapIntensity: 0.32 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // Subtle green hills outside the walls
-  const hillMat = new THREE.MeshStandardMaterial({ color: 0x455834, roughness: 0.95 });
-  for (let i = 0; i < 12; i++) {
-    const ang = (i / 12) * Math.PI * 2;
-    const dist = 205 + (i % 3) * 32;
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(75 + (i % 4) * 18, 42 + (i % 3) * 18, 9), hillMat);
-    hill.position.set(Math.cos(ang) * dist, 12, Math.sin(ang) * dist);
-    hill.scale.set(1.6, 1, 1.3);
-    scene.add(hill);
-  }
-
-  // Collidable / Grappleable structures list
-  const buildings = []; // { minX, maxX, minZ, maxZ, roofY }
-  const grappleMeshes = []; // Meshes raycastable by ODM hooks
-
-  function registerBoxCollider(cx, cz, w, d, h) {
-    buildings.push({ minX: cx - w * 0.5, maxX: cx + w * 0.5, minZ: cz - d * 0.5, maxZ: cz + d * 0.5, roofY: h });
-  }
-
-  // --- WALL MARIA (NORTH / INNER GATE TO DEFEND AT z = -96) ---
-  const WALL_Z = -96;
-  const WALL_H = 52;
-  const wallGroup = new THREE.Group();
-  scene.add(wallGroup);
-
-  // Left & Right monolithic wall segments framing the Inner Gate arch
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(116, WALL_H, 16), wallMat);
-  leftWall.position.set(-68, WALL_H * 0.5, WALL_Z);
-  leftWall.castShadow = true; leftWall.receiveShadow = true;
-  wallGroup.add(leftWall); grappleMeshes.push(leftWall);
-  registerBoxCollider(-68, WALL_Z, 116, 16, WALL_H);
-
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(116, WALL_H, 16), wallMat);
-  rightWall.position.set(68, WALL_H * 0.5, WALL_Z);
-  rightWall.castShadow = true; rightWall.receiveShadow = true;
-  wallGroup.add(rightWall); grappleMeshes.push(rightWall);
-  registerBoxCollider(68, WALL_Z, 116, 16, WALL_H);
-
-  // Top Bridge over the Inner Gate
-  const gateTop = new THREE.Mesh(new THREE.BoxGeometry(24, WALL_H - 22, 16), wallMat);
-  gateTop.position.set(0, 22 + (WALL_H - 22) * 0.5, WALL_Z);
-  gateTop.castShadow = true; gateTop.receiveShadow = true;
-  wallGroup.add(gateTop); grappleMeshes.push(gateTop);
-  registerBoxCollider(0, WALL_Z, 24, 16, WALL_H);
-
-  // Massive Iron-Banded Inner Gate Doors (Titans attack this!)
-  const gateDoorMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.78, metalness: 0.25 });
-  const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(20, 22, 3.2), gateDoorMat);
-  gateDoor.position.set(0, 11, WALL_Z + 5.5);
-  gateDoor.castShadow = true; gateDoor.receiveShadow = true;
-  wallGroup.add(gateDoor);
-  // Iron crossbars on gate
-  for (let y = 3; y <= 19; y += 4) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.7, 3.6), ironMat);
-    bar.position.set(0, y, WALL_Z + 5.5);
-    wallGroup.add(bar);
-  }
-
-  // Wall Buttresses, Battlements & Artillery Cannons along top of Wall Maria
-  for (let x = -115; x <= 115; x += 22) {
-    if (Math.abs(x) > 12) {
-      const but = new THREE.Mesh(new THREE.BoxGeometry(4.2, WALL_H, 3.2), wallMat);
-      but.position.set(x, WALL_H * 0.5, WALL_Z + 8.6);
-      but.castShadow = true; but.receiveShadow = true;
-      wallGroup.add(but); grappleMeshes.push(but);
-    }
-    // Crenellations
-    const merlon = new THREE.Mesh(new THREE.BoxGeometry(5.5, 3.2, 2.2), wallMat);
-    merlon.position.set(x, WALL_H + 1.6, WALL_Z + 6.9);
-    wallGroup.add(merlon);
-    // Wall-mounted iron cannons
-    if (Math.abs(x) % 44 < 22) {
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 4.8, 12), ironMat);
-      barrel.rotation.x = Math.PI * 0.5 + 0.14;
-      barrel.position.set(x, WALL_H + 1.4, WALL_Z + 8.5);
-      wallGroup.add(barrel);
-    }
-  }
-
-  // Side Enclosure Walls (East & West District Walls)
-  [-118, 118].forEach(wx => {
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(14, 46, 224), wallMat);
-    sw.position.set(wx, 23, 12);
-    sw.castShadow = true; sw.receiveShadow = true;
-    wallGroup.add(sw); grappleMeshes.push(sw);
-    registerBoxCollider(wx, 12, 14, 224, 46);
-  });
-
-  // Outer Breached Wall (South at z = +116 — jagged hole where Titans invade!)
-  [-68, 68].forEach(bx => {
-    const bw = new THREE.Mesh(new THREE.BoxGeometry(102, 50, 14), wallMat);
-    bw.position.set(bx, 25, 116);
-    bw.castShadow = true; bw.receiveShadow = true;
-    wallGroup.add(bw); grappleMeshes.push(bw);
-    registerBoxCollider(bx, 116, 102, 14, 50);
-  });
-  // Rubble boulders around the breach
-  for (let i = 0; i < 16; i++) {
-    const r = 1.6 + Math.random() * 3.4;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), wallMat);
-    rock.position.set((Math.random() < 0.5 ? -1 : 1) * (13 + Math.random() * 14), r * 0.5, 107 + Math.random() * 12);
-    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    rock.castShadow = true; rock.receiveShadow = true;
-    scene.add(rock);
-  }
-
-  // --- SHIGANSHINA MEDIEVAL HALF-TIMBERED HOUSES ---
   const houseFacMats = [
     new THREE.MeshStandardMaterial({ map: createHouseFacadeTex('#cbbba3', true), roughness: 0.88, envMapIntensity: 0.32 }),
     new THREE.MeshStandardMaterial({ map: createHouseFacadeTex('#c1a889', true), roughness: 0.88, envMapIntensity: 0.32 }),
@@ -807,167 +629,306 @@
     new THREE.MeshStandardMaterial({ map: createHouseFacadeTex('#d2c0a8', true), roughness: 0.87, envMapIntensity: 0.32 }),
   ];
 
-  function createShiganshinaHouse(x, z, w, d, h, rotY = 0) {
+  // Surrounding Endless Shimmering Ocean!
+  const oceanMat = new THREE.MeshStandardMaterial({
+    map: oceanTex, color: 0x1680a6, roughness: 0.18, metalness: 0.32, envMapIntensity: 1.35,
+  });
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), oceanMat);
+  oceanMesh.rotation.x = -Math.PI / 2;
+  oceanMesh.position.y = -0.35;
+  oceanMesh.receiveShadow = true;
+  scene.add(oceanMesh);
+
+  // Paradis Island Landmass (Radius 425m lush grassy island + sandy southern coastline!)
+  const ISLAND_R = 425;
+  const sandRim = new THREE.Mesh(
+    new THREE.CircleGeometry(ISLAND_R + 22, 64),
+    new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92, envMapIntensity: 0.28 })
+  );
+  sandRim.rotation.x = -Math.PI / 2;
+  sandRim.position.y = -0.14;
+  sandRim.receiveShadow = true;
+  scene.add(sandRim);
+
+  const islandGround = new THREE.Mesh(
+    new THREE.CircleGeometry(ISLAND_R - 8, 64),
+    new THREE.MeshStandardMaterial({ map: grassTex.map, bumpMap: grassTex.bump, bumpScale: 0.35, roughness: 0.94, envMapIntensity: 0.22 })
+  );
+  islandGround.rotation.x = -Math.PI / 2;
+  islandGround.position.y = 0;
+  islandGround.receiveShadow = true;
+  scene.add(islandGround);
+
+  // White shimmering surf line along the Southern Ocean Beach (z ≈ 428)
+  const surfLine = new THREE.Mesh(
+    new THREE.RingGeometry(ISLAND_R + 14, ISLAND_R + 21, 64),
+    new THREE.MeshBasicMaterial({ color: 0xdbf8ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  );
+  surfLine.rotation.x = -Math.PI / 2;
+  surfLine.position.y = -0.05;
+  scene.add(surfLine);
+
+  // Cobblestone plazas for Mitras (Center), Trost (South Rose), Shiganshina (South Maria)
+  function addPlaza(x, z, w, d) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cobbleMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.04, z);
+    m.receiveShadow = true;
+    scene.add(m);
+  }
+  addPlaza(0, 0, 118, 118);       // Mitras Royal Capital (Wall Sina)
+  addPlaza(0, 188, 116, 86);      // Trost District (Wall Rose South)
+  addPlaza(0, 304, 118, 96);      // Shiganshina District (Wall Maria South)
+  addPlaza(120, -45, 76, 68);     // 104th Cadet Training Grounds
+
+  // Colliders & ODM Grapple Targets across the entire island!
+  const buildings = [];     // { minX, maxX, minZ, maxZ, roofY }
+  const wallColliders = []; // { cx, cz, r, halfThick, h, gateAngles: number[] }
+  const grappleMeshes = [];
+  const worldAnchors = [];
+
+  function registerBoxCollider(cx, cz, w, d, h) {
+    buildings.push({ minX: cx - w * 0.5, maxX: cx + w * 0.5, minZ: cz - d * 0.5, maxZ: cz + d * 0.5, roofY: h });
+    const ah = Math.min(h + 1.5, 52);
+    worldAnchors.push(new THREE.Vector3(cx - w * 0.5, ah, cz));
+    worldAnchors.push(new THREE.Vector3(cx + w * 0.5, ah, cz));
+    worldAnchors.push(new THREE.Vector3(cx, ah, cz - d * 0.5));
+    worldAnchors.push(new THREE.Vector3(cx, ah, cz + d * 0.5));
+  }
+
+  // --- BUILD THE THREE CONCENTRIC WALLS: SINA (85m), ROSE (185m), MARIA (310m) ---
+  const R_SINA = 85, R_ROSE = 185, R_MARIA = 310;
+
+  function buildConcentricWall(radius, height, thick, segments, gateIndices) {
+    const segArc = (Math.PI * 2) / segments;
+    const segLen = 2 * radius * Math.sin(segArc * 0.5) + 1.4;
+    const gateAngles = [];
+
+    for (let i = 0; i < segments; i++) {
+      const ang = i * segArc;
+      const cx = Math.sin(ang) * radius;
+      const cz = Math.cos(ang) * radius;
+
+      if (gateIndices.includes(i)) {
+        gateAngles.push(ang);
+        // Gate Arch Top Bridge (24m tall archway so even Titans & Eren can pass underneath!)
+        const topH = height - 24;
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(segLen, topH, thick), wallMat);
+        arch.position.set(cx, 24 + topH * 0.5, cz);
+        arch.rotation.y = ang;
+        arch.castShadow = true; arch.receiveShadow = true;
+        scene.add(arch); grappleMeshes.push(arch);
+        worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
+        continue;
+      }
+
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(segLen, height, thick), wallMat);
+      seg.position.set(cx, height * 0.5, cz);
+      seg.rotation.y = ang;
+      seg.castShadow = true; seg.receiveShadow = true;
+      scene.add(seg); grappleMeshes.push(seg);
+      worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
+
+      // Top battlement cannon on every 3rd segment
+      if (i % 3 === 0) {
+        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 4.6, 10), ironMat);
+        cannon.position.set(cx, height + 1.2, cz);
+        cannon.rotation.y = ang;
+        cannon.rotation.x = Math.PI * 0.5;
+        scene.add(cannon);
+      }
+    }
+    wallColliders.push({ radius, halfThick: thick * 0.5 + 0.8, height, gateAngles, gateHalfArc: segArc * 0.52 });
+  }
+
+  // Gate at South (i=0 -> ang=0 -> z=+R), East (PI/2), North (PI), West (3*PI/2)
+  buildConcentricWall(R_SINA, 38, 10, 24, [0, 6, 12, 18]);
+  buildConcentricWall(R_ROSE, 44, 12, 32, [0, 8, 16, 24]);
+  buildConcentricWall(R_MARIA, 50, 14, 40, [0, 10, 20, 30]);
+
+  // --- HELPER: SHIGANSHINA / TROST / MITRAS HOUSES ---
+  function createHouse(x, z, w, d, h, style = 'normal') {
     const grp = new THREE.Group();
     grp.position.set(x, 0, z);
-    grp.rotation.y = rotY;
-
-    const facMat = houseFacMats[Math.floor(Math.random() * houseFacMats.length)];
+    const facMat = style === 'yeager'
+      ? houseFacMats[0]
+      : (style === 'royal' ? marbleMat : houseFacMats[Math.floor(Math.random() * houseFacMats.length)]);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), facMat);
     body.position.y = h * 0.5;
     body.castShadow = true; body.receiveShadow = true;
-    grp.add(body);
-    grappleMeshes.push(body);
+    grp.add(body); grappleMeshes.push(body);
 
-    // Pitched Gable Terracotta Roof (4-sided prism / pyramid roof)
-    const roofH = Math.min(8.5, Math.max(4.2, Math.min(w, d) * 0.55));
-    const rMat = Math.random() < 0.78 ? roofMat : darkRoofMat;
+    const roofH = Math.min(8.2, Math.max(4.0, Math.min(w, d) * 0.52));
+    const rMat = style === 'royal' ? new THREE.MeshStandardMaterial({ color: 0x2d4e78, roughness: 0.55 }) : (Math.random() < 0.78 ? roofMat : darkRoofMat);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.54, roofH, 4), rMat);
     roof.rotation.y = Math.PI * 0.25;
     roof.position.y = h + roofH * 0.5;
     roof.castShadow = true; roof.receiveShadow = true;
-    grp.add(roof);
-    grappleMeshes.push(roof);
-
-    // Chimney
-    const chim = new THREE.Mesh(new THREE.BoxGeometry(1.4, roofH * 0.75, 1.4), wallMat);
-    chim.position.set(w * 0.24, h + roofH * 0.52, d * 0.16);
-    chim.castShadow = true;
-    grp.add(chim);
+    grp.add(roof); grappleMeshes.push(roof);
 
     scene.add(grp);
     registerBoxCollider(x, z, w, d, h + roofH * 0.32);
   }
 
-  // City Layout: Wide central avenue (x in [-22, 22]) so Titans march clearly, dense houses flanking both sides + cross streets!
-  const houseSpots = [
-    // West Quarter
-    [-34, -64, 15, 13, 15], [-56, -64, 16, 15, 19], [-80, -62, 18, 16, 16],
-    [-34, -36, 14, 15, 18], [-58, -34, 17, 15, 22], [-84, -34, 18, 15, 17],
-    [-34, -8,  15, 14, 16], [-60, -6,  18, 16, 20], [-86, -6,  16, 16, 23],
-    [-34, 22,  14, 15, 21], [-58, 24,  17, 14, 17], [-84, 24,  18, 16, 19],
-    [-34, 52,  16, 15, 18], [-60, 54,  18, 15, 22], [-86, 54,  16, 15, 16],
-    [-36, 82,  15, 14, 15], [-64, 82,  18, 15, 19], [-90, 82,  16, 15, 17],
-    // East Quarter
-    [34, -64, 15, 14, 17], [58, -64, 17, 15, 21], [82, -62, 17, 15, 16],
-    [34, -36, 15, 14, 19], [58, -34, 16, 15, 17], [84, -34, 18, 16, 22],
-    [34, -8,  14, 15, 22], [60, -6,  17, 15, 18], [86, -6,  16, 15, 20],
-    [34, 22,  15, 14, 17], [58, 24,  18, 16, 23], [84, 24,  16, 15, 18],
-    [34, 52,  15, 15, 20], [60, 54,  17, 15, 17], [86, 54,  17, 15, 21],
-    [36, 82,  15, 14, 16], [64, 82,  18, 15, 19], [90, 82,  16, 15, 16],
-  ];
-  houseSpots.forEach(([x, z, w, d, h]) => createShiganshinaHouse(x, z, w, d, h, 0));
+  // 1. MITRAS ROYAL CAPITAL (Center of Wall Sina — x,z near 0,0)
+  const palace = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 24), marbleMat);
+  palace.position.set(0, 11, -18); palace.castShadow = true; palace.receiveShadow = true;
+  scene.add(palace); grappleMeshes.push(palace);
+  registerBoxCollider(0, -18, 28, 24, 24);
+  const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(10, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
+  palaceDome.position.set(0, 22, -18); palaceDome.castShadow = true;
+  scene.add(palaceDome);
+  [[-36, -24, 15, 14, 16], [36, -24, 15, 14, 16], [-38, 16, 16, 14, 15], [38, 16, 16, 14, 15], [-24, 44, 14, 14, 14], [24, 44, 14, 14, 14]]
+    .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'royal'));
 
-  // Tall Shiganshina Bell Tower (High-altitude ODM anchor on East Plaza edge)
-  const towerGrp = new THREE.Group();
-  towerGrp.position.set(27, 0, -22);
-  const towerBase = new THREE.Mesh(new THREE.BoxGeometry(9, 32, 9), wallMat);
-  towerBase.position.y = 16; towerBase.castShadow = true; towerBase.receiveShadow = true;
-  towerGrp.add(towerBase); grappleMeshes.push(towerBase);
-  const towerSpire = new THREE.Mesh(new THREE.ConeGeometry(6.8, 14, 4), roofMat);
-  towerSpire.rotation.y = Math.PI * 0.25;
-  towerSpire.position.y = 39; towerSpire.castShadow = true;
-  towerGrp.add(towerSpire); grappleMeshes.push(towerSpire);
-  // Clock Face
-  const clockDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.4, 20), new THREE.MeshStandardMaterial({ color: 0xf4ebd9, roughness: 0.5 }));
-  clockDisc.rotation.z = Math.PI * 0.5;
-  clockDisc.position.set(-4.6, 26, 0);
-  towerGrp.add(clockDisc);
-  scene.add(towerGrp);
-  registerBoxCollider(27, -22, 9, 9, 34);
+  // 2. TROST DISTRICT (Wall Rose South — z in [156..225])
+  [
+    [-30, 162, 15, 13, 17], [-52, 166, 16, 15, 19], [30, 162, 15, 14, 18], [52, 166, 16, 15, 16],
+    [-30, 192, 14, 14, 20], [-52, 196, 17, 15, 17], [30, 192, 15, 14, 19], [52, 196, 16, 15, 21],
+    [-32, 220, 15, 14, 16], [32, 220, 15, 14, 18],
+  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-  // Realistic Leafy Cypress & Oak Trees + Medieval Street Lanterns lining the avenues
-  const foliageTex = createFoliageTextures();
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.96, envMapIntensity: 0.2 });
-  const leafMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, bumpMap: foliageTex.bump, bumpScale: 0.45, roughness: 0.92, envMapIntensity: 0.24 });
-  const lanternGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
-  const treeCoords = [
-    [-21, -72], [21, -72], [-21, -46], [21, -46], [-21, -18], [21, -18],
-    [-21, 12], [21, 12], [-21, 40], [21, 40], [-21, 68], [21, 68],
-    [-46, -20], [46, -20], [-46, 38], [46, 38], [-72, 10], [72, 10],
-  ];
-  treeCoords.forEach(([tx, tz], idx) => {
-    const t = new THREE.Group();
-    t.position.set(tx, 0, tz);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.72, 7.6, 8), barkMat);
-    trunk.position.y = 3.8; trunk.castShadow = true;
-    t.add(trunk); grappleMeshes.push(trunk);
-    // Natural multi-clump leafy canopy
-    const puffs = [[0, 8.6, 0, 3.1], [-1.7, 7.7, 0.9, 2.2], [1.6, 7.9, -0.8, 2.3], [0.5, 10.6, 0.4, 2.1], [-0.9, 9.8, -1.1, 1.9]];
-    puffs.forEach(([px, py, pz, r]) => {
-      const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leafMat);
-      cr.position.set(px, py, pz);
-      cr.scale.set(1.1, 0.88, 1.05);
-      cr.rotation.set(px, py, pz);
-      cr.castShadow = true; cr.receiveShadow = true;
-      t.add(cr); grappleMeshes.push(cr);
-    });
-    scene.add(t);
+  // 3. SHIGANSHINA DISTRICT (Wall Maria South — z in [262..344]) — EREN'S HOME!
+  createHouse(-28, 294, 15, 13, 14, 'yeager'); // The Yeager Family Home!
+  [
+    [-50, 270, 16, 14, 17], [-28, 268, 14, 13, 16], [28, 268, 15, 14, 18], [50, 270, 16, 14, 16],
+    [-50, 296, 16, 15, 20], [50, 296, 16, 15, 19],
+    [-30, 326, 15, 14, 17], [-52, 328, 16, 15, 18], [30, 326, 15, 14, 19], [52, 328, 16, 15, 17],
+  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-    // Wrought-iron Shiganshina street lantern near avenue trees
-    if (idx < 12 && idx % 2 === 0) {
-      const lp = new THREE.Group();
-      lp.position.set(tx > 0 ? tx - 3.6 : tx + 3.6, 0, tz + 6);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 6.2, 8), ironMat);
-      pole.position.y = 3.1; pole.castShadow = true; lp.add(pole);
-      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.45), lanternGlowMat);
-      bulb.position.y = 6.35; lp.add(bulb);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.35, 4), ironMat);
-      cap.position.y = 6.85; lp.add(cap);
-      scene.add(lp);
-    }
+  // Shiganshina Bell Tower (x=26, z=290)
+  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(9, 32, 9), wallMat);
+  bellBase.position.set(26, 16, 290); bellBase.castShadow = true; bellBase.receiveShadow = true;
+  scene.add(bellBase); grappleMeshes.push(bellBase);
+  const bellSpire = new THREE.Mesh(new THREE.ConeGeometry(6.8, 14, 4), roofMat);
+  bellSpire.rotation.y = Math.PI * 0.25; bellSpire.position.set(26, 39, 290); bellSpire.castShadow = true;
+  scene.add(bellSpire); grappleMeshes.push(bellSpire);
+  registerBoxCollider(26, 290, 9, 9, 34);
+
+  // 4. 104TH CADET TRAINING GROUNDS (x=120, z=-45) — Wooden ODM Towers & Barracks!
+  [
+    [94, -68, 14, 12, 12], [146, -68, 14, 12, 12], [94, -22, 14, 12, 12],
+  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
+  // 4 Tall Wooden ODM Grapple Scaffolding Towers!
+  [[104, -56], [136, -56], [104, -32], [136, -32]].forEach(([tx, tz]) => {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(5.5, 24, 5.5), woodMat);
+    tower.position.set(tx, 12, tz); tower.castShadow = true; tower.receiveShadow = true;
+    scene.add(tower); grappleMeshes.push(tower);
+    registerBoxCollider(tx, tz, 5.5, 5.5, 24.2);
   });
 
-  // Survey Corps Supply Stations (Refill ODM Gas & Blade Sets!)
+  // 5. THE FOREST OF GIANT TREES (West/Southwest Quadrant between Wall Rose & Wall Maria: x in [-265..-135], z in [15..205])
+  // 38 Towering 65-Meter Ancient Redwoods — ALL GRAPPLEABLE FOR TREETOP ODM FLYING!
+  const giantTreeCoords = [];
+  for (let i = 0; i < 38; i++) {
+    const ang = 4.72 + (i / 38) * 0.95; // sin(ang) in [-1.0..-0.57] (-X West), cos(ang) in [0.01..0.82] (+Z South)
+    const rad = 205 + ((i * 37) % 88);
+    const tx = Math.sin(ang) * rad;
+    const tz = Math.cos(ang) * rad;
+    giantTreeCoords.push([tx, tz]);
+    const h = 58 + (i % 5) * 6;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, h, 8), barkMat);
+    trunk.position.set(tx, h * 0.5, tz);
+    trunk.castShadow = true; trunk.receiveShadow = true;
+    scene.add(trunk); grappleMeshes.push(trunk);
+
+    // Massive high-altitude redwood canopy & grapple branches!
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(12 + (i % 3) * 3, 1), redwoodLeafMat);
+    canopy.scale.set(1.2, 0.72, 1.2);
+    canopy.position.set(tx, h + 3, tz);
+    canopy.castShadow = true;
+    scene.add(canopy); grappleMeshes.push(canopy);
+
+    // Add grapple anchors up high on every giant tree trunk so you can swing 40m above ground!
+    worldAnchors.push(new THREE.Vector3(tx, 34, tz));
+    worldAnchors.push(new THREE.Vector3(tx, 48, tz));
+    buildings.push({ minX: tx - 3.2, maxX: tx + 3.2, minZ: tz - 3.2, maxZ: tz + 3.2, roofY: h });
+  }
+
+  // 6. UTGARD CASTLE RUINS (East Plains: x=228, z=85)
+  const utgardKeep = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 28, 12), wallMat);
+  utgardKeep.position.set(228, 14, 85); utgardKeep.castShadow = true; utgardKeep.receiveShadow = true;
+  scene.add(utgardKeep); grappleMeshes.push(utgardKeep);
+  registerBoxCollider(228, 85, 24, 24, 28.5);
+
+  // Regular European Oak Trees across Towns & Plains
+  const townTrees = [
+    [-18, 280], [18, 280], [-18, 312], [18, 312], [-18, 176], [18, 176], [-18, 206], [18, 206],
+    [-22, 16], [22, 16], [148, -40], [116, -72], [-95, 250], [95, 250], [180, 140], [-110, 355], [110, 355],
+  ];
+  townTrees.forEach(([tx, tz]) => {
+    const g = new THREE.Group(); g.position.set(tx, 0, tz);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 7.6, 8), barkMat);
+    tr.position.y = 3.8; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
+    const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(3.4, 1), leafMat);
+    cr.position.y = 8.8; cr.scale.set(1.15, 0.9, 1.1); cr.castShadow = true; g.add(cr); grappleMeshes.push(cr);
+    scene.add(g);
+    worldAnchors.push(new THREE.Vector3(tx, 9.5, tz));
+  });
+
+  // Survey Corps Supply Stations across Paradis Island!
   const supplyStations = [
-    new THREE.Vector3(0, 0, -78),
-    new THREE.Vector3(-34, 18.2, -36),
-    new THREE.Vector3(34, 24.4, -8),
-    new THREE.Vector3(0, 0, 14),
+    new THREE.Vector3(0, 0, 274),    // Shiganshina
+    new THREE.Vector3(0, 0, 186),    // Trost
+    new THREE.Vector3(120, 0, -45),  // 104th Cadet Grounds
+    new THREE.Vector3(-210, 0, 90),  // Forest of Giant Trees
+    new THREE.Vector3(0, 0, 20),     // Mitras Royal Plaza
   ];
   const supplyRings = [];
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x1e4d3a, roughness: 0.65, metalness: 0.25 });
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0x22d38a, transparent: true, opacity: 0.72 });
   supplyStations.forEach(pos => {
-    const g = new THREE.Group();
-    g.position.copy(pos);
+    const g = new THREE.Group(); g.position.copy(pos);
     const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 1.8), crateMat);
-    box.position.y = 0.7; box.castShadow = true;
-    g.add(box);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.14, 10, 32), beaconMat);
-    ring.rotation.x = Math.PI * 0.5;
-    ring.position.y = 0.35;
-    g.add(ring);
+    box.position.y = 0.7; box.castShadow = true; g.add(box);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.14, 10, 28), beaconMat);
+    ring.rotation.x = Math.PI * 0.5; ring.position.y = 0.35; g.add(ring);
     supplyRings.push(ring);
     scene.add(g);
   });
 
+  // 3D Glowing Story Objective Sky-Beacon (Guides you smoothly anywhere on Paradis Island!)
+  const objBeaconGrp = new THREE.Group();
+  objBeaconGrp.visible = false;
+  scene.add(objBeaconGrp);
+  const objBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.4, 2.2, 160, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.24, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  objBeam.position.y = 80;
+  objBeaconGrp.add(objBeam);
+  const objRingMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(4.2, 0.32, 10, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffdf5e })
+  );
+  objRingMesh.rotation.x = Math.PI * 0.5;
+  objRingMesh.position.y = 1.2;
+  objBeaconGrp.add(objRingMesh);
+  const keyPropMesh = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(0.65, 0.18, 32, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xd97706, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.2 })
+  );
+  keyPropMesh.position.y = 2.0;
+  objBeaconGrp.add(keyPropMesh);
+
   // =========================================================================
-  // 5. STEAM, BLOOD MIST & STEEL SPARK PARTICLE SYSTEM
+  // 5. STEAM, SPARKS & DUST PARTICLE SYSTEM
   // =========================================================================
   const particles = [];
   const sparkGeo = new THREE.BoxGeometry(0.18, 0.18, 0.8);
 
   function spawnSteam(pos, count = 6, spread = 2.2, scale = 4.2, rise = 5.5, colorHex = 0xf4f1ec, lifeSec = 1.6) {
     for (let i = 0; i < count; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: steamSpriteTex, color: colorHex, transparent: true, opacity: 0.72, depthWrite: false,
-      });
+      const mat = new THREE.SpriteMaterial({ map: steamSpriteTex, color: colorHex, transparent: true, opacity: 0.72, depthWrite: false });
       const sp = new THREE.Sprite(mat);
-      sp.position.set(
-        pos.x + (Math.random() - 0.5) * spread,
-        pos.y + (Math.random() - 0.5) * spread * 0.7,
-        pos.z + (Math.random() - 0.5) * spread
-      );
+      sp.position.set(pos.x + (Math.random() - 0.5) * spread, pos.y + (Math.random() - 0.5) * spread * 0.7, pos.z + (Math.random() - 0.5) * spread);
       const s = scale * (0.7 + Math.random() * 0.7);
       sp.scale.set(s, s, 1);
       scene.add(sp);
       particles.push({
         mesh: sp, isSprite: true,
         vel: new THREE.Vector3((Math.random() - 0.5) * 3.5, rise * (0.65 + Math.random() * 0.65), (Math.random() - 0.5) * 3.5),
-        life: lifeSec * (0.75 + Math.random() * 0.5),
-        maxLife: lifeSec,
-        grow: 3.4,
+        life: lifeSec * (0.75 + Math.random() * 0.5), maxLife: lifeSec, grow: 3.4,
       });
     }
   }
@@ -1001,247 +962,124 @@
         p.mesh.material.opacity = frac * 0.68;
         const sc = p.mesh.scale.x + p.grow * dt;
         p.mesh.scale.set(sc, sc, 1);
-      } else {
-        p.mesh.scale.setScalar(frac);
-      }
+      } else p.mesh.scale.setScalar(frac);
     }
   }
 
-  // Ambient drifting dust & sunlight motes across Shiganshina
-  const dustCount = 220;
-  const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 200;
-    dustPos[i * 3 + 1] = 2 + Math.random() * 52;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 200;
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xfff0d4, size: 0.55, transparent: true, opacity: 0.45 }));
-  scene.add(dustPts);
-
   // =========================================================================
-  // 6. REALISTIC SCULPTED 3D TITAN BUILDER (PURE / ABNORMAL / COLOSSAL BOSS)
+  // 6. REALISTIC SCULPTED 3D TITANS (WOODEN DUMMY / PURE / ABNORMAL / COLOSSAL)
   // =========================================================================
   const skinBumpTex = createTitanSkinTex([128, 128, 128], true);
   const titanSkinMats = [
-    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([184, 134, 106]), bumpMap: skinBumpTex, bumpScale: 0.24, roughness: 0.66, metalness: 0.02, envMapIntensity: 0.26 }),
-    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([168, 120, 96]), bumpMap: skinBumpTex, bumpScale: 0.26, roughness: 0.7, metalness: 0.02, envMapIntensity: 0.24 }),
-    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([196, 146, 118]), bumpMap: skinBumpTex, bumpScale: 0.22, roughness: 0.64, metalness: 0.02, envMapIntensity: 0.28 }),
+    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([184, 134, 106]), bumpMap: skinBumpTex, bumpScale: 0.24, roughness: 0.66, envMapIntensity: 0.26 }),
+    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([168, 120, 96]), bumpMap: skinBumpTex, bumpScale: 0.26, roughness: 0.7, envMapIntensity: 0.24 }),
+    new THREE.MeshStandardMaterial({ map: createTitanSkinTex([196, 146, 118]), bumpMap: skinBumpTex, bumpScale: 0.22, roughness: 0.64, envMapIntensity: 0.28 }),
   ];
+  const dummyWoodMat = new THREE.MeshStandardMaterial({ color: 0x8f663e, roughness: 0.9, envMapIntensity: 0.2 });
   const colossalMat = new THREE.MeshStandardMaterial({
-    map: createColossalMuscleTex(false),
-    bumpMap: createColossalMuscleTex(true),
-    bumpScale: 0.52,
-    roughness: 0.42,
-    metalness: 0.08,
-    envMapIntensity: 0.48,
+    map: createColossalMuscleTex(false), bumpMap: createColossalMuscleTex(true),
+    bumpScale: 0.52, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.48,
   });
-  const boneArmorMat = new THREE.MeshStandardMaterial({ color: 0xc9b99e, roughness: 0.62, metalness: 0.06, envMapIntensity: 0.3 });
+  const boneArmorMat = new THREE.MeshStandardMaterial({ color: 0xc9b99e, roughness: 0.62, envMapIntensity: 0.3 });
   const hairMats = [
-    new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.94, envMapIntensity: 0.15 }),
-    new THREE.MeshStandardMaterial({ color: 0x452d1b, roughness: 0.92, envMapIntensity: 0.18 }),
-    new THREE.MeshStandardMaterial({ color: 0x7c5e35, roughness: 0.92, envMapIntensity: 0.2 }),
+    new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ color: 0x452d1b, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({ color: 0x7c5e35, roughness: 0.92 }),
   ];
-  const teethMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc4, roughness: 0.38, envMapIntensity: 0.4 });
-  const darkSocketMat = new THREE.MeshStandardMaterial({ color: 0x140808, roughness: 0.95, envMapIntensity: 0.05 });
+  const teethMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc4, roughness: 0.38 });
+  const darkSocketMat = new THREE.MeshStandardMaterial({ color: 0x140808, roughness: 0.95 });
   const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xf7e6c4 });
-  const napeGlowMat = new THREE.MeshStandardMaterial({ color: 0x7c1515, emissive: 0x6b1010, emissiveIntensity: 0.5, roughness: 0.55 });
+  const napeGlowMat = new THREE.MeshStandardMaterial({ color: 0x7c1515, emissive: 0x6b1010, emissiveIntensity: 0.55, roughness: 0.5 });
 
   const titans = [];
   const titanHitMeshes = [];
 
-  function spawnTitan(type = 'pure', x = 0, z = 96) {
+  function spawnTitan(type = 'pure', x = 0, z = 320, patrolCenter = null) {
     const isBoss = type === 'colossal';
     const isAbnormal = type === 'abnormal';
-    const scale = isBoss ? 2.65 : (isAbnormal ? 0.94 : (0.98 + Math.random() * 0.3));
+    const isDummy = type === 'dummy';
+    const scale = isBoss ? 2.65 : (isDummy ? 0.9 : (isAbnormal ? 0.96 : (0.98 + Math.random() * 0.28)));
     const baseHeight = 13.5 * scale;
 
     const root = new THREE.Group();
     root.position.set(x, 0, z);
-    const bodyMat = isBoss ? colossalMat : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)];
+    const bodyMat = isDummy ? dummyWoodMat : (isBoss ? colossalMat : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)]);
 
-    // Articulated organic anatomical rig
-    const pelvis = new THREE.Group();
-    pelvis.position.y = 6.2 * scale;
-    root.add(pelvis);
+    const pelvis = new THREE.Group(); pelvis.position.y = 6.2 * scale; root.add(pelvis);
+    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42 * scale, 14, 12), bodyMat);
+    hipMesh.scale.set(1.16, 0.88, 0.84); hipMesh.castShadow = true; pelvis.add(hipMesh);
 
-    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42 * scale, 16, 14), bodyMat);
-    hipMesh.scale.set(1.16, 0.88, 0.84);
-    hipMesh.castShadow = true; hipMesh.receiveShadow = true;
-    pelvis.add(hipMesh);
+    const torso = new THREE.Group(); torso.position.y = 0.72 * scale; pelvis.add(torso);
+    const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(1.46 * scale, 1.18 * scale, 2.5 * scale, 14), bodyMat);
+    abdomen.position.y = 1.1 * scale; abdomen.scale.set(1.06, 1, 0.8); abdomen.castShadow = true; torso.add(abdomen);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.88 * scale, 16, 14), bodyMat);
+    chest.scale.set(1.26, 1.08, 0.82); chest.position.y = 3.05 * scale; chest.castShadow = true; torso.add(chest);
 
-    // Sculpted Muscular Torso (Waist, Ribcage, Pectorals, Trapezius Collar)
-    const torso = new THREE.Group();
-    torso.position.y = 0.72 * scale;
-    pelvis.add(torso);
-
-    const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(1.46 * scale, 1.18 * scale, 2.5 * scale, 16), bodyMat);
-    abdomen.position.y = 1.1 * scale;
-    abdomen.scale.set(1.06, 1, 0.8);
-    abdomen.castShadow = true; abdomen.receiveShadow = true;
-    torso.add(abdomen);
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.88 * scale, 18, 16), bodyMat);
-    chest.scale.set(1.26, 1.08, 0.82);
-    chest.position.y = 3.05 * scale;
-    chest.castShadow = true; chest.receiveShadow = true;
-    torso.add(chest);
-
-    // Sculpted pectoral ridges & trapezius shoulder slope (blends shoulders seamlessly into neck!)
-    [-0.78, 0.78].forEach(px => {
-      const pec = new THREE.Mesh(new THREE.SphereGeometry(0.95 * scale, 12, 10), bodyMat);
-      pec.scale.set(1.05, 0.72, 0.65);
-      pec.position.set(px * scale, 3.35 * scale, 1.02 * scale);
-      torso.add(pec);
-    });
-    const traps = new THREE.Mesh(new THREE.ConeGeometry(2.1 * scale, 1.95 * scale, 14), bodyMat);
-    traps.scale.set(1.12, 1, 0.62);
-    traps.position.set(0, 4.35 * scale, -0.05 * scale);
-    traps.castShadow = true;
-    torso.add(traps);
+    const traps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * scale, 1.9 * scale, 12), bodyMat);
+    traps.scale.set(1.12, 1, 0.62); traps.position.set(0, 4.35 * scale, -0.05 * scale); torso.add(traps);
 
     if (isBoss) {
-      // Exposed bone sternum & curved ribcage plates on Colossal Titan
       const sternum = new THREE.Mesh(new THREE.BoxGeometry(0.42 * scale, 2.4 * scale, 0.35 * scale), boneArmorMat);
-      sternum.position.set(0, 3.1 * scale, 1.48 * scale);
-      torso.add(sternum);
+      sternum.position.set(0, 3.1 * scale, 1.48 * scale); torso.add(sternum);
       for (let i = 0; i < 4; i++) {
-        const rib = new THREE.Mesh(new THREE.TorusGeometry((1.72 - i * 0.14) * scale, 0.13 * scale, 8, 18, Math.PI * 1.1), boneArmorMat);
-        rib.position.set(0, (3.65 - i * 0.52) * scale, 0.16 * scale);
-        rib.rotation.x = Math.PI * 0.5;
-        rib.rotation.z = -Math.PI * 0.05;
-        torso.add(rib);
+        const rib = new THREE.Mesh(new THREE.TorusGeometry((1.72 - i * 0.14) * scale, 0.13 * scale, 8, 16, Math.PI * 1.1), boneArmorMat);
+        rib.position.set(0, (3.65 - i * 0.52) * scale, 0.16 * scale); rib.rotation.x = Math.PI * 0.5; torso.add(rib);
       }
     }
 
-    // Neck & Nape Weakpoint (local -Z is BACK of neck!)
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.88 * scale, 1.35 * scale, 14), bodyMat);
-    neck.position.set(0, 5.0 * scale, 0.08 * scale);
-    neck.castShadow = true;
-    torso.add(neck);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.88 * scale, 1.35 * scale, 12), bodyMat);
+    neck.position.set(0, 5.0 * scale, 0.08 * scale); torso.add(neck);
+    const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2 * scale, 1.15 * scale, 0.6 * scale), napeGlowMat);
+    napeMesh.position.set(0, 5.0 * scale, -0.58 * scale); torso.add(napeMesh);
 
-    const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18 * scale, 1.12 * scale, 0.55 * scale), napeGlowMat);
-    napeMesh.position.set(0, 5.0 * scale, -0.56 * scale);
-    torso.add(napeMesh);
-
-    // Realistic Menacing Sculpted Titan Head (Cranium, Brow Ridge, Cheekbones, Jaw & Snarling Teeth)
-    const head = new THREE.Group();
-    head.position.set(0, 6.0 * scale, 0.22 * scale);
-    torso.add(head);
-
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 18, 16), bodyMat);
-    cranium.scale.set(0.86, 1.08, 0.98);
-    cranium.position.y = 0.18 * scale;
-    cranium.castShadow = true;
-    head.add(cranium);
-
-    // Strong angular lower jaw & chin
-    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 12), bodyMat);
-    jaw.scale.set(0.92, 1, 0.96);
-    jaw.position.set(0, -0.44 * scale, 0.18 * scale);
-    jaw.castShadow = true;
-    head.add(jaw);
-
-    // Heavy furrowed brow ridge casting shadow over eyes
+    const head = new THREE.Group(); head.position.set(0, 6.0 * scale, 0.22 * scale); torso.add(head);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 16, 14), bodyMat);
+    cranium.scale.set(0.86, 1.08, 0.98); cranium.position.y = 0.18 * scale; cranium.castShadow = true; head.add(cranium);
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 10), bodyMat);
+    jaw.position.set(0, -0.44 * scale, 0.18 * scale); head.add(jaw);
     const brow = new THREE.Mesh(new THREE.BoxGeometry(1.26 * scale, 0.24 * scale, 0.42 * scale), isBoss ? boneArmorMat : bodyMat);
-    brow.position.set(0, 0.34 * scale, 0.86 * scale);
-    brow.rotation.x = 0.18;
-    head.add(brow);
+    brow.position.set(0, 0.34 * scale, 0.86 * scale); head.add(brow);
 
-    // Deep sunken eye sockets & piercing small eyes
     [-0.34, 0.34].forEach(ex => {
-      const sock = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 10, 10), darkSocketMat);
-      sock.scale.set(1.15, 0.78, 0.75);
-      sock.position.set(ex * scale, 0.14 * scale, 0.88 * scale);
-      head.add(sock);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), eyeGlowMat);
-      eye.position.set(ex * scale, 0.14 * scale, 1.03 * scale);
-      head.add(eye);
-    });
-
-    // Sculpted nose bridge
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.15 * scale, 0.52 * scale, 6), bodyMat);
-    nose.position.set(0, -0.04 * scale, 1.06 * scale);
-    nose.rotation.x = 0.22;
-    head.add(nose);
-
-    // Snarling anatomical mouth + upper & lower individual teeth arches
-    const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.98 * scale, 0.34 * scale, 0.44 * scale), darkSocketMat);
-    mouthCavity.position.set(0, -0.46 * scale, 0.84 * scale);
-    head.add(mouthCavity);
-    for (let ti = -3; ti <= 3; ti++) {
-      const toothUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.13 * scale, 0.14 * scale), teethMat);
-      toothUp.position.set(ti * 0.13 * scale, -0.36 * scale, 1.02 * scale - Math.abs(ti) * 0.02 * scale);
-      head.add(toothUp);
-      const toothLo = toothUp.clone();
-      toothLo.position.y = -0.54 * scale;
-      head.add(toothLo);
-    }
-
-    if (!isBoss) {
-      // Shaggy dark/brown/blonde Titan hair strands
-      const hMat = hairMats[Math.floor(Math.random() * hairMats.length)];
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hMat);
-      hair.position.set(0, 0.24 * scale, -0.08 * scale);
-      hair.scale.set(0.92, 1.06, 1.06);
-      head.add(hair);
-      // Hanging hair locks along sides/back
-      for (let hi = 0; hi < 7; hi++) {
-        const a = Math.PI * 0.55 + (hi / 6) * Math.PI * 1.9;
-        const lock = new THREE.Mesh(new THREE.ConeGeometry(0.28 * scale, 1.25 * scale, 6), hMat);
-        lock.position.set(Math.sin(a) * 0.88 * scale, -0.18 * scale, Math.cos(a) * 0.82 * scale);
-        lock.rotation.x = Math.PI;
-        head.add(lock);
+      const sock = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 8, 8), darkSocketMat);
+      sock.position.set(ex * scale, 0.14 * scale, 0.88 * scale); head.add(sock);
+      if (!isDummy) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), eyeGlowMat);
+        eye.position.set(ex * scale, 0.14 * scale, 1.03 * scale); head.add(eye);
       }
+    });
+    const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.98 * scale, 0.34 * scale, 0.44 * scale), darkSocketMat);
+    mouthCavity.position.set(0, -0.46 * scale, 0.84 * scale); head.add(mouthCavity);
+    for (let ti = -3; ti <= 3; ti++) {
+      const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.13 * scale, 0.14 * scale), teethMat);
+      tUp.position.set(ti * 0.13 * scale, -0.36 * scale, 1.02 * scale); head.add(tUp);
+    }
+    if (!isBoss && !isDummy) {
+      const hMat = hairMats[Math.floor(Math.random() * hairMats.length)];
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hMat);
+      hair.position.set(0, 0.24 * scale, -0.08 * scale); head.add(hair);
     }
 
-    // Tapered Muscular Arms (seamless deltoid, bicep, forearm & articulated palm)
     function buildArm(side) {
-      const sh = new THREE.Group();
-      sh.position.set(side * 2.15 * scale, 3.8 * scale, 0);
-      torso.add(sh);
-      const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.84 * scale, 12, 12), bodyMat);
-      deltoid.scale.set(0.92, 1.15, 0.92);
-      sh.add(deltoid);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * scale, 12), bodyMat);
-      upper.position.y = -1.55 * scale; upper.castShadow = true;
-      sh.add(upper);
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.45 * scale, 10, 10), bodyMat);
-      elbow.position.y = -3.1 * scale; sh.add(elbow);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * scale, 12), bodyMat);
-      fore.position.set(0, -4.45 * scale, 0.34 * scale); fore.rotation.x = -0.22; fore.castShadow = true;
-      sh.add(fore);
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.46 * scale, 0.82 * scale, 0.58 * scale), bodyMat);
-      hand.position.set(0, -6.0 * scale, 0.68 * scale);
-      sh.add(hand);
+      const sh = new THREE.Group(); sh.position.set(side * 2.15 * scale, 3.8 * scale, 0); torso.add(sh);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * scale, 10), bodyMat);
+      upper.position.y = -1.55 * scale; upper.castShadow = true; sh.add(upper);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * scale, 10), bodyMat);
+      fore.position.set(0, -4.45 * scale, 0.34 * scale); fore.rotation.x = -0.22; fore.castShadow = true; sh.add(fore);
       return sh;
     }
-    const leftArm = buildArm(-1);
-    const rightArm = buildArm(1);
+    const leftArm = buildArm(-1), rightArm = buildArm(1);
 
-    // Tapered Muscular Legs (quadriceps, kneecap, calf & foot)
     function buildLeg(side) {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.9 * scale, 0, 0);
-      pelvis.add(hip);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * scale, 0.56 * scale, 3.35 * scale, 14), bodyMat);
-      thigh.position.y = -1.65 * scale; thigh.castShadow = true;
-      hip.add(thigh);
-      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.55 * scale, 10, 10), bodyMat);
-      knee.position.set(0, -3.28 * scale, 0.08 * scale); hip.add(knee);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * scale, 0.36 * scale, 3.1 * scale, 14), bodyMat);
-      shin.position.y = -4.7 * scale; shin.castShadow = true;
-      hip.add(shin);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.86 * scale, 0.48 * scale, 1.88 * scale), bodyMat);
-      foot.position.set(0, -6.02 * scale, 0.42 * scale); foot.castShadow = true;
-      hip.add(foot);
+      const hip = new THREE.Group(); hip.position.set(side * 0.9 * scale, 0, 0); pelvis.add(hip);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * scale, 0.56 * scale, 3.35 * scale, 12), bodyMat);
+      thigh.position.y = -1.65 * scale; thigh.castShadow = true; hip.add(thigh);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * scale, 0.36 * scale, 3.1 * scale, 12), bodyMat);
+      shin.position.y = -4.7 * scale; shin.castShadow = true; hip.add(shin);
       return hip;
     }
-    const leftLeg = buildLeg(-1);
-    const rightLeg = buildLeg(1);
+    const leftLeg = buildLeg(-1), rightLeg = buildLeg(1);
 
-    // Face toward Wall Maria (-Z)
     root.rotation.y = Math.PI;
     scene.add(root);
     root.updateMatrixWorld(true);
@@ -1249,29 +1087,19 @@
     const titan = {
       id: Math.random().toString(36).slice(2),
       type,
-      name: isBoss ? 'COLOSSAL TITAN' : isAbnormal ? 'ABNORMAL TITAN' : `${Math.round(baseHeight)}M TITAN`,
+      name: isDummy ? 'TRAINING DUMMY' : isBoss ? 'COLOSSAL TITAN' : isAbnormal ? 'ABNORMAL TITAN' : `${Math.round(baseHeight)}M TITAN`,
       root, pelvis, torso, head, napeMesh, leftArm, rightArm, leftLeg, rightLeg,
-      scale,
-      height: baseHeight,
-      hp: isBoss ? 300 : (isAbnormal ? 100 : 100),
-      maxHp: isBoss ? 300 : 100,
-      speed: isBoss ? 4.4 : (isAbnormal ? 10.6 : (5.8 + Math.random() * 1.8)),
+      scale, height: baseHeight,
+      hp: isBoss ? 340 : 100, maxHp: isBoss ? 340 : 100,
+      speed: isDummy ? 0 : (isBoss ? 4.2 : (isAbnormal ? 11.2 : 6.0)),
+      patrolCenter: patrolCenter ? patrolCenter.clone() : new THREE.Vector3(x, 0, z),
       phase: Math.random() * Math.PI * 2,
-      stompCd: 0,
-      staggerT: 0,
-      attackCd: 0,
-      swipeT: 0,
-      steamT: 0,
-      dying: false,
-      deathT: 0,
+      stompCd: 0, staggerT: 0, steamT: 0, dying: false, deathT: 0,
       hitBoxMeshes: [chest, abdomen, cranium, napeMesh],
     };
-
     titan.hitBoxMeshes.forEach(m => { m.userData.titan = titan; titanHitMeshes.push(m); });
     titans.push(titan);
-
-    // Dramatic entrance steam cloud!
-    spawnSteam(new THREE.Vector3(x, baseHeight * 0.5, z), isBoss ? 24 : 10, 5 * scale, 6 * scale, 6, 0xf2ebe2, 2.2);
+    if (!isDummy) spawnSteam(new THREE.Vector3(x, baseHeight * 0.5, z), isBoss ? 24 : 8, 5 * scale, 6 * scale, 6, 0xf2ebe2, 2.0);
     if (isBoss) audio.roar();
     return titan;
   }
@@ -1282,289 +1110,183 @@
   }
 
   // =========================================================================
-  // 7. EREN YEAGER (HUMAN SCOUT + ODM GEAR) & 15-METER ATTACK TITAN FORM
+  // 7. EREN YEAGER (HUMAN + PROGRESSIVE GEAR) & 15-METER ATTACK TITAN FORM
   // =========================================================================
   const scout = new THREE.Group();
   scene.add(scout);
 
-  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1a4735, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.35 });
-  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x7b5434, roughness: 0.82, envMapIntensity: 0.3 });
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1a4735, roughness: 0.85, side: THREE.DoubleSide });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x7b5434, roughness: 0.82 });
   const shirtMat = new THREE.MeshStandardMaterial({ color: 0x61665e, roughness: 0.88 });
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.72 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.88, envMapIntensity: 0.3 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.88 });
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x2b1b11, roughness: 0.72 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xdca988, roughness: 0.65, envMapIntensity: 0.25 });
-  const erenHairMat = new THREE.MeshStandardMaterial({ color: 0x2a1d17, roughness: 0.86, envMapIntensity: 0.2 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xdca988, roughness: 0.65 });
+  const erenHairMat = new THREE.MeshStandardMaterial({ color: 0x2a1d17, roughness: 0.86 });
   const erenEyeMat = new THREE.MeshBasicMaterial({ color: 0x22e39a });
-  const keyGoldMat = new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.25, metalness: 0.9, envMapIntensity: 1.5 });
+  const keyGoldMat = new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.25, metalness: 0.9 });
 
-  // Eren's Torso (Olive-Grey Undershirt + Cropped Survey Corps Leather Jacket + Harness + Basement Key!)
   const scShirt = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.76, 0.32), shirtMat);
-  scShirt.position.y = 1.24; scShirt.castShadow = true;
-  scout.add(scShirt);
+  scShirt.position.y = 1.24; scShirt.castShadow = true; scout.add(scShirt);
   const scTorso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.56, 0.38), jacketMat);
-  scTorso.position.y = 1.34; scTorso.castShadow = true;
-  scout.add(scTorso);
-  // Leather cross harness straps
+  scTorso.position.y = 1.34; scTorso.castShadow = true; scout.add(scTorso);
   [-0.18, 0.18].forEach(sx => {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.41), strapMat);
-    strap.position.set(sx, 1.24, 0);
-    scout.add(strap);
+    strap.position.set(sx, 1.24, 0); scout.add(strap);
   });
-  // Eren's Iconic Golden Basement Key Necklace!
   const basementKey = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.22, 8), keyGoldMat);
-  basementKey.position.set(0, 1.32, -0.2);
-  scout.add(basementKey);
+  basementKey.position.set(0, 1.32, -0.2); scout.add(basementKey);
 
-  // Eren's Sculpted Head, Emerald Eyes & Signature Messy Parted Chestnut-Brown Hair!
   const scHead = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 14), skinMat);
-  scHead.position.y = 1.84; scHead.castShadow = true;
-  scout.add(scHead);
+  scHead.position.y = 1.84; scHead.castShadow = true; scout.add(scHead);
   [-0.085, 0.085].forEach(ex => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), erenEyeMat);
-    eye.position.set(ex, 1.84, -0.22);
-    scout.add(eye);
+    eye.position.set(ex, 1.84, -0.22); scout.add(eye);
   });
   const scHair = new THREE.Mesh(new THREE.SphereGeometry(0.268, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.64), erenHairMat);
-  scHair.position.set(0, 1.87, 0.02);
-  scout.add(scHair);
-  // Eren's iconic parted messy forehead bangs & shaggy back locks
-  [[-0.11, 1.9, -0.22, 0.35], [0.11, 1.9, -0.22, -0.35], [-0.18, 1.78, -0.1, 0.22], [0.18, 1.78, -0.1, -0.22], [0, 1.76, 0.23, 0], [-0.12, 1.76, 0.21, 0.18], [0.12, 1.76, 0.21, -0.18]].forEach(([hx, hy, hz, rz]) => {
+  scHair.position.set(0, 1.87, 0.02); scout.add(scHair);
+  [[-0.11, 1.9, -0.22, 0.35], [0.11, 1.9, -0.22, -0.35], [-0.18, 1.78, -0.1, 0.22], [0.18, 1.78, -0.1, -0.22], [0, 1.76, 0.23, 0]].forEach(([hx, hy, hz, rz]) => {
     const bang = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), erenHairMat);
-    bang.position.set(hx, hy, hz);
-    bang.rotation.x = Math.PI;
-    bang.rotation.z = rz;
-    scout.add(bang);
+    bang.position.set(hx, hy, hz); bang.rotation.x = Math.PI; bang.rotation.z = rz; scout.add(bang);
   });
 
   const scLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.86, 8), pantsMat);
-  scLegL.position.set(-0.16, 0.45, 0); scLegL.castShadow = true;
-  scout.add(scLegL);
+  scLegL.position.set(-0.16, 0.45, 0); scLegL.castShadow = true; scout.add(scLegL);
   const scLegR = scLegL.clone(); scLegR.position.x = 0.16; scout.add(scLegR);
-
   const scBootL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.38, 8), bootMat);
   scBootL.position.set(-0.16, 0.2, 0.02); scout.add(scBootL);
   const scBootR = scBootL.clone(); scBootR.position.x = 0.16; scout.add(scBootR);
 
-  // Hip-mounted Brushed Steel ODM Scabbards & Gas Cylinders
+  // Gear group (hidden in Chapter 1 Boyhood, unlocked in Chapter 2 Cadet!)
+  const odmGearGroup = new THREE.Group();
+  scout.add(odmGearGroup);
   [-0.4, 0.4].forEach(sx => {
     const scabbard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.96), steelMat);
-    scabbard.position.set(sx, 0.94, 0.08);
-    scabbard.rotation.x = 0.28;
-    scout.add(scabbard);
+    scabbard.position.set(sx, 0.94, 0.08); scabbard.rotation.x = 0.28; odmGearGroup.add(scabbard);
     const gasTank = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.68, 10), steelMat);
-    gasTank.rotation.x = Math.PI * 0.5 + 0.28;
-    gasTank.position.set(sx * 1.08, 1.04, 0.12);
-    scout.add(gasTank);
+    gasTank.rotation.x = Math.PI * 0.5 + 0.28; gasTank.position.set(sx * 1.08, 1.04, 0.12); odmGearGroup.add(gasTank);
+  });
+  [-0.46, 0.46].forEach(bx => {
+    const bg = new THREE.Group(); bg.position.set(bx, 1.18, -0.22); odmGearGroup.add(bg);
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), ironMat);
+    hilt.rotation.x = Math.PI * 0.5; bg.add(hilt);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 1.25), steelMat);
+    blade.position.z = -0.68; bg.add(blade);
   });
 
-  // Fluttering Survey Corps Green Cloak (multi-segment for dynamic wind billow)
+  // Survey Corps Green Cloak (unlocked in Chapter 3 Scout Regiment!)
   const cloakPivot = new THREE.Group();
   cloakPivot.position.set(0, 1.58, 0.18);
   scout.add(cloakPivot);
   const cloakUpper = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.62), cloakMat);
-  cloakUpper.position.set(0, -0.31, 0.04);
-  cloakPivot.add(cloakUpper);
-  // Wings of Freedom emblem patch on back of cloak
+  cloakUpper.position.set(0, -0.31, 0.04); cloakPivot.add(cloakUpper);
   const wingsEmblem = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: 0xe2eef8, side: THREE.DoubleSide }));
-  wingsEmblem.position.set(0, -0.3, 0.055);
-  cloakPivot.add(wingsEmblem);
+  wingsEmblem.position.set(0, -0.3, 0.055); cloakPivot.add(wingsEmblem);
   const cloakLowerPivot = new THREE.Group();
-  cloakLowerPivot.position.set(0, -0.6, 0.04);
-  cloakPivot.add(cloakLowerPivot);
+  cloakLowerPivot.position.set(0, -0.6, 0.04); cloakPivot.add(cloakLowerPivot);
   const cloakLower = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.56), cloakMat);
-  cloakLower.position.set(0, -0.28, 0);
-  cloakLowerPivot.add(cloakLower);
+  cloakLower.position.set(0, -0.28, 0); cloakLowerPivot.add(cloakLower);
 
-  // Twin Ultrahard Steel Blades in Left & Right Hands
-  const bladeGrpL = new THREE.Group(); bladeGrpL.position.set(-0.46, 1.18, -0.22); scout.add(bladeGrpL);
-  const bladeGrpR = new THREE.Group(); bladeGrpR.position.set(0.46, 1.18, -0.22); scout.add(bladeGrpR);
-  [bladeGrpL, bladeGrpR].forEach(bg => {
-    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), ironMat);
-    hilt.rotation.x = Math.PI * 0.5;
-    bg.add(hilt);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 1.25), steelMat);
-    blade.position.z = -0.68;
-    bg.add(blade);
-  });
-
-  // 360° Spin-Slash Steel Ring Effect
   const slashRingMat = new THREE.MeshBasicMaterial({ color: 0xdff7ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
   const slashRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 3.3, 32), slashRingMat);
-  slashRing.rotation.x = Math.PI * 0.5;
-  slashRing.position.y = 1.2;
-  scout.add(slashRing);
+  slashRing.rotation.x = Math.PI * 0.5; slashRing.position.y = 1.2; scout.add(slashRing);
 
   // --- PLAYABLE 15-METER EREN YEAGER ATTACK TITAN RIG ---
   const attackTitan = new THREE.Group();
   attackTitan.visible = false;
   scene.add(attackTitan);
 
-  const atSkinMat = new THREE.MeshStandardMaterial({
-    map: createTitanSkinTex([186, 136, 108]),
-    bumpMap: skinBumpTex,
-    bumpScale: 0.3,
-    roughness: 0.62,
-    metalness: 0.03,
-    envMapIntensity: 0.28,
-  });
-  const atHairMat = new THREE.MeshStandardMaterial({ color: 0x1b1411, roughness: 0.9, envMapIntensity: 0.16 });
+  const atSkinMat = new THREE.MeshStandardMaterial({ map: createTitanSkinTex([186, 136, 108]), bumpMap: skinBumpTex, bumpScale: 0.3, roughness: 0.62, envMapIntensity: 0.28 });
+  const atHairMat = new THREE.MeshStandardMaterial({ color: 0x1b1411, roughness: 0.9 });
   const atEyeMat = new THREE.MeshBasicMaterial({ color: 0x22ff99 });
-  const atHardMat = new THREE.MeshStandardMaterial({
-    color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.18, metalness: 0.35,
-  });
+  const atHardMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.85, roughness: 0.18, metalness: 0.35 });
 
-  const AT_S = 1.12; // ~15-meter lean muscular Attack Titan!
-  // Note: player faces local -Z (matching Scout forward), so Attack Titan faces local -Z too!
-  const atPelvis = new THREE.Group();
-  atPelvis.position.y = 6.2 * AT_S;
-  attackTitan.add(atPelvis);
-
+  const AT_S = 1.12;
+  const atPelvis = new THREE.Group(); atPelvis.position.y = 6.2 * AT_S; attackTitan.add(atPelvis);
   const atHip = new THREE.Mesh(new THREE.SphereGeometry(1.32 * AT_S, 14, 12), atSkinMat);
-  atHip.scale.set(1.08, 0.85, 0.82); atHip.castShadow = true;
-  atPelvis.add(atHip);
-
-  const atTorso = new THREE.Group();
-  atTorso.position.y = 0.75 * AT_S;
-  atPelvis.add(atTorso);
-
-  const atAbs = new THREE.Mesh(new THREE.CylinderGeometry(1.42 * AT_S, 1.06 * AT_S, 2.55 * AT_S, 16), atSkinMat);
-  atAbs.position.y = 1.15 * AT_S; atAbs.scale.set(1.06, 1, 0.78); atAbs.castShadow = true;
-  atTorso.add(atAbs);
-  const atChest = new THREE.Mesh(new THREE.SphereGeometry(1.86 * AT_S, 18, 16), atSkinMat);
-  atChest.scale.set(1.24, 1.08, 0.8); atChest.position.y = 3.15 * AT_S; atChest.castShadow = true;
-  atTorso.add(atChest);
-  [-0.78, 0.78].forEach(px => {
-    const pec = new THREE.Mesh(new THREE.SphereGeometry(0.95 * AT_S, 12, 10), atSkinMat);
-    pec.scale.set(1.06, 0.72, 0.65); pec.position.set(px * AT_S, 3.4 * AT_S, -0.95 * AT_S);
-    atTorso.add(pec);
-  });
-  const atTraps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * AT_S, 1.9 * AT_S, 14), atSkinMat);
-  atTraps.scale.set(1.12, 1, 0.62); atTraps.position.set(0, 4.35 * AT_S, 0.05 * AT_S);
-  atTorso.add(atTraps);
+  atHip.scale.set(1.08, 0.85, 0.82); atHip.castShadow = true; atPelvis.add(atHip);
+  const atTorso = new THREE.Group(); atTorso.position.y = 0.75 * AT_S; atPelvis.add(atTorso);
+  const atAbs = new THREE.Mesh(new THREE.CylinderGeometry(1.42 * AT_S, 1.06 * AT_S, 2.55 * AT_S, 14), atSkinMat);
+  atAbs.position.y = 1.15 * AT_S; atAbs.castShadow = true; atTorso.add(atAbs);
+  const atChest = new THREE.Mesh(new THREE.SphereGeometry(1.86 * AT_S, 16, 14), atSkinMat);
+  atChest.scale.set(1.24, 1.08, 0.8); atChest.position.y = 3.15 * AT_S; atChest.castShadow = true; atTorso.add(atChest);
   const atNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.84 * AT_S, 1.3 * AT_S, 12), atSkinMat);
   atNeck.position.set(0, 4.95 * AT_S, -0.05 * AT_S); atTorso.add(atNeck);
-
-  // Attack Titan Head (fierce emerald eyes, pointed ears, jagged jaw, shaggy dark mane!)
-  const atHead = new THREE.Group();
-  atHead.position.set(0, 5.95 * AT_S, -0.18 * AT_S);
-  atTorso.add(atHead);
-  const atCranium = new THREE.Mesh(new THREE.SphereGeometry(1.04 * AT_S, 16, 14), atSkinMat);
-  atCranium.scale.set(0.86, 1.08, 0.98); atCranium.position.y = 0.16 * AT_S; atCranium.castShadow = true;
-  atHead.add(atCranium);
-  const atJaw = new THREE.Mesh(new THREE.CylinderGeometry(0.74 * AT_S, 0.52 * AT_S, 0.9 * AT_S, 12), atSkinMat);
-  atJaw.position.set(0, -0.42 * AT_S, -0.18 * AT_S); atHead.add(atJaw);
-  // Pointed Attack Titan ears
+  const atHead = new THREE.Group(); atHead.position.set(0, 5.95 * AT_S, -0.18 * AT_S); atTorso.add(atHead);
+  const atCranium = new THREE.Mesh(new THREE.SphereGeometry(1.04 * AT_S, 14, 12), atSkinMat);
+  atCranium.scale.set(0.86, 1.08, 0.98); atCranium.position.y = 0.16 * AT_S; atCranium.castShadow = true; atHead.add(atCranium);
   [-0.95, 0.95].forEach(ex => {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2 * AT_S, 0.68 * AT_S, 6), atSkinMat);
-    ear.position.set(ex * AT_S, 0.12 * AT_S, 0.05 * AT_S);
-    ear.rotation.z = ex > 0 ? -1.15 : 1.15;
-    atHead.add(ear);
+    ear.position.set(ex * AT_S, 0.12 * AT_S, 0.05 * AT_S); ear.rotation.z = ex > 0 ? -1.15 : 1.15; atHead.add(ear);
   });
-  // Glowing fierce emerald eyes + jagged exposed fang grin (facing -Z)
   [-0.32, 0.32].forEach(ex => {
-    const sock = new THREE.Mesh(new THREE.SphereGeometry(0.22 * AT_S, 10, 10), darkSocketMat);
-    sock.position.set(ex * AT_S, 0.14 * AT_S, -0.88 * AT_S); atHead.add(sock);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095 * AT_S, 8, 8), atEyeMat);
     eye.position.set(ex * AT_S, 0.14 * AT_S, -1.03 * AT_S); atHead.add(eye);
   });
-  const atMouth = new THREE.Mesh(new THREE.BoxGeometry(1.06 * AT_S, 0.32 * AT_S, 0.4 * AT_S), darkSocketMat);
-  atMouth.position.set(0, -0.46 * AT_S, -0.84 * AT_S); atHead.add(atMouth);
-  for (let ti = -3; ti <= 3; ti++) {
-    const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * AT_S, 0.14 * AT_S, 0.14 * AT_S), teethMat);
-    tUp.position.set(ti * 0.14 * AT_S, -0.36 * AT_S, -1.0 * AT_S); atHead.add(tUp);
-  }
-  // Shaggy wild dark Attack Titan hair mane
-  const atHairCap = new THREE.Mesh(new THREE.SphereGeometry(1.12 * AT_S, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.64), atHairMat);
-  atHairCap.position.set(0, 0.22 * AT_S, 0.08 * AT_S); atHairCap.scale.set(0.95, 1.08, 1.08);
-  atHead.add(atHairCap);
-  for (let hi = 0; hi < 10; hi++) {
-    const ang = (hi / 10) * Math.PI * 2;
-    const lock = new THREE.Mesh(new THREE.ConeGeometry(0.32 * AT_S, 1.65 * AT_S, 6), atHairMat);
-    lock.position.set(Math.sin(ang) * 0.9 * AT_S, -0.25 * AT_S, Math.cos(ang) * 0.9 * AT_S);
-    lock.rotation.x = Math.PI + (Math.cos(ang) > 0 ? 0.25 : -0.1);
-    atHead.add(lock);
-  }
+  const atHairCap = new THREE.Mesh(new THREE.SphereGeometry(1.12 * AT_S, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.64), atHairMat);
+  atHairCap.position.set(0, 0.22 * AT_S, 0.08 * AT_S); atHead.add(atHairCap);
 
-  // Attack Titan Muscular Arms with Crystal-Hardened Fists!
   const atFists = [];
   function buildAtArm(side) {
-    const sh = new THREE.Group();
-    sh.position.set(side * 2.1 * AT_S, 3.85 * AT_S, 0);
-    atTorso.add(sh);
-    const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.84 * AT_S, 12, 12), atSkinMat);
-    sh.add(deltoid);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.46 * AT_S, 3.1 * AT_S, 12), atSkinMat);
+    const sh = new THREE.Group(); sh.position.set(side * 2.1 * AT_S, 3.85 * AT_S, 0); atTorso.add(sh);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.46 * AT_S, 3.1 * AT_S, 10), atSkinMat);
     upper.position.y = -1.55 * AT_S; upper.castShadow = true; sh.add(upper);
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.48 * AT_S, 0.36 * AT_S, 3.0 * AT_S, 12), atSkinMat);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.48 * AT_S, 0.36 * AT_S, 3.0 * AT_S, 10), atSkinMat);
     fore.position.set(0, -4.35 * AT_S, -0.35 * AT_S); fore.rotation.x = 0.25; fore.castShadow = true; sh.add(fore);
     const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.74 * AT_S, 0), atSkinMat.clone());
-    fist.position.set(0, -5.85 * AT_S, -0.7 * AT_S); fist.castShadow = true;
-    sh.add(fist);
+    fist.position.set(0, -5.85 * AT_S, -0.7 * AT_S); fist.castShadow = true; sh.add(fist);
     atFists.push(fist);
     return sh;
   }
-  const atArmL = buildAtArm(-1);
-  const atArmR = buildAtArm(1);
+  const atArmL = buildAtArm(-1), atArmR = buildAtArm(1);
 
   function buildAtLeg(side) {
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.88 * AT_S, 0, 0);
-    atPelvis.add(hip);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * AT_S, 0.56 * AT_S, 3.35 * AT_S, 14), atSkinMat);
+    const hip = new THREE.Group(); hip.position.set(side * 0.88 * AT_S, 0, 0); atPelvis.add(hip);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * AT_S, 0.56 * AT_S, 3.35 * AT_S, 12), atSkinMat);
     thigh.position.y = -1.65 * AT_S; thigh.castShadow = true; hip.add(thigh);
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * AT_S, 0.38 * AT_S, 3.1 * AT_S, 14), atSkinMat);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * AT_S, 0.38 * AT_S, 3.1 * AT_S, 12), atSkinMat);
     shin.position.y = -4.7 * AT_S; shin.castShadow = true; hip.add(shin);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.9 * AT_S, 0.5 * AT_S, 1.9 * AT_S), atSkinMat);
-    foot.position.set(0, -6.0 * AT_S, -0.4 * AT_S); foot.castShadow = true; hip.add(foot);
     return hip;
   }
-  const atLegL = buildAtLeg(-1);
-  const atLegR = buildAtLeg(1);
+  const atLegL = buildAtLeg(-1), atLegR = buildAtLeg(1);
 
-  // Golden Lightning Bolt Transformation FX & Shockwave Ring!
+  // Golden Lightning Bolt Transformation FX
   const lightningGrp = new THREE.Group();
   lightningGrp.visible = false;
   scene.add(lightningGrp);
   const boltMat = new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
   const boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xfffce8, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
-  let prevX = 0, prevZ = 0;
+  let prevBX = 0, prevBZ = 0;
   for (let i = 0; i < 8; i++) {
     const nextX = i === 7 ? 0 : (i % 2 === 0 ? 1 : -1) * (1.2 + Math.random() * 1.4);
     const nextZ = i === 7 ? 0 : (Math.random() - 0.5) * 1.6;
-    const pA = new THREE.Vector3(prevX, i * 13, prevZ);
-    const pB = new THREE.Vector3(nextX, (i + 1) * 13, nextZ);
-    const mid = pA.clone().add(pB).multiplyScalar(0.5);
-    const len = pA.distanceTo(pB);
+    const pA = new THREE.Vector3(prevBX, i * 13, prevBZ), pB = new THREE.Vector3(nextX, (i + 1) * 13, nextZ);
+    const mid = pA.clone().add(pB).multiplyScalar(0.5), len = pA.distanceTo(pB);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pB.clone().sub(pA).normalize());
     const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, len, 8), boltMat);
     glow.position.copy(mid); glow.quaternion.copy(q); lightningGrp.add(glow);
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, len, 6), boltCoreMat);
     core.position.copy(mid); core.quaternion.copy(q); lightningGrp.add(core);
-    prevX = nextX; prevZ = nextZ;
+    prevBX = nextX; prevBZ = nextZ;
   }
   const shockRingMat = new THREE.MeshBasicMaterial({ color: 0xffdf70, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
   const shockRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 4.2, 32), shockRingMat);
-  shockRing.rotation.x = -Math.PI * 0.5;
-  shockRing.position.y = 0.6;
-  lightningGrp.add(shockRing);
+  shockRing.rotation.x = -Math.PI * 0.5; shockRing.position.y = 0.6; lightningGrp.add(shockRing);
   const boltLight = new THREE.PointLight(0xffd659, 0, 120);
-  boltLight.position.y = 14;
-  lightningGrp.add(boltLight);
+  boltLight.position.y = 14; lightningGrp.add(boltLight);
   let lightningT = 0;
 
-  // ODM Grapple 3D Gleaming Steel Cables (actual 3D cylinders so they visibly gleam like the movie!)
+  // 3D Gleaming Steel ODM Cables & Anchor Rings
   const cableMat = new THREE.MeshBasicMaterial({ color: 0xe6f8ff });
   const cableGeo = new THREE.CylinderGeometry(0.036, 0.036, 1, 6);
-  function makeCableMesh() {
-    const m = new THREE.Mesh(cableGeo, cableMat);
-    m.visible = false;
-    m.frustumCulled = false;
-    scene.add(m);
-    return m;
-  }
-  const cableLineL = makeCableMesh();
-  const cableLineR = makeCableMesh();
+  const cableLineL = new THREE.Mesh(cableGeo, cableMat); cableLineL.visible = false; cableLineL.frustumCulled = false; scene.add(cableLineL);
+  const cableLineR = new THREE.Mesh(cableGeo, cableMat); cableLineR.visible = false; cableLineR.frustumCulled = false; scene.add(cableLineR);
+  const anchorRingMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, side: THREE.DoubleSide });
+  const anchorRingL = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat); anchorRingL.visible = false; scene.add(anchorRingL);
+  const anchorRingR = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat); anchorRingR.visible = false; scene.add(anchorRingR);
+
+  const tmpV1 = new THREE.Vector3();
+  const tmpV2 = new THREE.Vector3();
 
   function positionCable(mesh, startPt, endPt) {
     const diff = tmpV1.copy(endPt).sub(startPt);
@@ -1576,20 +1298,87 @@
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.divideScalar(len));
   }
 
-  const anchorRingMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, side: THREE.DoubleSide });
-  const anchorRingL = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat);
-  const anchorRingR = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat);
-  anchorRingL.visible = false; anchorRingR.visible = false;
-  scene.add(anchorRingL); scene.add(anchorRingR);
+  // =========================================================================
+  // 8. EREN YEAGER'S 6-CHAPTER LIFE STORY CAMPAIGN & PROGRESSION SYSTEM
+  // =========================================================================
+  const CHAPTERS = [
+    {
+      id: 1, year: 'YEAR 845 • AGE 10', rank: 'BEGINNER', title: 'Shiganshina Boyhood',
+      zone: 'SHIGANSHINA', tod: 'golden',
+      spawn: new THREE.Vector3(-12, 0, 286), yaw: 0.9,
+      canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, hasCloak: false,
+      quote: '"Someday I\'ll see the ocean beyond these walls!"',
+      sub: 'Beginner Chapter: Explore Shiganshina & grab your Father\'s Basement Key!',
+    },
+    {
+      id: 2, year: 'YEAR 847 • AGE 12', rank: '104TH CADET', title: '104th Training Corps',
+      zone: 'CADET GROUNDS', tod: 'golden',
+      spawn: new THREE.Vector3(120, 0, -45), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: false, proODM: false, hardened: false, hasCloak: false,
+      quote: 'UNLOCKED: TWIN ODM GRAPPLE & STEEL BLADES!',
+      sub: 'Hold Shift / Right-Click to grapple & release to FLING through 4 Rings + cut 3 Dummies!',
+    },
+    {
+      id: 3, year: 'YEAR 850 • AGE 15', rank: 'SCOUT RECRUIT', title: 'Battle of Trost',
+      zone: 'TROST DISTRICT', tod: 'overcast',
+      spawn: new THREE.Vector3(0, 18, 168), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: true, proODM: false, hardened: false, hasCloak: true,
+      quote: '⚡ AWAKENED: 15-METER ATTACK TITAN (PRESS F)!',
+      sub: 'Trost is under siege! Slay 4 Titans with ODM Gear or unleash the Attack Titan!',
+    },
+    {
+      id: 4, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD', title: 'Forest of Giant Trees',
+      zone: 'GIANT FOREST', tod: 'golden',
+      spawn: new THREE.Vector3(-210, 32, 65), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: false, hasCloak: true,
+      quote: 'UNLOCKED: PRO ODM THRUSTERS (220 KM/H)!',
+      sub: '57th Expedition! Swing across the 65m Giant Redwoods & hunt 5 Abnormal Titans!',
+    },
+    {
+      id: 5, year: 'YEAR 850 • AGE 16', rank: 'HERO OF MARIA', title: 'Return to Shiganshina',
+      zone: 'WALL MARIA', tod: 'crimson',
+      spawn: new THREE.Vector3(24, 24, 276), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, hasCloak: true,
+      quote: 'UNLOCKED: CRYSTAL HARDENED KNUCKLES (2× POWER)!',
+      sub: 'Defeat the towering Colossal Titan Boss & reclaim Wall Maria!',
+    },
+    {
+      id: 6, year: 'YEAR 851 • AGE 19', rank: 'FREEDOM', title: 'Beyond the Walls: The Ocean',
+      zone: 'SOUTHERN COAST', tod: 'golden',
+      spawn: new THREE.Vector3(0, 51, 312), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, hasCloak: true,
+      quote: '"Beyond the walls... there is the ocean!"',
+      sub: 'Fling off 50m Wall Maria across the plains & reach the Ocean shoreline!',
+    },
+  ];
 
-  // =========================================================================
-  // 8. GAME STATE, ODM PHYSICS & COMBAT ENGINE
-  // =========================================================================
+  // Training Rings for Chapter 2 (104th Cadets)
+  const trainingRings = [];
+  const ringGeo = new THREE.TorusGeometry(4.5, 0.36, 12, 32);
+  const ringMatGold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+  function clearTrainingRings() {
+    trainingRings.forEach(r => scene.remove(r.mesh));
+    trainingRings.length = 0;
+  }
+
+  function spawnTrainingRings() {
+    clearTrainingRings();
+    [[104, 24, -44], [136, 26, -44], [120, 29, -28], [120, 25, -62]].forEach(([rx, ry, rz]) => {
+      const m = new THREE.Mesh(ringGeo, ringMatGold);
+      m.position.set(rx, ry, rz);
+      scene.add(m);
+      trainingRings.push({ mesh: m, pos: new THREE.Vector3(rx, ry, rz), collected: false });
+    });
+  }
+
+  // Player & World State
   const player = {
-    pos: new THREE.Vector3(0, 19, -58),
+    pos: new THREE.Vector3(-12, 0, 286),
     vel: new THREE.Vector3(),
-    yaw: Math.PI, // looking south down central avenue (+Z) toward invading Titans
-    pitch: -0.08,
+    yaw: Math.PI,
+    pitch: -0.06,
+    camRoll: 0,
     onGround: false,
     gas: 100,
     bladeDur: 100,
@@ -1598,11 +1387,10 @@
     slashCd: 0,
     slashHitIds: new Set(),
     invulnT: 0,
-    hookL: null, // { point: Vector3, titan: titan|null, localOff: Vector3 }
+    hookL: null,
     hookR: null,
-    // Eren Yeager — Attack Titan Shifter State!
     isTitan: false,
-    shiftGauge: 100, // Starts at 100% READY so player can transform with F anytime!
+    shiftGauge: 100,
     punchT: 0,
     punchCd: 0,
     punchSide: 1,
@@ -1610,32 +1398,39 @@
     stompCd: 0,
     titanPhase: 0,
     titanStepCd: 0,
+    // Progressive Eren Yeager Unlocks!
+    canODM: false,
+    canBlade: false,
+    canTitan: false,
+    proODM: false,
+    hardened: false,
+    hasCloak: false,
   };
 
-  let mode = 'title'; // 'title' | 'defense' | 'free' | 'over'
-  let camMode = '3rd'; // '3rd' | '1st'
-  let wave = 1;
-  let score = 0;
-  let kills = 0;
-  let combo = 0;
-  let comboTimer = 0;
-  let wallHp = 100;
-  let hitstopT = 0;
-  let shakeMag = 0;
-  let bannerTimer = 0;
-  let waveSpawnQueue = [];
-  let waveSpawnT = 0;
+  let mode = 'title'; // 'title' | 'story' | 'freeroam' | 'over'
+  let camMode = '3rd';
+  let curChapterIdx = 0; // 0..5
+  let chapterStep = 0;
+  let chapterKills = 0;
+  let chapterTargetKills = 0;
+  let ringsCollected = 0;
+  let activeObjPos = new THREE.Vector3(-24, 0, 294);
+  let score = 0, kills = 0, combo = 0, comboTimer = 0, hitstopT = 0, shakeMag = 0, bannerTimer = 0;
+  let chapterTransitioning = false;
 
-  // High scores
-  let bestScore = 0, bestWave = 0;
+  let bestScore = 0, highestChapter = 1;
   try {
     bestScore = Number(localStorage.getItem('nyez_aot_best_score') || 0);
-    bestWave = Number(localStorage.getItem('nyez_aot_best_wave') || 0);
+    highestChapter = Math.max(1, Number(localStorage.getItem('nyez_aot_best_chap') || 1));
   } catch {}
 
-  // DOM References
+  // DOM Elements
   const elHudTop = document.getElementById('hudTop');
   const elHudBottom = document.getElementById('hudBottom');
+  const elObjBox = document.getElementById('objectiveBox');
+  const elMinimapWrap = document.getElementById('minimapWrap');
+  const mmCanvas = document.getElementById('minimapCanvas');
+  const mmCtx = mmCanvas.getContext('2d');
   const elCrosshairWrap = document.getElementById('crosshairWrap');
   const elCrosshair = document.getElementById('crosshair');
   const elHookLeftInd = document.getElementById('hookLeftInd');
@@ -1656,19 +1451,20 @@
   const elLightningFlash = document.getElementById('lightningFlash');
   const elLockPrompt = document.getElementById('lockPrompt');
   const elTitleOverlay = document.getElementById('titleOverlay');
+  const elChapterModal = document.getElementById('chapterModal');
   const elEndOverlay = document.getElementById('endOverlay');
 
   document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
-  document.getElementById('bestWaveText').textContent = String(bestWave);
+  document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 6`;
 
-  function showBanner(main, sub) {
+  function showBanner(main, sub, sec = 2.6) {
     elKillMain.textContent = main;
     elKillSub.textContent = sub;
     elKillBanner.classList.remove('hidden');
     elKillBanner.style.animation = 'none';
     void elKillBanner.offsetWidth;
     elKillBanner.style.animation = '';
-    bannerTimer = 2.1;
+    bannerTimer = sec;
   }
 
   function clearAllTitans() {
@@ -1677,85 +1473,293 @@
     titanHitMeshes.length = 0;
   }
 
-  function queueWave(w) {
-    wave = w;
-    waveSpawnQueue = [];
-    const count = 3 + w * 2;
-    for (let i = 0; i < count; i++) {
-      if (w % 3 === 0 && i === count - 1) waveSpawnQueue.push('colossal');
-      else if (i % 3 === 2 && w >= 2) waveSpawnQueue.push('abnormal');
-      else waveSpawnQueue.push('pure');
-    }
-    // Always spawn a dramatic boss on wave 2+ or colossal on wave 3!
-    if (w === 1) {
-      // Spawn 2 right away so action starts immediately!
-      spawnTitan('pure', -10, 62);
-      spawnTitan('pure', 12, 86);
-      waveSpawnQueue.splice(0, 2);
-    }
-    waveSpawnT = 1.6;
-    showBanner(`WAVE ${w} INCOMING`, w % 3 === 0 ? '⚠️ COLOSSAL TITAN DETECTED AT THE BREACH!' : `Defend Wall Maria • ${count} Titans Spotted`);
+  function syncErenGearVisuals() {
+    odmGearGroup.visible = player.canODM;
+    cloakPivot.visible = player.hasCloak;
+    basementKey.visible = true;
+    document.getElementById('gasCard').classList.toggle('locked', !player.canODM);
+    document.getElementById('bladeCard').classList.toggle('locked', !player.canBlade);
+    document.getElementById('titanShiftCard').classList.toggle('locked', !player.canTitan);
   }
 
-  function startGame(selectedMode) {
-    audio.init();
-    mode = selectedMode;
+  function loadChapter(idx) {
+    chapterTransitioning = false;
+    curChapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+    const ch = CHAPTERS[curChapterIdx];
+    mode = 'story';
+    if (ch.id > highestChapter) {
+      highestChapter = ch.id;
+      try { localStorage.setItem('nyez_aot_best_chap', String(highestChapter)); } catch {}
+      document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 6`;
+    }
+
     clearAllTitans();
-    score = 0; kills = 0; combo = 0; comboTimer = 0; wallHp = 100; hitstopT = 0; shakeMag = 0;
-    player.pos.set(0, 22, -62);
-    player.vel.set(0, 0, 12);
-    player.yaw = Math.PI;
-    player.pitch = -0.1;
-    player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
-    player.hookL = null; player.hookR = null;
-    player.slashT = 0; player.slashCd = 0; player.invulnT = 0;
-    player.isTitan = false; player.shiftGauge = 100; player.punchT = 0; player.punchCd = 0; player.stompCd = 0;
+    clearTrainingRings();
+    player.isTitan = false;
     attackTitan.visible = false;
     lightningGrp.visible = false; lightningT = 0;
+    player.hookL = null; player.hookR = null;
+    player.pos.copy(ch.spawn);
+    player.vel.set(0, 0, 0);
+    player.yaw = ch.yaw;
+    player.pitch = -0.05;
+    player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.shiftGauge = 100;
 
+    player.canODM = ch.canODM;
+    player.canBlade = ch.canBlade;
+    player.canTitan = ch.canTitan;
+    player.proODM = ch.proODM;
+    player.hardened = ch.hardened;
+    player.hasCloak = ch.hasCloak;
+    syncErenGearVisuals();
+
+    applyTimeOfDay(ch.tod);
+    document.querySelectorAll('.tod-btn').forEach(b => b.classList.toggle('active', b.dataset.tod === ch.tod));
+
+    chapterStep = 0;
+    chapterKills = 0;
+    ringsCollected = 0;
+    objBeaconGrp.visible = true;
+    keyPropMesh.visible = false;
+
+    if (ch.id === 1) {
+      // Chapter 1: Shiganshina Boyhood — Beginner! Grab Basement Key at Yeager Home!
+      activeObjPos.set(-20, 0, 294);
+      keyPropMesh.visible = true;
+      chapterTargetKills = 0;
+    } else if (ch.id === 2) {
+      // Chapter 2: 104th Cadets — 4 Aerial ODM Rings + 3 Wooden Training Dummies!
+      spawnTrainingRings();
+      spawnTitan('dummy', 108, -38);
+      spawnTitan('dummy', 132, -38);
+      spawnTitan('dummy', 120, -56);
+      chapterTargetKills = 3;
+      activeObjPos.copy(trainingRings[0].pos);
+    } else if (ch.id === 3) {
+      // Chapter 3: Battle of Trost — Slay 4 Pure Titans (Attack Titan awakened!)
+      const tc = new THREE.Vector3(0, 0, 196);
+      spawnTitan('pure', -14, 196, tc);
+      spawnTitan('pure', 14, 206, tc);
+      spawnTitan('pure', -8, 224, tc);
+      spawnTitan('pure', 10, 232, tc);
+      chapterTargetKills = 4;
+      activeObjPos.set(0, 12, 204);
+    } else if (ch.id === 4) {
+      // Chapter 4: Forest of Giant Trees — Hunt 5 Abnormal Titans through 65m redwoods!
+      const fc = new THREE.Vector3(-210, 0, 105);
+      spawnTitan('abnormal', -195, 95, fc);
+      spawnTitan('abnormal', -225, 115, fc);
+      spawnTitan('abnormal', -200, 138, fc);
+      spawnTitan('pure', -235, 80, fc);
+      spawnTitan('abnormal', -180, 122, fc);
+      chapterTargetKills = 5;
+      activeObjPos.set(-210, 16, 110);
+    } else if (ch.id === 5) {
+      // Chapter 5: Return to Shiganshina — Colossal Titan Boss + 3 Vanguard!
+      const sc = new THREE.Vector3(0, 0, 315);
+      spawnTitan('colossal', 0, 336, sc);
+      spawnTitan('pure', -16, 308, sc);
+      spawnTitan('abnormal', 16, 312, sc);
+      spawnTitan('pure', 0, 298, sc);
+      chapterTargetKills = 4;
+      activeObjPos.set(0, 32, 336);
+    } else if (ch.id === 6) {
+      // Chapter 6: Beyond the Walls — Reach the Ocean Shoreline!
+      spawnTitan('pure', -14, 375, new THREE.Vector3(0, 0, 380));
+      chapterTargetKills = 0;
+      activeObjPos.set(0, 0, 434);
+    }
+
+    objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
     elTitleOverlay.classList.add('hidden');
+    elChapterModal.classList.add('hidden');
     elEndOverlay.classList.add('hidden');
     elHudTop.classList.remove('hidden');
     elHudBottom.classList.remove('hidden');
+    elObjBox.classList.remove('hidden');
+    elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    if (mode === 'defense') {
-      queueWave(1);
-    } else {
-      // Free patrol: spawn 3 scenic Titans to practice swinging & Attack Titan shifting!
-      spawnTitan('pure', -12, 34);
-      spawnTitan('abnormal', 14, 62);
-      spawnTitan('colossal', 0, 92);
-      showBanner('EREN YEAGER — FREE PATROL', 'Swing on ODM Gear or press F to unleash the Attack Titan!');
-    }
+    showBanner(`CHAPTER ${ch.id}: ${ch.title.toUpperCase()}`, `${ch.quote} — ${ch.sub}`, 3.8);
+    audio.fanfare();
     try { canvas.requestPointerLock(); } catch {}
   }
 
-  function endGame(reason) {
-    mode = 'over';
-    audio.setGasBoost(0);
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
-    if (score > bestScore) { bestScore = score; try { localStorage.setItem('nyez_aot_best_score', String(bestScore)); } catch {} }
-    if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('nyez_aot_best_wave', String(bestWave)); } catch {} }
-    document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
-    document.getElementById('bestWaveText').textContent = String(bestWave);
-    document.getElementById('finalKills').textContent = String(kills);
-    document.getElementById('finalScore').textContent = score.toLocaleString();
-    document.getElementById('finalWave').textContent = String(wave);
-    document.getElementById('endTitle').textContent = reason === 'wall' ? 'WALL MARIA BREACHED' : 'SCOUT FALLEN';
-    document.getElementById('endSummary').textContent = reason === 'wall'
-      ? 'The Titans broke through Shiganshina\'s inner gate.'
-      : 'You were caught in a Titan\'s grasp. Master your ODM grapple & boost!';
-    elEndOverlay.classList.remove('hidden');
-    elLockPrompt.classList.add('hidden');
+  function startFreeRoamIsland() {
+    mode = 'freeroam';
+    clearAllTitans();
+    clearTrainingRings();
+    player.isTitan = false; attackTitan.visible = false;
+    player.canODM = true; player.canBlade = true; player.canTitan = true;
+    player.proODM = true; player.hardened = true; player.hasCloak = true;
+    player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.shiftGauge = 100;
+    syncErenGearVisuals();
+
+    player.pos.set(0, 38, 250);
+    player.vel.set(0, 0, 14);
+    player.yaw = Math.PI;
+    objBeaconGrp.visible = false;
+
+    // Populate the whole Paradis Island with wild Titans across every biome!
+    spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 340));
+    spawnTitan('pure', -15, 295, new THREE.Vector3(0, 0, 300));
+    spawnTitan('pure', 14, 198, new THREE.Vector3(0, 0, 195));
+    spawnTitan('abnormal', -210, 105, new THREE.Vector3(-210, 0, 105));
+    spawnTitan('abnormal', -195, 132, new THREE.Vector3(-210, 0, 105));
+    spawnTitan('pure', 225, 95, new THREE.Vector3(225, 85, 85));
+
+    elTitleOverlay.classList.add('hidden');
+    elChapterModal.classList.add('hidden');
+    elEndOverlay.classList.add('hidden');
+    elHudTop.classList.remove('hidden');
+    elHudBottom.classList.remove('hidden');
+    elObjBox.classList.remove('hidden');
+    elMinimapWrap.classList.remove('hidden');
+    elCrosshairWrap.classList.remove('hidden');
+
+    showBanner('PARADIS ISLAND — FREE ROAM', 'Explore Mitras, Trost, Giant Forest, Shiganshina & The Ocean!', 3.2);
+    try { canvas.requestPointerLock(); } catch {}
   }
 
-  // Spawn scenic backdrop Titans for the Title Screen / 3D Cover!
+  function advanceChapter() {
+    if (chapterTransitioning) return;
+    chapterTransitioning = true;
+    score += 2000;
+    if (score > bestScore) { bestScore = score; try { localStorage.setItem('nyez_aot_best_score', String(bestScore)); } catch {} }
+    document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
+    audio.fanfare();
+
+    if (curChapterIdx >= CHAPTERS.length - 1) {
+      // Completed Eren's Entire Life — Reached the Ocean!
+      mode = 'over';
+      audio.setGasBoost(0);
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      document.getElementById('finalKills').textContent = String(kills);
+      document.getElementById('finalScore').textContent = score.toLocaleString();
+      document.getElementById('finalWave').textContent = '6 / 6';
+      elEndOverlay.classList.remove('hidden');
+      elLockPrompt.classList.add('hidden');
+      return;
+    }
+
+    const nextCh = CHAPTERS[curChapterIdx + 1];
+    showBanner(`✓ CHAPTER ${curChapterIdx + 1} COMPLETE!`, `Advancing to Chapter ${nextCh.id}: ${nextCh.title}...`, 2.6);
+    setTimeout(() => {
+      if (mode === 'story') loadChapter(curChapterIdx + 1);
+    }, 2200);
+  }
+
+  function updateStoryObjectives(dt) {
+    if (mode !== 'story' || chapterTransitioning) return;
+    const ch = CHAPTERS[curChapterIdx];
+
+    if (ch.id === 1) {
+      if (chapterStep === 0) {
+        // Step 1A: Pick up Grisha's Basement Key outside Yeager Home
+        keyPropMesh.rotation.y += dt * 2.5;
+        if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 7.5) {
+          chapterStep = 1;
+          keyPropMesh.visible = false;
+          audio.fanfare();
+          score += 500;
+          // Colossal Titan suddenly appears over Wall Maria South!
+          spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 342));
+          applyTimeOfDay('crimson');
+          shakeMag = 1.25;
+          activeObjPos.set(0, 0, 248);
+          objBeaconGrp.position.set(0, 0, 248);
+          showBanner('⚠️ THE COLOSSAL TITAN APPEARED!', 'Wall Maria is breached! Run NORTH to the Evacuation Gate!', 4.2);
+        }
+      } else {
+        // Step 1B: Escape North through Shiganshina to Wall Maria Inner Gate!
+        if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 12) {
+          advanceChapter();
+        }
+      }
+    } else if (ch.id === 2) {
+      // Chapter 2: Fly through 4 Aerial ODM Rings + Slice 3 Wooden Training Dummies!
+      let nextRingPos = null;
+      for (const r of trainingRings) {
+        if (r.collected) continue;
+        r.mesh.rotation.y += dt * 1.8;
+        if (!nextRingPos) nextRingPos = r.pos;
+        if (player.pos.distanceTo(r.pos) < 6.8) {
+          r.collected = true;
+          r.mesh.visible = false;
+          ringsCollected++;
+          score += 350;
+          audio.reload();
+          spawnSparks(r.pos, 14, 0xfde047);
+          showBanner(`ODM RING ${ringsCollected} / 4!`, 'Nice fling! Keep swinging and slice the 3 Wooden Dummies!');
+        }
+      }
+      if (nextRingPos) {
+        activeObjPos.copy(nextRingPos);
+        objBeaconGrp.position.set(nextRingPos.x, 0, nextRingPos.z);
+      } else {
+        const aliveDummy = titans.find(t => !t.dying);
+        if (aliveDummy) {
+          activeObjPos.copy(aliveDummy.root.position);
+          objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
+        }
+      }
+      if (ringsCollected >= 4 && chapterKills >= chapterTargetKills) {
+        advanceChapter();
+      }
+    } else if (ch.id === 3 || ch.id === 4 || ch.id === 5) {
+      const alive = titans.find(t => !t.dying);
+      if (alive) {
+        activeObjPos.copy(alive.root.position);
+        objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
+      } else if (chapterKills >= chapterTargetKills) {
+        advanceChapter();
+      }
+    } else if (ch.id === 6) {
+      // Chapter 6: Reach the Ocean Shoreline at South Coast (z >= 418)!
+      activeObjPos.set(0, 0, 434);
+      objBeaconGrp.position.set(0, 0, 434);
+      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 8 && player.pos.z > 320) {
+        advanceChapter();
+      }
+    }
+  }
+
+  function buildChapterModal() {
+    const grid = document.getElementById('chapterGrid');
+    grid.innerHTML = '';
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `chap-btn ${mode === 'story' && curChapterIdx === idx ? 'active' : ''}`;
+      btn.innerHTML = `
+        <div class="chap-btn-top"><span>CHAPTER ${ch.id} • ${ch.rank}</span><span>${ch.zone}</span></div>
+        <div class="chap-btn-title">${ch.title}</div>
+        <div class="chap-btn-sub">${ch.year}</div>
+      `;
+      btn.onclick = () => loadChapter(idx);
+      grid.appendChild(btn);
+    });
+  }
+
+  function toggleChapterModal() {
+    if (mode === 'title' || mode === 'over') return;
+    const opening = elChapterModal.classList.contains('hidden');
+    if (opening) {
+      buildChapterModal();
+      elChapterModal.classList.remove('hidden');
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    } else {
+      elChapterModal.classList.add('hidden');
+      try { canvas.requestPointerLock(); } catch {}
+    }
+  }
+
+  // Title Showcase: Iconic view over Shiganshina & Wall Maria
   function setupTitleShowcase() {
     clearAllTitans();
-    spawnTitan('colossal', 2, 52);
-    spawnTitan('pure', -16, 16);
-    spawnTitan('pure', 18, 28);
+    spawnTitan('colossal', 0, 344, new THREE.Vector3(0, 0, 344));
+    spawnTitan('pure', -16, 308, new THREE.Vector3(0, 0, 310));
+    spawnTitan('pure', 18, 318, new THREE.Vector3(0, 0, 310));
+    player.canODM = true; player.hasCloak = true; syncErenGearVisuals();
   }
   setupTitleShowcase();
 
@@ -1763,31 +1767,14 @@
   // 9. MOVIE-STYLE TWIN ODM GRAPPLE TARGETING & SLINGSHOT FLING ENGINE
   // =========================================================================
   const raycaster = new THREE.Raycaster();
-  const MAX_HOOK_DIST = 165;
-
-  // Build reusable high-altitude anchor list (all rooftop gables, bell tower, Wall Maria battlements)
-  const worldAnchors = [];
-  buildings.forEach(b => {
-    const cx = (b.minX + b.maxX) * 0.5, cz = (b.minZ + b.maxZ) * 0.5;
-    const h = Math.min(b.roofY + 1.5, 48);
-    // Add corner eaves facing the avenues for sweeping movie-style swings!
-    worldAnchors.push(new THREE.Vector3(b.minX, h, cz));
-    worldAnchors.push(new THREE.Vector3(b.maxX, h, cz));
-    worldAnchors.push(new THREE.Vector3(cx, h, b.minZ));
-    worldAnchors.push(new THREE.Vector3(cx, h, b.maxZ));
-  });
-  for (let x = -96; x <= 96; x += 24) {
-    worldAnchors.push(new THREE.Vector3(x, 44, WALL_Z + 8.5));
-    worldAnchors.push(new THREE.Vector3(x, 42, 108));
-  }
+  const MAX_HOOK_DIST = 175;
 
   function findHookTarget(sideBias = 0) {
-    // sideBias: -1 = prefer left side of view, +1 = prefer right side of view, 0 = dead center
+    if (!player.canODM || player.isTitan) return null;
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir);
     const camRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
 
-    // 1. Direct center reticle raycast on Titans first!
     if (sideBias === 0) {
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       raycaster.far = MAX_HOOK_DIST;
@@ -1796,8 +1783,7 @@
         const h = tHits[0];
         const titan = h.object.userData.titan;
         if (titan && !titan.dying) {
-          const localOff = h.point.clone().sub(titan.root.position);
-          return { point: h.point.clone(), titan, localOff, dist: h.distance, shootT: 0 };
+          return { point: h.point.clone(), titan, localOff: h.point.clone().sub(titan.root.position), dist: h.distance, shootT: 0 };
         }
       }
       const wHits = raycaster.intersectObjects(grappleMeshes, false);
@@ -1806,17 +1792,16 @@
       }
     }
 
-    // 2. Check Titans when diving in (<85m) or aiming squarely at one (so city flying naturally flanks left & right rooftops!)
-    let bestTitan = null, bestTitanScore = 0.94;
+    let bestTitan = null, bestTitanScore = 0.93;
     for (const t of titans) {
       if (t.dying) continue;
       const np = getTitanNapePos(t);
       if (sideBias !== 0) np.addScaledVector(camRight, sideBias * 1.6 * t.scale);
       const to = np.clone().sub(camera.position);
       const dist = to.length();
-      if (dist > 85 || dist < 5) continue;
+      if (dist > 95 || dist < 5) continue;
       const dot = to.normalize().dot(camDir);
-      const thresh = dist < 52 ? 0.86 : 0.955;
+      const thresh = dist < 55 ? 0.85 : 0.95;
       if (dot > thresh && dot > bestTitanScore) {
         bestTitanScore = dot;
         bestTitan = { point: np.clone(), titan: t, localOff: np.clone().sub(t.root.position), dist, shootT: 0 };
@@ -1824,7 +1809,6 @@
     }
     if (bestTitan) return bestTitan;
 
-    // 3. Movie-Style Smart Flanking Rooftop / Wall Maria Anchor (ALWAYS finds an epic swing point ahead!)
     let best = null, bestScore = -1e9;
     for (const pt of worldAnchors) {
       const to = tmpV1.copy(pt).sub(camera.position);
@@ -1832,15 +1816,13 @@
       if (dist < 10 || dist > MAX_HOOK_DIST) continue;
       const dir = tmpV2.copy(to).divideScalar(dist);
       const fwdDot = dir.dot(camDir);
-      if (fwdDot < 0.25) continue;
+      if (fwdDot < 0.22) continue;
       const sideDot = dir.dot(camRight);
-      if (sideBias < 0 && sideDot > 0.15) continue;
-      if (sideBias > 0 && sideDot < -0.15) continue;
-
-      // Prefer high points ahead at ideal 30m–95m slingshot distance!
-      const idealDistScore = 1 - Math.abs(dist - 55) / 110;
+      if (sideBias < 0 && sideDot > 0.16) continue;
+      if (sideBias > 0 && sideDot < -0.16) continue;
+      const idealDistScore = 1 - Math.abs(dist - 58) / 115;
       const sideBonus = sideBias !== 0 ? Math.min(0.45, Math.abs(sideDot) * 0.9) : (1 - Math.abs(sideDot)) * 0.4;
-      const heightBonus = Math.min(0.35, pt.y / 65);
+      const heightBonus = Math.min(0.38, pt.y / 65);
       const sc = fwdDot * 1.8 + idealDistScore * 0.7 + sideBonus + heightBonus;
       if (sc > bestScore) {
         bestScore = sc;
@@ -1851,7 +1833,11 @@
   }
 
   function fireHook(side) {
-    if ((mode !== 'defense' && mode !== 'free') || player.isTitan) return;
+    if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
+    if (!player.canODM) {
+      showBanner('ODM GEAR LOCKED (BEGINNER)', 'Complete Chapter 1 to earn your ODM Gear in the 104th Cadets!', 2.2);
+      return;
+    }
     let fired = false;
     if (side === 'BOTH') {
       const hitL = findHookTarget(-1) || findHookTarget(0);
@@ -1866,9 +1852,7 @@
       if (hitR) { player.hookR = { ...hitR, point: hitR.point.clone(), shootT: 0 }; spawnSparks(hitR.point, 8, 0x67e8f9); fired = true; }
     }
     if (!fired) return;
-
     audio.hookFire();
-    // Instant movie-style launch yank off the ground/rooftop!
     const anchor = new THREE.Vector3();
     let cnt = 0;
     if (player.hookL) { anchor.add(player.hookL.point); cnt++; }
@@ -1876,7 +1860,7 @@
     if (cnt > 0) {
       anchor.multiplyScalar(1 / cnt);
       const dir = anchor.sub(player.pos).normalize();
-      player.vel.addScaledVector(dir, 16.5);
+      player.vel.addScaledVector(dir, player.proODM ? 20 : 16.5);
       player.vel.y = Math.max(player.vel.y + 5.5, 11.5);
       if (player.onGround) { player.pos.y += 0.5; player.onGround = false; }
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 4, 0.7, 2.2, 1.2, 0xe8f7ff, 0.55);
@@ -1889,15 +1873,14 @@
     if (side === 'R' || side === 'BOTH') player.hookR = null;
     const stillHooked = !!(player.hookL || player.hookR);
 
-    // SLINGSHOT FLING! Releasing your grapple while swinging launches you high across Shiganshina!
     if (wasHooked && !stillHooked && !player.onGround && !player.isTitan) {
       const spd = player.vel.length();
       if (spd > 13) {
         const aimDir = new THREE.Vector3();
         camera.getWorldDirection(aimDir);
-        player.vel.addScaledVector(aimDir, 15.5);
-        player.vel.y = Math.max(player.vel.y + 11.5, 15.5);
-        player.gas = Math.max(0, player.gas - 4);
+        player.vel.addScaledVector(aimDir, player.proODM ? 20 : 15.5);
+        player.vel.y = Math.max(player.vel.y + 12, 16);
+        player.gas = Math.max(0, player.gas - 3.5);
         audio.hookFire();
         spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 7, 1.1, 2.6, 1.4, 0xffffff, 0.65);
         shakeMag = Math.max(shakeMag, 0.14);
@@ -1906,9 +1889,12 @@
   }
 
   function triggerTitanTransform() {
-    if (mode !== 'defense' && mode !== 'free') return;
+    if (mode !== 'story' && mode !== 'freeroam') return;
+    if (!player.canTitan) {
+      showBanner('ATTACK TITAN LOCKED', 'Your Titan power awakens in Chapter 3 (Battle of Trost)!', 2.4);
+      return;
+    }
     if (player.isTitan) {
-      // Eject Eren cleanly out of the Attack Titan's steaming nape back to Human ODM form!
       player.isTitan = false;
       attackTitan.visible = false;
       player.pos.y = Math.max(player.pos.y + 13.5, 14);
@@ -1919,22 +1905,18 @@
       showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas & Ultrahard Blades Fully Restored!');
       return;
     }
-
     if (player.shiftGauge < 100) {
-      showBanner(`ATTACK TITAN ${Math.floor(player.shiftGauge)}%`, 'Slay Titans or fight to charge your Transformation!');
+      showBanner(`ATTACK TITAN ${Math.floor(player.shiftGauge)}%`, 'Fight Titans to finish charging your Shift!');
       return;
     }
 
-    // CALL DOWN THE GOLDEN LIGHTNING & TRANSFORM INTO THE 15M ATTACK TITAN!
     player.isTitan = true;
     player.hookL = null; player.hookR = null;
-    player.pos.y = 0;
-    player.vel.set(0, 0, 0);
+    player.pos.y = 0; player.vel.set(0, 0, 0);
     attackTitan.visible = true;
     attackTitan.position.copy(player.pos);
     attackTitan.rotation.y = player.yaw;
 
-    // Blinding Golden Lightning Strike FX!
     lightningGrp.visible = true;
     lightningGrp.position.copy(player.pos);
     lightningT = 0.65;
@@ -1945,33 +1927,18 @@
 
     audio.lightningTransform();
     shakeMag = 1.45;
-    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 6, 0)), 32, 9, 8.5, 9, 0xfff3d4, 2.4);
-    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 8, 0)), 36, 0xffe45e);
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 6, 0)), 30, 9, 8.5, 9, 0xfff3d4, 2.4);
+    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 8, 0)), 34, 0xffe45e);
     showBanner('⚡ TATAKAE! ATTACK TITAN UNLEASHED!', 'L-Click Hardened Punch • Space Shockwave Stomp • F Eject');
-
-    // Blast shockwave pushes back nearby enemy Titans immediately!
-    for (const t of titans) {
-      if (t.dying) continue;
-      const d = t.root.position.distanceTo(player.pos);
-      if (d < 28) {
-        t.staggerT = 3.5;
-        const away = t.root.position.clone().sub(player.pos).setY(0).normalize();
-        t.root.position.addScaledVector(away, 8);
-      }
-    }
   }
 
   function triggerTitanPunch() {
     if (player.punchCd > 0) return;
-    player.punchT = 0.34;
-    player.punchCd = 0.42;
-    player.punchSide *= -1;
-    player.punchHitIds.clear();
+    player.punchT = 0.34; player.punchCd = 0.42; player.punchSide *= -1; player.punchHitIds.clear();
     audio.titanPunch();
     const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-    player.vel.addScaledVector(fwd, 18);
+    player.vel.addScaledVector(fwd, 19);
     shakeMag = Math.max(shakeMag, 0.35);
-    // Glow hardened crystal knuckles!
     const fist = player.punchSide < 0 ? atFists[0] : atFists[1];
     fist.material = atHardMat;
     setTimeout(() => { fist.material = atSkinMat; }, 340);
@@ -1979,89 +1946,71 @@
 
   function triggerTitanStomp() {
     if (player.stompCd > 0) return;
-    player.stompCd = 2.6;
-    audio.stomp(0.5);
-    audio.roar();
-    shakeMag = 1.1;
-    lightningGrp.visible = true;
-    lightningGrp.position.copy(player.pos);
-    lightningT = 0.32;
-    boltLight.intensity = 6;
-    shockRing.scale.setScalar(1.2);
-    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 24, 12, 6.5, 5, 0xe8dfd2, 1.7);
-
-    let hitCnt = 0;
+    player.stompCd = 2.5;
+    audio.stomp(0.5); audio.roar(); shakeMag = 1.1;
+    lightningGrp.visible = true; lightningGrp.position.copy(player.pos); lightningT = 0.32;
+    boltLight.intensity = 6; shockRing.scale.setScalar(1.2);
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 22, 12, 6.5, 5, 0xe8dfd2, 1.6);
     for (const t of titans) {
       if (t.dying) continue;
-      const d = t.root.position.distanceTo(player.pos);
-      if (d < 26) {
-        hitCnt++;
+      if (t.root.position.distanceTo(player.pos) < 28) {
         t.staggerT = 4.5;
-        t.hp -= 80;
+        t.hp -= player.hardened ? 140 : 85;
         spawnSparks(t.root.position.clone().add(new THREE.Vector3(0, 6, 0)), 16, 0x7dd3fc);
         if (t.hp <= 0) {
-          t.dying = true; t.deathT = 0;
-          kills++; combo++; comboTimer = 7.5;
+          t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
           score += 1200 * Math.min(5, combo);
         }
       }
     }
-    if (hitCnt > 0) showBanner('TITAN GROUND-POUND!', `Shockwave crushed ${hitCnt} Titan${hitCnt > 1 ? 's' : ''}!`);
   }
 
   function triggerSlash() {
-    if (mode !== 'defense' && mode !== 'free') return;
+    if (mode !== 'story' && mode !== 'freeroam') return;
     if (player.isTitan) { triggerTitanPunch(); return; }
+    if (!player.canBlade) {
+      showBanner('NO BLADES YET', 'Complete Chapter 1 in Shiganshina to join the 104th Cadets!', 2.0);
+      return;
+    }
     if (player.slashCd > 0) return;
     if (player.bladeDur <= 0) {
       if (player.bladeSets > 0) reloadBlades();
       else { showBanner('BLADES BROKEN!', 'Fly to a green Supply Crate to restock!'); return; }
     }
-    player.slashT = 0.28;
-    player.slashCd = 0.34;
-    player.slashHitIds.clear();
+    player.slashT = 0.28; player.slashCd = 0.34; player.slashHitIds.clear();
     player.bladeDur = Math.max(0, player.bladeDur - 9);
     audio.slash();
-
-    // Forward Levi-spin lunge toward camera aim (or auto-curve toward close Titan nape!)
     const aimDir = new THREE.Vector3();
     camera.getWorldDirection(aimDir);
     let lungeDir = aimDir.clone();
     for (const t of titans) {
       if (t.dying) continue;
       const np = getTitanNapePos(t);
-      const d = np.distanceTo(player.pos);
-      if (d < 13) {
-        lungeDir = np.clone().sub(player.pos).normalize();
-        break;
-      }
+      if (np.distanceTo(player.pos) < 14) { lungeDir = np.clone().sub(player.pos).normalize(); break; }
     }
-    player.vel.addScaledVector(lungeDir, 14);
+    player.vel.addScaledVector(lungeDir, 15);
     elSlashFlash.style.opacity = '0.68';
     setTimeout(() => { elSlashFlash.style.opacity = '0'; }, 120);
   }
 
   function reloadBlades() {
-    if (player.bladeSets <= 0) {
-      showBanner('NO SPARE BLADES', 'Visit a glowing green Supply Crate to restock!');
-      return;
-    }
-    player.bladeSets--;
-    player.bladeDur = 100;
-    audio.reload();
+    if (!player.canBlade || player.bladeSets <= 0) return;
+    player.bladeSets--; player.bladeDur = 100; audio.reload();
     showBanner('FRESH ULTRAHARD BLADES', `${player.bladeSets} spare blade sets remaining`);
   }
 
   // =========================================================================
-  // 10. INPUT HANDLING (POINTER LOCK + DRAG FALLBACK + KEYBOARD)
+  // 10. INPUT HANDLING
   // =========================================================================
   const keys = {};
   let draggingLook = false, lastMouseX = 0, lastMouseY = 0;
 
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (mode !== 'defense' && mode !== 'free') return;
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Tab' && !e.repeat) { toggleChapterModal(); return; }
+    if (mode !== 'story' && mode !== 'freeroam') return;
+    if (!elChapterModal.classList.contains('hidden')) return;
 
     if (e.code === 'KeyQ' && !e.repeat) fireHook('L');
     if (e.code === 'KeyE' && !e.repeat) fireHook('R');
@@ -2071,12 +2020,8 @@
     if (e.code === 'KeyC' && !e.repeat) toggleCam();
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'Space' && !e.repeat) {
-      if (player.isTitan) {
-        triggerTitanStomp();
-      } else if (player.onGround) {
-        player.vel.y = 15.5;
-        player.onGround = false;
-      }
+      if (player.isTitan) triggerTitanStomp();
+      else if (player.onGround) { player.vel.y = 15.5; player.onGround = false; }
     }
   });
 
@@ -2088,7 +2033,7 @@
   });
 
   canvas.addEventListener('mousedown', (e) => {
-    if (mode !== 'defense' && mode !== 'free') return;
+    if ((mode !== 'story' && mode !== 'freeroam') || !elChapterModal.classList.contains('hidden')) return;
     audio.init();
     if (document.pointerLockElement !== canvas) {
       try { canvas.requestPointerLock(); } catch {}
@@ -2106,7 +2051,7 @@
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   window.addEventListener('mousemove', (e) => {
-    if (mode !== 'defense' && mode !== 'free') return;
+    if ((mode !== 'story' && mode !== 'freeroam') || !elChapterModal.classList.contains('hidden')) return;
     const sens = 0.0022;
     if (document.pointerLockElement === canvas) {
       player.yaw -= e.movementX * sens;
@@ -2120,7 +2065,7 @@
 
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === canvas;
-    elLockPrompt.classList.toggle('hidden', locked || (mode !== 'defense' && mode !== 'free'));
+    elLockPrompt.classList.toggle('hidden', locked || (mode !== 'story' && mode !== 'freeroam') || !elChapterModal.classList.contains('hidden'));
   });
 
   function toggleCam() {
@@ -2132,10 +2077,13 @@
     document.getElementById('btnMute').textContent = m ? '🔇' : '🔊';
   }
 
-  // UI Button Bindings
-  document.getElementById('btnDeploy').onclick = () => startGame('defense');
-  document.getElementById('btnFreeSwing').onclick = () => startGame('free');
-  document.getElementById('btnRetry').onclick = () => startGame('defense');
+  document.getElementById('btnStartStory').onclick = () => loadChapter(0);
+  document.getElementById('btnFreeRoam').onclick = startFreeRoamIsland;
+  document.getElementById('btnChapters').onclick = toggleChapterModal;
+  document.getElementById('btnResumePlay').onclick = toggleChapterModal;
+  document.getElementById('btnSwitchFreeRoam').onclick = startFreeRoamIsland;
+  document.getElementById('btnContinueFree').onclick = startFreeRoamIsland;
+  document.getElementById('btnReplayStory').onclick = () => loadChapter(0);
   document.getElementById('btnCam').onclick = toggleCam;
   document.getElementById('btnMute').onclick = toggleMute;
   document.querySelectorAll('.tod-btn').forEach(btn => {
@@ -2153,11 +2101,79 @@
   });
 
   // =========================================================================
-  // 11. MAIN SIMULATION & RENDER LOOP
+  // 11. ZONE NAME HELPER & LIVE PARADIS ISLAND MINIMAP RENDERER
   // =========================================================================
-  const tmpV1 = new THREE.Vector3();
-  const tmpV2 = new THREE.Vector3();
+  function getZoneName(x, z) {
+    const r = Math.hypot(x, z);
+    if (r >= ISLAND_R - 14) return 'THE OCEAN SHORE';
+    if (r < R_SINA) return 'MITRAS (WALL SINA)';
+    if (x > 80 && x < 165 && z > -90 && z < 0) return '104TH CADET GROUNDS';
+    if (Math.abs(x) < 68 && z > 150 && z < 235) return 'TROST DISTRICT';
+    if (Math.abs(x) < 70 && z > 255 && z < 350) return 'SHIGANSHINA';
+    if (x < -125 && z > 10 && z < 220) return 'GIANT TREE FOREST';
+    if (x > 165 && z > 30 && z < 150) return 'UTGARD RUINS';
+    if (r < R_ROSE) return 'WALL ROSE TERRITORY';
+    if (r < R_MARIA) return 'WALL MARIA PLAINS';
+    return 'BEYOND THE WALLS';
+  }
 
+  function drawMinimap() {
+    const w = mmCanvas.width, h = mmCanvas.height, cx = w * 0.5, cy = h * 0.5;
+    const sc = (w * 0.45) / (ISLAND_R + 20);
+    mmCtx.clearRect(0, 0, w, h);
+
+    // Surrounding Ocean
+    mmCtx.fillStyle = '#0c354d';
+    mmCtx.fillRect(0, 0, w, h);
+
+    // Paradis Island Landmass
+    mmCtx.fillStyle = '#2d4a26';
+    mmCtx.beginPath(); mmCtx.arc(cx, cy, ISLAND_R * sc, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.strokeStyle = '#d4bc88'; mmCtx.lineWidth = 2.5; mmCtx.stroke();
+
+    // Forest of Giant Trees emerald patch (West/Southwest)
+    mmCtx.fillStyle = '#183d1c';
+    mmCtx.beginPath(); mmCtx.arc(cx - 205 * sc, cy + 100 * sc, 58 * sc, 0, Math.PI * 2); mmCtx.fill();
+
+    // 3 Concentric Walls: Maria, Rose, Sina
+    [R_MARIA, R_ROSE, R_SINA].forEach((r, idx) => {
+      mmCtx.strokeStyle = idx === 2 ? '#fef08a' : '#d6cfc2';
+      mmCtx.lineWidth = idx === 0 ? 2.2 : 1.6;
+      mmCtx.beginPath(); mmCtx.arc(cx, cy, r * sc, 0, Math.PI * 2); mmCtx.stroke();
+    });
+
+    // Red Titan Blips
+    for (const t of titans) {
+      if (t.dying) continue;
+      mmCtx.fillStyle = t.type === 'colossal' ? '#ff2a55' : '#f87171';
+      mmCtx.beginPath();
+      mmCtx.arc(cx + t.root.position.x * sc, cy + t.root.position.z * sc, t.type === 'colossal' ? 4.2 : 2.6, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+
+    // Gold Objective Star
+    if (mode === 'story' && objBeaconGrp.visible) {
+      mmCtx.fillStyle = '#fde047';
+      mmCtx.beginPath();
+      mmCtx.arc(cx + activeObjPos.x * sc, cy + activeObjPos.z * sc, 4.5, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+
+    // Eren Yeager Position & Heading Arrow
+    const px = cx + player.pos.x * sc, py = cy + player.pos.z * sc;
+    mmCtx.save();
+    mmCtx.translate(px, py);
+    mmCtx.rotate(-player.yaw);
+    mmCtx.fillStyle = player.isTitan ? '#22ff99' : '#38e8ff';
+    mmCtx.beginPath();
+    mmCtx.moveTo(0, -6); mmCtx.lineTo(4.2, 4.5); mmCtx.lineTo(0, 2); mmCtx.lineTo(-4.2, 4.5);
+    mmCtx.closePath(); mmCtx.fill();
+    mmCtx.restore();
+  }
+
+  // =========================================================================
+  // 12. MAIN SIMULATION LOOP
+  // =========================================================================
   function updatePlayer(dt, elapsed) {
     if (player.slashCd > 0) player.slashCd -= dt;
     if (player.slashT > 0) player.slashT -= dt;
@@ -2166,7 +2182,6 @@
     if (player.punchT > 0) player.punchT -= dt;
     if (player.stompCd > 0) player.stompCd -= dt;
 
-    // Update Lightning Bolt & Expanding Shockwave FX
     if (lightningT > 0) {
       lightningT -= dt;
       shockRing.scale.addScalar(dt * 26);
@@ -2176,14 +2191,11 @@
       if (lightningT <= 0) lightningGrp.visible = false;
     }
 
-    // --- PLAYABLE 15-METER EREN YEAGER ATTACK TITAN MODE ---
+    // --- PLAYABLE 15-METER ATTACK TITAN FORM ---
     if (player.isTitan) {
       audio.setGasBoost(0);
-      player.shiftGauge = Math.max(0, player.shiftGauge - dt * 5.0); // 20 seconds of full Attack Titan rampage!
-      if (player.shiftGauge <= 0) {
-        triggerTitanTransform();
-        return;
-      }
+      player.shiftGauge = Math.max(0, player.shiftGauge - dt * 4.5);
+      if (player.shiftGauge <= 0) { triggerTitanTransform(); return; }
 
       const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
       const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -2194,41 +2206,33 @@
       if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
       if (moveDir.lengthSq() > 0) moveDir.normalize();
 
-      const tSpd = 24.5;
-      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * tSpd, Math.min(1, dt * 8));
-      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * tSpd, Math.min(1, dt * 8));
-      player.vel.y = 0;
+      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * 26, Math.min(1, dt * 8));
+      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * 26, Math.min(1, dt * 8));
       player.pos.addScaledVector(player.vel, dt);
-      player.pos.x = THREE.MathUtils.clamp(player.pos.x, -21.5, 21.5);
-      player.pos.z = THREE.MathUtils.clamp(player.pos.z, -84, 104);
-      player.pos.y = 0;
-      player.onGround = true;
+      player.pos.y = 0; player.onGround = true;
 
-      // Hardened Crystal Knuckle Punch Hit Detection!
+      // Keep on island + ocean beach
+      const rDist = Math.hypot(player.pos.x, player.pos.z);
+      if (rDist > ISLAND_R + 14) { player.pos.x *= (ISLAND_R + 14) / rDist; player.pos.z *= (ISLAND_R + 14) / rDist; }
+
+      // Hardened Crystal Punch Hit Detection!
       if (player.punchT > 0) {
         const fistOrigin = player.pos.clone().add(new THREE.Vector3(0, 10, 0)).addScaledVector(fwd, 5.5);
         for (const t of titans) {
           if (t.dying || player.punchHitIds.has(t.id)) continue;
-          const d = t.root.position.distanceTo(fistOrigin);
-          if (d < 9.5 + t.scale * 3.5) {
+          if (t.root.position.distanceTo(fistOrigin) < 10.5 + t.scale * 3.5) {
             player.punchHitIds.add(t.id);
-            const dmg = t.type === 'colossal' ? 140 : 999;
-            t.hp -= dmg;
-            t.staggerT = 3.0;
-            spawnSparks(fistOrigin, 28, 0x7dd3fc);
+            const dmg = t.type === 'colossal' ? (player.hardened ? 190 : 120) : 999;
+            t.hp -= dmg; t.staggerT = 3.2;
+            spawnSparks(fistOrigin, 26, 0x7dd3fc);
             spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.5, 0)), 14, 4, 5.5, 8, 0xe8f4ff, 1.4);
-            audio.napeKill();
-            hitstopT = 0.12;
-            shakeMag = Math.max(shakeMag, 0.95);
-            // Send enemy Titan flying back!
+            audio.napeKill(); hitstopT = 0.12; shakeMag = Math.max(shakeMag, 0.95);
             t.root.position.addScaledVector(fwd, 9);
-
             if (t.hp <= 0) {
-              t.dying = true; t.deathT = 0;
-              kills++; combo++; comboTimer = 7.5;
+              t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
               const pts = (t.type === 'colossal' ? 3500 : 1400) * Math.min(5, combo);
               score += pts;
-              showBanner('HARDENED HAYMAKER KO!!', `+${pts.toLocaleString()} PTS • "I'LL DESTROY THEM ALL!"`);
+              showBanner('HARDENED HAYMAKER KO!!', `+${pts.toLocaleString()} PTS • "I'LL DESTROY EVERY LAST ONE!"`);
             } else {
               showBanner('HARDENED PUNCH CRUSH!', `Colossal HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}%`);
             }
@@ -2236,60 +2240,37 @@
         }
       }
 
-      // Animate 15m Attack Titan Rig
-      scout.visible = false;
-      cableLineL.visible = false; cableLineR.visible = false;
+      scout.visible = false; cableLineL.visible = false; cableLineR.visible = false;
+      anchorRingL.visible = false; anchorRingR.visible = false;
       attackTitan.visible = camMode === '3rd';
-      attackTitan.position.copy(player.pos);
-      attackTitan.rotation.y = player.yaw;
+      attackTitan.position.copy(player.pos); attackTitan.rotation.y = player.yaw;
 
       const moving = moveDir.lengthSq() > 0.05;
       if (moving) {
         player.titanPhase += dt * 7.2;
         const s = Math.sin(player.titanPhase);
-        atLegL.rotation.x = s * 0.65;
-        atLegR.rotation.x = -s * 0.65;
+        atLegL.rotation.x = s * 0.65; atLegR.rotation.x = -s * 0.65;
         atPelvis.position.y = 6.2 * AT_S + Math.abs(Math.cos(player.titanPhase)) * 0.55;
         player.titanStepCd -= dt;
-        if (Math.abs(s) > 0.9 && player.titanStepCd <= 0) {
-          player.titanStepCd = 0.36;
-          audio.stomp(0.24);
-          shakeMag = Math.max(shakeMag, 0.16);
-        }
+        if (Math.abs(s) > 0.9 && player.titanStepCd <= 0) { player.titanStepCd = 0.36; audio.stomp(0.22); shakeMag = Math.max(shakeMag, 0.14); }
       } else {
         atLegL.rotation.x = THREE.MathUtils.lerp(atLegL.rotation.x, 0, dt * 8);
         atLegR.rotation.x = THREE.MathUtils.lerp(atLegR.rotation.x, 0, dt * 8);
-        atPelvis.position.y = 6.2 * AT_S + Math.sin(elapsed * 2.5) * 0.12;
       }
-
-      // Fighting Boxing Stance & Haymaker Punch Swing!
       if (player.punchT > 0) {
         const pp = Math.sin((1 - player.punchT / 0.34) * Math.PI);
-        if (player.punchSide < 0) {
-          atArmL.rotation.x = 1.65 * pp + 0.4;
-          atArmR.rotation.x = 0.4;
-          atTorso.rotation.y = -0.55 * pp;
-        } else {
-          atArmR.rotation.x = 1.65 * pp + 0.4;
-          atArmL.rotation.x = 0.4;
-          atTorso.rotation.y = 0.55 * pp;
-        }
+        atArmL.rotation.x = player.punchSide < 0 ? 1.65 * pp + 0.4 : 0.4;
+        atArmR.rotation.x = player.punchSide > 0 ? 1.65 * pp + 0.4 : 0.4;
+        atTorso.rotation.y = (player.punchSide < 0 ? -0.55 : 0.55) * pp;
       } else {
-        atArmL.rotation.x = 0.65 + (moving ? -Math.sin(player.titanPhase) * 0.45 : 0);
-        atArmR.rotation.x = 0.72 + (moving ? Math.sin(player.titanPhase) * 0.45 : 0);
-        atTorso.rotation.y = THREE.MathUtils.lerp(atTorso.rotation.y, 0, dt * 10);
-      }
-      // Hot Attack Titan steam wisps off shoulders
-      if (Math.random() < 0.25) {
-        spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 12.2, 0)), 1, 2.5, 3.4, 5, 0xf8fafc, 1.1);
+        atArmL.rotation.x = 0.65; atArmR.rotation.x = 0.72; atTorso.rotation.y = THREE.MathUtils.lerp(atTorso.rotation.y, 0, dt * 10);
       }
       return;
     }
 
-    // Passive Attack Titan shift recharge while fighting as human Eren
-    player.shiftGauge = Math.min(100, player.shiftGauge + dt * 2.2);
+    // --- HUMAN EREN YEAGER (BEGINNER ON FOOT -> ODM MASTER!) ---
+    if (player.canTitan) player.shiftGauge = Math.min(100, player.shiftGauge + dt * 2.5);
 
-    // Update attached moving Titan hook anchors
     [player.hookL, player.hookR].forEach(h => {
       if (h && h.titan) {
         if (h.titan.dying) { if (h === player.hookL) player.hookL = null; else player.hookR = null; }
@@ -2307,268 +2288,213 @@
     if (moveDir.lengthSq() > 0) moveDir.normalize();
 
     const hooked = !!(player.hookL || player.hookR);
-    const boosting = !!(keys['Space'] && !player.onGround && player.gas > 0.5);
+    const boosting = !!(player.canODM && keys['Space'] && !player.onGround && player.gas > 0.5);
 
     if (player.onGround) {
-      const runSpd = 16.5;
+      const runSpd = player.canODM ? 17.5 : 15.0;
       player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * runSpd, Math.min(1, dt * 11));
       player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * runSpd, Math.min(1, dt * 11));
-      player.gas = Math.min(100, player.gas + dt * 9.0); // Fast pressure recovery on rooftops
+      player.gas = Math.min(100, player.gas + dt * 10);
     } else {
-      // Responsive movie-style air steering & low-gravity soaring!
-      player.vel.addScaledVector(moveDir, (hooked ? 34 : 20) * dt);
-      player.vel.y -= (hooked ? 12.2 : 21.5) * dt;
+      player.vel.addScaledVector(moveDir, (hooked ? 35 : 20) * dt);
+      player.vel.y -= (hooked ? 12.0 : 21.5) * dt;
     }
 
-    // Movie-Style High-Tension Twin ODM Grapple Reel & Pendulum Slingshot!
     if (hooked) {
       const targetAnchor = tmpV1.set(0, 0, 0);
       let cnt = 0;
-      if (player.hookL) { targetAnchor.add(player.hookL.point); cnt++; player.hookL.shootT = Math.min(1, (player.hookL.shootT || 0) + dt * 15); }
-      if (player.hookR) { targetAnchor.add(player.hookR.point); cnt++; player.hookR.shootT = Math.min(1, (player.hookR.shootT || 0) + dt * 15); }
+      if (player.hookL) { targetAnchor.add(player.hookL.point); cnt++; player.hookL.shootT = Math.min(1, (player.hookL.shootT || 0) + dt * 16); }
+      if (player.hookR) { targetAnchor.add(player.hookR.point); cnt++; player.hookR.shootT = Math.min(1, (player.hookR.shootT || 0) + dt * 16); }
       targetAnchor.multiplyScalar(1 / cnt);
-
       const toAnchor = tmpV2.copy(targetAnchor).sub(player.pos);
       const dist = toAnchor.length();
       if (dist > 3.0) {
         toAnchor.divideScalar(dist);
-        const pullForce = (cnt === 2 ? 72 : 48) + (boosting ? 36 : 0);
+        const pullForce = (cnt === 2 ? (player.proODM ? 84 : 72) : 48) + (boosting ? 38 : 0);
         player.vel.addScaledVector(toAnchor, pullForce * dt);
-        // Strong upward arc lift so Eren carves dramatic soaring loops above rooftops!
-        if (toAnchor.y > -0.25) player.vel.y += 16 * dt;
+        if (toAnchor.y > -0.25) player.vel.y += 16.5 * dt;
       }
-      // Keep juicy momentum while lightly damping extreme jitter
       player.vel.multiplyScalar(Math.pow(0.95, dt));
     }
 
-    // Pressurized ODM Gas Thruster Boost!
     if (boosting) {
       const aimDir = new THREE.Vector3();
       camera.getWorldDirection(aimDir);
-      player.vel.addScaledVector(aimDir, 56 * dt);
-      player.gas = Math.max(0, player.gas - dt * 11);
+      player.vel.addScaledVector(aimDir, (player.proODM ? 64 : 54) * dt);
+      player.gas = Math.max(0, player.gas - dt * (player.proODM ? 8 : 11));
       audio.setGasBoost(1);
     } else {
-      audio.setGasBoost(hooked ? 0.32 : 0);
+      audio.setGasBoost(hooked ? 0.3 : 0);
     }
 
-    // Clamp max airspeed (~60 m/s ≈ 216 km/h for epic map-wide flings!)
+    const maxSpd = player.proODM ? 64 : 56;
     const spd = player.vel.length();
-    if (spd > 60) player.vel.multiplyScalar(60 / spd);
+    if (spd > maxSpd) player.vel.multiplyScalar(maxSpd / spd);
 
-    // Continuous streaming white ODM Gas Vapour Trail when soaring fast!
-    if (!player.onGround && (boosting || (hooked && spd > 18) || spd > 28)) {
-      if (Math.random() < (boosting ? 0.85 : 0.55)) {
+    if (!player.onGround && player.canODM && (boosting || (hooked && spd > 18) || spd > 28)) {
+      if (Math.random() < (boosting ? 0.85 : 0.52)) {
         const backPos = player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(player.vel.clone().normalize(), -0.9);
         spawnSteam(backPos, 1, 0.32, boosting ? 1.85 : 1.3, 0.6, 0xeef9ff, 0.45);
       }
     }
 
-    // Move & Collide with Shiganshina Ground + Rooftops + Walls
+    // Move & Collide with Island Ground, Rooftops & Concentric Walls (with open Gate Archways!)
     const prevY = player.pos.y;
     player.pos.addScaledVector(player.vel, dt);
-    player.pos.x = THREE.MathUtils.clamp(player.pos.x, -108, 108);
-    player.pos.z = THREE.MathUtils.clamp(player.pos.z, -86, 108);
+    const rDist = Math.hypot(player.pos.x, player.pos.z);
+    if (rDist > ISLAND_R + 18) { player.pos.x *= (ISLAND_R + 18) / rDist; player.pos.z *= (ISLAND_R + 18) / rDist; }
 
     player.onGround = false;
-    if (player.pos.y <= 0) {
-      player.pos.y = 0;
-      player.vel.y = 0;
-      player.onGround = true;
+    if (player.pos.y <= 0) { player.pos.y = 0; player.vel.y = 0; player.onGround = true; }
+
+    // Concentric 3-Wall Collision (Walk on top of 50m walls OR pass right through the 4 arched gates!)
+    for (const wc of wallColliders) {
+      const r = Math.hypot(player.pos.x, player.pos.z);
+      if (Math.abs(r - wc.radius) < wc.halfThick) {
+        const ang = (Math.atan2(player.pos.x, player.pos.z) + Math.PI * 2) % (Math.PI * 2);
+        const inGate = wc.gateAngles.some(ga => {
+          let d = Math.abs(ang - ga);
+          if (d > Math.PI) d = Math.PI * 2 - d;
+          return d < wc.gateHalfArc;
+        });
+        if (inGate && player.pos.y < 22) continue; // Pass right through the giant Gate Archway!
+        if (prevY >= wc.height - 1.5 && player.vel.y <= 0 && player.pos.y <= wc.height) {
+          player.pos.y = wc.height; player.vel.y = 0; player.onGround = true;
+        } else if (player.pos.y < wc.height - 0.8) {
+          const pushR = r < wc.radius ? wc.radius - wc.halfThick : wc.radius + wc.halfThick;
+          player.pos.x = (player.pos.x / r) * pushR;
+          player.pos.z = (player.pos.z / r) * pushR;
+        }
+      }
     }
 
+    // Building & Giant Redwood Tree Collisions
     const pRad = 0.75;
     for (const b of buildings) {
       if (player.pos.x > b.minX - pRad && player.pos.x < b.maxX + pRad &&
           player.pos.z > b.minZ - pRad && player.pos.z < b.maxZ + pRad) {
-        // Landing on top of roof!
         if (prevY >= b.roofY - 1.2 && player.vel.y <= 0 && player.pos.y <= b.roofY) {
-          player.pos.y = b.roofY;
-          player.vel.y = 0;
-          player.onGround = true;
+          player.pos.y = b.roofY; player.vel.y = 0; player.onGround = true;
         } else if (player.pos.y < b.roofY - 0.6) {
-          // Push out horizontally from building facade
-          const dLeft = Math.abs(player.pos.x - (b.minX - pRad));
-          const dRight = Math.abs(player.pos.x - (b.maxX + pRad));
-          const dBack = Math.abs(player.pos.z - (b.minZ - pRad));
-          const dFront = Math.abs(player.pos.z - (b.maxZ + pRad));
-          const m = Math.min(dLeft, dRight, dBack, dFront);
-          if (m === dLeft) { player.pos.x = b.minX - pRad; player.vel.x = Math.min(0, player.vel.x); }
-          else if (m === dRight) { player.pos.x = b.maxX + pRad; player.vel.x = Math.max(0, player.vel.x); }
-          else if (m === dBack) { player.pos.z = b.minZ - pRad; player.vel.z = Math.min(0, player.vel.z); }
+          const dL = Math.abs(player.pos.x - (b.minX - pRad)), dR = Math.abs(player.pos.x - (b.maxX + pRad));
+          const dB = Math.abs(player.pos.z - (b.minZ - pRad)), dF = Math.abs(player.pos.z - (b.maxZ + pRad));
+          const m = Math.min(dL, dR, dB, dF);
+          if (m === dL) { player.pos.x = b.minX - pRad; player.vel.x = Math.min(0, player.vel.x); }
+          else if (m === dR) { player.pos.x = b.maxX + pRad; player.vel.x = Math.max(0, player.vel.x); }
+          else if (m === dB) { player.pos.z = b.minZ - pRad; player.vel.z = Math.min(0, player.vel.z); }
           else { player.pos.z = b.maxZ + pRad; player.vel.z = Math.max(0, player.vel.z); }
         }
       }
     }
 
-    // Supply Crate Refill Check
-    for (const sp of supplyStations) {
-      if (player.pos.distanceTo(sp) < 5.0 && (player.gas < 96 || player.bladeSets < 4 || player.bladeDur < 100)) {
-        player.gas = 100;
-        player.bladeDur = 100;
-        player.bladeSets = 4;
-        audio.reload();
-        showBanner('ODM RESUPPLIED!', 'Gas 100% • 4 Full Ultrahard Blade Sets');
+    // Supply Crate Refills
+    if (player.canODM) {
+      for (const sp of supplyStations) {
+        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100)) {
+          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
+          audio.reload(); showBanner('ODM RESUPPLIED!', 'Gas 100% • 4 Full Ultrahard Blade Sets');
+        }
       }
     }
 
-    // Slash Hit Detection vs Titans!
+    // Ultrahard Blade Nape Slash Detection!
     if (player.slashT > 0) {
       for (const t of titans) {
         if (t.dying || player.slashHitIds.has(t.id)) continue;
         const napePos = getTitanNapePos(t);
         const napeDist = napePos.distanceTo(player.pos.clone().add(new THREE.Vector3(0, 1.2, 0)));
-        const napeHitRadius = 3.4 + t.scale * 2.1;
-
-        if (napeDist <= napeHitRadius) {
+        if (napeDist <= 3.8 + t.scale * 2.2) {
           player.slashHitIds.add(t.id);
-          const speedBonus = Math.round(spd * 12);
-          const dmg = t.type === 'colossal' ? 115 : 999;
+          const dmg = t.type === 'colossal' ? 125 : 999;
           t.hp -= dmg;
           spawnSparks(napePos, 24, 0xffe49c);
-          spawnSteam(napePos, 14, 2.2, 4.4, 7.5, 0xc81e1e, 0.9);
-          spawnSteam(napePos, 12, 3.0, 5.2, 8.5, 0xf8fafc, 1.8);
-          audio.napeKill();
-          hitstopT = 0.14;
-          shakeMag = Math.max(shakeMag, 0.7);
-
+          spawnSteam(napePos, 12, 2.2, 4.4, 7.5, t.type === 'dummy' ? 0xd6b485 : 0xc81e1e, 0.9);
+          spawnSteam(napePos, 10, 3.0, 5.2, 8.5, 0xf8fafc, 1.7);
+          audio.napeKill(); hitstopT = 0.14; shakeMag = Math.max(shakeMag, 0.7);
           if (t.hp <= 0) {
-            t.dying = true; t.deathT = 0;
-            kills++; combo++; comboTimer = 7.5;
-            player.shiftGauge = Math.min(100, player.shiftGauge + 28);
-            const pts = ((t.type === 'colossal' ? 3000 : t.type === 'abnormal' ? 1500 : 1000) + speedBonus) * Math.min(5, combo);
+            t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
+            if (player.canTitan) player.shiftGauge = Math.min(100, player.shiftGauge + 28);
+            const pts = ((t.type === 'colossal' ? 3500 : t.type === 'dummy' ? 400 : 1000) + Math.round(spd * 12)) * Math.min(5, combo);
             score += pts;
-            showBanner(t.type === 'colossal' ? 'COLOSSAL NAPE SEVERED!!' : 'EREN — NAPE SEVERED!', `+${pts.toLocaleString()} PTS • ${combo > 1 ? `x${combo} COMBO • ` : ''}${Math.round(spd * 3.6)} KM/H`);
-            // Pop off hooks & bounce upward dramatically!
+            showBanner(t.type === 'dummy' ? 'CADET NAPE CUT!' : t.type === 'colossal' ? 'COLOSSAL NAPE SEVERED!!' : 'EREN — NAPE SEVERED!', `+${pts.toLocaleString()} PTS • ${Math.round(spd * 3.6)} KM/H`);
             player.hookL = null; player.hookR = null;
             player.vel.y = Math.max(player.vel.y, 14);
           } else {
-            player.shiftGauge = Math.min(100, player.shiftGauge + 12);
-            showBanner('DEEP NAPE STRIKE!', `Colossal HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}% — Strike Again!`);
+            showBanner('DEEP NAPE STRIKE!', `Colossal HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}%`);
           }
           continue;
         }
-
-        // Body / Leg Cripple Hit (staggers Titan to knees!)
         const bodyCenter = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.42, 0));
-        if (bodyCenter.distanceTo(player.pos) < 2.8 + t.scale * 2.4) {
-          player.slashHitIds.add(t.id);
-          t.staggerT = 4.2;
+        if (t.type !== 'dummy' && bodyCenter.distanceTo(player.pos) < 3.0 + t.scale * 2.4) {
+          player.slashHitIds.add(t.id); t.staggerT = 4.2;
           spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 14, 0xffd166);
-          spawnSteam(bodyCenter, 8, 2.5, 3.6, 5.5, 0xef4444, 0.8);
-          audio.stomp(0.28);
-          showBanner('TENDONS SEVERED!', 'Titan crippled to its knees — go for the NAPE!');
+          audio.stomp(0.28); showBanner('TENDONS SEVERED!', 'Titan crippled — strike the NAPE!');
         }
       }
     }
 
-    // Update 3D Scout Mesh Pose & Cloak Billow
+    // Update Human Eren Pose
     scout.visible = camMode === '3rd';
     scout.position.copy(player.pos);
     scout.rotation.y = player.yaw;
-
-    // Lean into velocity during high-speed ODM flight
-    const leanFwd = player.onGround ? -moveDir.length() * 0.14 : -Math.min(0.65, spd * 0.018);
-    scout.rotation.x = THREE.MathUtils.lerp(scout.rotation.x, leanFwd, Math.min(1, dt * 10));
-
-    // Levi 360° Spin-Slash Visual!
+    scout.rotation.x = THREE.MathUtils.lerp(scout.rotation.x, player.onGround ? -moveDir.length() * 0.14 : -Math.min(0.65, spd * 0.018), Math.min(1, dt * 10));
     if (player.slashT > 0) {
       const spinP = 1 - player.slashT / 0.28;
       scout.rotation.y = player.yaw + spinP * Math.PI * 4;
       slashRingMat.opacity = Math.sin(spinP * Math.PI) * 0.9;
       slashRing.rotation.z = spinP * 10;
-    } else {
-      slashRingMat.opacity = 0;
-    }
+    } else slashRingMat.opacity = 0;
 
-    // Cloak physics flutter (negative X rotation streams the cloak back behind the Scout!)
     const flutter = Math.sin(elapsed * (7 + spd * 0.45)) * (0.08 + spd * 0.008);
     cloakPivot.rotation.x = -Math.min(1.18, 0.18 + spd * 0.028) + flutter;
     cloakLowerPivot.rotation.x = Math.sin(elapsed * (11 + spd * 0.55) - 1.2) * (0.14 + spd * 0.012);
-
-    // Run leg swing
     const runSwing = player.onGround && moveDir.lengthSq() > 0.1 ? Math.sin(elapsed * 14) * 0.65 : 0.15;
     scLegL.rotation.x = runSwing; scLegR.rotation.x = -runSwing;
 
-    // Update 3D ODM Steel Cable Cylinders + Rapid Shoot-Out + 3D Anchor Piton Rings!
+    // 3D Steel Cables & Anchor Rings
     const hipL = new THREE.Vector3(-0.42, 0.95, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw).add(player.pos);
     const hipR = new THREE.Vector3(0.42, 0.95, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw).add(player.pos);
     if (player.hookL) {
       const tL = THREE.MathUtils.clamp(player.hookL.shootT || 1, 0.08, 1);
-      const endL = hipL.clone().lerp(player.hookL.point, tL);
-      positionCable(cableLineL, hipL, endL);
-      anchorRingL.visible = true;
-      anchorRingL.position.copy(player.hookL.point);
-      anchorRingL.lookAt(camera.position);
-    } else {
-      cableLineL.visible = false;
-      anchorRingL.visible = false;
-    }
+      positionCable(cableLineL, hipL, hipL.clone().lerp(player.hookL.point, tL));
+      anchorRingL.visible = true; anchorRingL.position.copy(player.hookL.point); anchorRingL.lookAt(camera.position);
+    } else { cableLineL.visible = false; anchorRingL.visible = false; }
 
     if (player.hookR) {
       const tR = THREE.MathUtils.clamp(player.hookR.shootT || 1, 0.08, 1);
-      const endR = hipR.clone().lerp(player.hookR.point, tR);
-      positionCable(cableLineR, hipR, endR);
-      anchorRingR.visible = true;
-      anchorRingR.position.copy(player.hookR.point);
-      anchorRingR.lookAt(camera.position);
-    } else {
-      cableLineR.visible = false;
-      anchorRingR.visible = false;
-    }
+      positionCable(cableLineR, hipR, hipR.clone().lerp(player.hookR.point, tR));
+      anchorRingR.visible = true; anchorRingR.position.copy(player.hookR.point); anchorRingR.lookAt(camera.position);
+    } else { cableLineR.visible = false; anchorRingR.visible = false; }
   }
 
   function updateTitans(dt) {
-    // Spawn queued wave Titans
-    if (mode === 'defense' && waveSpawnQueue.length > 0) {
-      waveSpawnT -= dt;
-      if (waveSpawnT <= 0) {
-        const nextType = waveSpawnQueue.shift();
-        const sx = (Math.random() - 0.5) * 28;
-        spawnTitan(nextType, sx, 98 + Math.random() * 12);
-        waveSpawnT = nextType === 'colossal' ? 4.5 : 3.2;
-      }
-    }
-
     for (let i = titans.length - 1; i >= 0; i--) {
       const t = titans[i];
-
       if (t.dying) {
         t.deathT += dt;
-        // Crash forward & evaporate into rising white steam columns!
         t.root.rotation.x = THREE.MathUtils.lerp(t.root.rotation.x, Math.PI * 0.48, Math.min(1, dt * 4.5));
         t.root.position.y = Math.max(-1.5, t.root.position.y - dt * 2.5);
         t.steamT += dt;
-        if (t.steamT > 0.14) {
+        if (t.steamT > 0.16 && t.type !== 'dummy') {
           t.steamT = 0;
-          const p = t.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 5 * t.scale, 2.2, (Math.random() - 0.5) * 5 * t.scale));
-          spawnSteam(p, 3, 2.8, 5.2 * t.scale, 7.0, 0xf3f0ea, 1.9);
+          spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 2, 3, 5 * t.scale, 7, 0xf3f0ea, 1.8);
         }
-        if (t.deathT > 2.6) {
-          t.root.scale.multiplyScalar(Math.max(0.01, 1 - dt * 1.4));
-        }
-        if (t.deathT > 3.6) {
+        if (t.deathT > 2.2) t.root.scale.multiplyScalar(Math.max(0.01, 1 - dt * 1.5));
+        if (t.deathT > 3.2) {
           scene.remove(t.root);
-          t.hitBoxMeshes.forEach(m => {
-            const idx = titanHitMeshes.indexOf(m);
-            if (idx >= 0) titanHitMeshes.splice(idx, 1);
-          });
+          t.hitBoxMeshes.forEach(m => { const ix = titanHitMeshes.indexOf(m); if (ix >= 0) titanHitMeshes.splice(ix, 1); });
           titans.splice(i, 1);
         }
         continue;
       }
 
-      // Colossal Titan continuous heat steam plumes!
+      if (t.type === 'dummy') continue; // Wooden training dummies stand still!
+
       if (t.type === 'colossal') {
         t.steamT += dt;
-        if (t.steamT > 0.22) {
-          t.steamT = 0;
-          const np = getTitanNapePos(t);
-          spawnSteam(np, 2, 3.8, 6.2, 7.5, 0xf5efe6, 2.1);
-        }
+        if (t.steamT > 0.25) { t.steamT = 0; spawnSteam(getTitanNapePos(t), 2, 4, 6.5, 7.5, 0xf5efe6, 2.0); }
       }
 
-      // Staggered / Crippled on knees
       if (t.staggerT > 0) {
         t.staggerT -= dt;
         t.pelvis.position.y = THREE.MathUtils.lerp(t.pelvis.position.y, 3.1 * t.scale, dt * 6);
@@ -2579,145 +2505,81 @@
         t.torso.rotation.x = THREE.MathUtils.lerp(t.torso.rotation.x, t.type === 'abnormal' ? 0.34 : 0.08, dt * 5);
       }
 
-      // Target: March down Shiganshina toward Wall Maria Gate (0, 0, -82), unless player is close in front!
-      const gateTarget = tmpV1.set(0, 0, WALL_Z + 12);
-      const distToPlayer = t.root.position.distanceTo(player.pos);
-      const chasePlayer = (mode === 'defense' || mode === 'free') && distToPlayer < 26 && player.pos.y < t.height * 0.9;
-      const goal = chasePlayer ? player.pos : gateTarget;
+      if (mode === 'title') {
+        t.phase += dt * 1.6;
+        t.leftArm.rotation.x = -0.35 + Math.sin(t.phase) * 0.16;
+        t.rightArm.rotation.x = -0.25 - Math.sin(t.phase) * 0.16;
+        continue;
+      }
 
-      const dx = goal.x - t.root.position.x;
-      const dz = goal.z - t.root.position.z;
+      const distToPlayer = t.root.position.distanceTo(player.pos);
+      const goal = distToPlayer < 65 ? player.pos : t.patrolCenter;
+      const dx = goal.x - t.root.position.x, dz = goal.z - t.root.position.z;
       const dist = Math.hypot(dx, dz);
       const targetYaw = Math.atan2(dx, dz);
-
-      // Smooth turn
       let diff = targetYaw - t.root.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       t.root.rotation.y += diff * Math.min(1, dt * 2.2);
 
-      if (mode !== 'title') {
-        if (dist > 5.5 * t.scale) {
-          const step = t.speed * dt;
-          t.root.position.x += Math.sin(t.root.rotation.y) * step;
-          t.root.position.z += Math.cos(t.root.rotation.y) * step;
-          // Keep Titans cleanly in the wide avenues / plaza
-          t.root.position.x = THREE.MathUtils.clamp(t.root.position.x, -21, 21);
-
-          // Heavy articulating walk cycle
-          t.phase += dt * (t.type === 'abnormal' ? 6.8 : 3.2);
-          const s = Math.sin(t.phase);
-          t.leftLeg.rotation.x = s * 0.58;
-          t.rightLeg.rotation.x = -s * 0.58;
-          t.leftArm.rotation.x = -s * 0.52 - (t.type === 'abnormal' ? 0.5 : 0.15);
-          t.rightArm.rotation.x = s * 0.52 - (t.type === 'abnormal' ? 0.5 : 0.15);
-          t.pelvis.position.y = 6.2 * t.scale + Math.abs(Math.cos(t.phase)) * 0.48 * t.scale;
-
-          // Booming footsteps when close
-          t.stompCd -= dt;
-          if (Math.abs(s) > 0.92 && t.stompCd <= 0) {
-            t.stompCd = t.type === 'abnormal' ? 0.42 : 0.88;
-            if (distToPlayer < 45) {
-              const proximity = 1 - distToPlayer / 45;
-              audio.stomp(0.12 + proximity * 0.25);
-              shakeMag = Math.max(shakeMag, proximity * (t.type === 'colossal' ? 0.42 : 0.18));
-            }
-          }
-        } else if (!chasePlayer && mode === 'defense') {
-          // Titan reached Wall Maria Gate — pounding the gate!
-          t.attackCd -= dt;
-          t.leftArm.rotation.x = -1.35 + Math.sin(performance.now() * 0.008) * 0.7;
-          t.rightArm.rotation.x = -1.35 - Math.sin(performance.now() * 0.008) * 0.7;
-          if (t.attackCd <= 0) {
-            t.attackCd = 2.0;
-            const dmg = t.type === 'colossal' ? 16 : 6;
-            wallHp = Math.max(0, wallHp - dmg);
-            audio.stomp(0.38);
-            shakeMag = Math.max(shakeMag, 0.35);
-            spawnSteam(new THREE.Vector3(0, 10, WALL_Z + 9), 7, 6, 5, 4, 0xd6cab8, 1.4);
-            if (wallHp <= 0) { endGame('wall'); return; }
-          }
-        }
-
-        // Titan Grab / Swipe Threat if player lingers right in front of its mouth/hands!
-        if (!player.isTitan && player.invulnT <= 0 && player.slashT <= 0 && distToPlayer < 4.5 * t.scale && Math.abs(player.pos.y - t.height * 0.55) < 4.5 * t.scale) {
-          // Check if player is in FRONT of Titan (not behind nape!)
-          const toP = player.pos.clone().sub(t.root.position).normalize();
-          const tFwd = new THREE.Vector3(Math.sin(t.root.rotation.y), 0, Math.cos(t.root.rotation.y));
-          if (toP.dot(tFwd) > 0.35) {
-            player.invulnT = 1.6;
-            player.hookL = null; player.hookR = null;
-            player.vel.copy(tFwd).multiplyScalar(22).add(new THREE.Vector3(0, 14, 0));
-            player.gas = Math.max(0, player.gas - 22);
-            audio.roar();
-            shakeMag = 0.85;
-            elDamageFlash.style.opacity = '0.9';
-            setTimeout(() => { elDamageFlash.style.opacity = '0'; }, 280);
-            showBanner('TITAN SWIPE!', 'Attack from BEHIND to sever the Nape safely!');
-          }
-        }
-      } else {
-        // Gentle idle breathing & arm sway on Title Showcase
-        t.phase += dt * 1.6;
-        t.leftArm.rotation.x = -0.35 + Math.sin(t.phase) * 0.16;
-        t.rightArm.rotation.x = -0.25 - Math.sin(t.phase) * 0.16;
-        t.head.rotation.y = Math.sin(t.phase * 0.7) * 0.22;
+      if (dist > 6.5 * t.scale) {
+        const step = t.speed * dt;
+        t.root.position.x += Math.sin(t.root.rotation.y) * step;
+        t.root.position.z += Math.cos(t.root.rotation.y) * step;
+        t.phase += dt * (t.type === 'abnormal' ? 6.8 : 3.2);
+        const s = Math.sin(t.phase);
+        t.leftLeg.rotation.x = s * 0.58; t.rightLeg.rotation.x = -s * 0.58;
+        t.leftArm.rotation.x = -s * 0.52; t.rightArm.rotation.x = s * 0.52;
+        t.pelvis.position.y = 6.2 * t.scale + Math.abs(Math.cos(t.phase)) * 0.48 * t.scale;
       }
-    }
 
-    // Check Wave Cleared!
-    if (mode === 'defense' && waveSpawnQueue.length === 0 && titans.every(t => t.dying)) {
-      wallHp = Math.min(100, wallHp + 18);
-      player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
-      queueWave(wave + 1);
-    }
-
-    // Free patrol respawn
-    if (mode === 'free' && titans.length < 2) {
-      spawnTitan(Math.random() < 0.28 ? 'colossal' : 'pure', (Math.random() - 0.5) * 24, 55 + Math.random() * 40);
+      // Swipe knockback if human Eren lingers right in front of Titan's mouth
+      if (!player.isTitan && player.invulnT <= 0 && player.slashT <= 0 && distToPlayer < 4.5 * t.scale && Math.abs(player.pos.y - t.height * 0.55) < 4.5 * t.scale) {
+        const toP = player.pos.clone().sub(t.root.position).normalize();
+        const tFwd = new THREE.Vector3(Math.sin(t.root.rotation.y), 0, Math.cos(t.root.rotation.y));
+        if (toP.dot(tFwd) > 0.35) {
+          player.invulnT = 1.6; player.hookL = null; player.hookR = null;
+          player.vel.copy(tFwd).multiplyScalar(20).add(new THREE.Vector3(0, 13, 0));
+          audio.roar(); shakeMag = 0.8;
+          elDamageFlash.style.opacity = '0.85';
+          setTimeout(() => { elDamageFlash.style.opacity = '0'; }, 280);
+          showBanner('TITAN SWIPE!', 'Attack from BEHIND to sever the Nape safely!');
+        }
+      }
     }
   }
 
   function updateCameraAndHUD(dt, elapsed) {
+    // Keep dynamic real-time shadow frustum centered on Eren Yeager across the ENTIRE 900m island!
+    const snapX = Math.round(player.pos.x / 4) * 4;
+    const snapZ = Math.round(player.pos.z / 4) * 4;
+    sunLight.target.position.set(snapX, 0, snapZ);
+    sunLight.position.set(snapX + sunOffset.x, sunOffset.y, snapZ + sunOffset.z);
+
     if (mode === 'title') {
-      // Dramatic cinematic shot over golden-hour Shiganshina with Scout soaring toward Colossal Titan!
       const ang = elapsed * 0.14;
       scout.visible = true;
-      scout.position.set(-5.5 + Math.sin(elapsed * 0.6) * 1.8, 18.8 + Math.sin(elapsed * 1.2) * 0.5, -13);
+      scout.position.set(-5.5 + Math.sin(elapsed * 0.6) * 1.8, 19.2 + Math.sin(elapsed * 1.2) * 0.5, 276);
       scout.rotation.set(-0.24, Math.PI - 0.18, 0.16);
-      // Stream Survey Corps green cloak back cleanly behind the Scout (rotation.x negative streams toward +Z local!)
       cloakPivot.rotation.x = -0.82 + Math.sin(elapsed * 9) * 0.1;
-      cloakLowerPivot.rotation.x = -0.22 + Math.sin(elapsed * 12) * 0.12;
-
-      // Pressurized white ODM gas jet puff behind Scout in showcase!
-      if (Math.random() < 0.35) {
-        spawnSteam(scout.position.clone().add(new THREE.Vector3(0.4, 1.0, -1.6)), 1, 0.4, 1.6, 0.5, 0xf2f9ff, 0.55);
-      }
-
-      // Show taut 3D ODM steel cables anchored to flanking terracotta rooftops!
-      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(-27, 22, 16));
-      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(27, 26, 12));
-
-      camera.fov = 58;
-      camera.updateProjectionMatrix();
-      camera.position.set(-10.5 + Math.sin(ang) * 2.5, 19.8, -22 + Math.cos(ang) * 1.5);
-      camera.lookAt(1.5, 18.5, 42);
+      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(-26, 20, 302));
+      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(26, 28, 294));
+      camera.fov = 58; camera.updateProjectionMatrix();
+      camera.position.set(-10.5 + Math.sin(ang) * 2.5, 20.5, 265 + Math.cos(ang) * 1.5);
+      camera.lookAt(1.5, 19, 336);
       return;
     }
 
-    // Dynamic Movie FOV kick & banking roll during high-speed ODM swings!
     const spd = player.vel.length();
-    const targetFov = THREE.MathUtils.clamp(68 + (spd - 14) * 0.68, 68, 94);
+    const targetFov = THREE.MathUtils.clamp(68 + (spd - 14) * 0.65, 68, 94);
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 6));
     camera.updateProjectionMatrix();
 
-    // Compute camera position (3rd-person dynamic chase or 1st-person visor)
     const lookQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     const camBack = new THREE.Vector3(0, 0, 1).applyQuaternion(lookQuat);
     const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(lookQuat);
     const sideVel = player.vel.dot(camRight);
-    const targetRoll = player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14);
-    player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, targetRoll, Math.min(1, dt * 7));
+    player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14), Math.min(1, dt * 7));
 
     if (camMode === '3rd') {
       const dist = player.isTitan ? 19.5 : (5.4 + Math.min(3.2, spd * 0.055));
@@ -2726,8 +2588,7 @@
       const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
       targetPos.y = Math.max(1.2, targetPos.y);
       camera.position.lerp(targetPos, Math.min(1, dt * 16));
-      const lookAtPt = player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -20);
-      camera.lookAt(lookAtPt);
+      camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -20));
       camera.rotateZ(player.camRoll);
     } else {
       camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? 13.8 : 1.75, 0));
@@ -2735,59 +2596,50 @@
       camera.rotateZ(player.camRoll);
     }
 
-    // Camera micro-shake on Titan stomps & Nape kills
     if (shakeMag > 0.005) {
       camera.position.x += (Math.random() - 0.5) * shakeMag;
       camera.position.y += (Math.random() - 0.5) * shakeMag;
       shakeMag *= Math.pow(0.02, dt);
     }
 
-    // Speed-lines overlay when boosting / flinging fast
-    const speedAlpha = THREE.MathUtils.clamp((spd - 24) / 20, 0, 0.94);
-    elSpeedLines.style.opacity = speedAlpha.toFixed(2);
+    elSpeedLines.style.opacity = THREE.MathUtils.clamp((spd - 24) / 20, 0, 0.94).toFixed(2);
 
-    // Update Reticle & Flanking Twin ODM Grapple Lock Preview Brackets!
-    const previewL = !player.isTitan ? (player.hookL || findHookTarget(-1)) : null;
-    const previewR = !player.isTitan ? (player.hookR || findHookTarget(1)) : null;
-    const previewCenter = !player.isTitan ? findHookTarget(0) : null;
-    const anyReady = !!(previewL || previewR || previewCenter);
+    // Grapple Lock Preview Brackets
+    const previewL = player.canODM && !player.isTitan ? (player.hookL || findHookTarget(-1)) : null;
+    const previewR = player.canODM && !player.isTitan ? (player.hookR || findHookTarget(1)) : null;
+    const previewCenter = player.canODM && !player.isTitan ? findHookTarget(0) : null;
 
-    elCrosshair.classList.toggle('in-range', anyReady && !(previewCenter && previewCenter.titan));
+    elCrosshair.classList.toggle('in-range', !!(previewL || previewR || previewCenter));
     elCrosshair.classList.toggle('titan-lock', !!(previewCenter && previewCenter.titan));
     elHookLeftInd.classList.toggle('hooked', !!player.hookL);
     elHookRightInd.classList.toggle('hooked', !!player.hookR);
 
-    function projectGrappleMark(el, target, isHooked) {
+    function projMark(el, target, active) {
       if (!target) { el.classList.add('hidden'); return; }
       const p = target.point.clone().project(camera);
       if (p.z < 1 && Math.abs(p.x) < 0.96 && Math.abs(p.y) < 0.94) {
-        el.classList.remove('hidden');
-        el.classList.toggle('active', isHooked);
+        el.classList.remove('hidden'); el.classList.toggle('active', active);
         el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
         el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
-      } else {
-        el.classList.add('hidden');
-      }
+      } else el.classList.add('hidden');
     }
-    projectGrappleMark(elGrappleMarkL, previewL, !!player.hookL);
-    projectGrappleMark(elGrappleMarkR, previewR, !!player.hookR);
+    projMark(elGrappleMarkL, previewL, !!player.hookL);
+    projMark(elGrappleMarkR, previewR, !!player.hookR);
 
     if (previewCenter && previewCenter.titan) {
       elTargetInfo.classList.remove('hidden');
       elTargetName.textContent = previewCenter.titan.name;
       elTargetDist.textContent = `${Math.round(previewCenter.dist)}m`;
-    } else {
-      elTargetInfo.classList.add('hidden');
-    }
+    } else elTargetInfo.classList.add('hidden');
 
-    // Project Nearest Active Titan's Nape Marker onto 2D Screen!
-    let nearestT = null, nearestD = 115;
+    // Nearest Titan Nape Marker
+    let nearestT = null, nearestD = 125;
     for (const t of titans) {
       if (t.dying) continue;
       const d = t.root.position.distanceTo(player.pos);
       if (d < nearestD) { nearestD = d; nearestT = t; }
     }
-    if (nearestT) {
+    if (nearestT && player.canBlade) {
       const np = getTitanNapePos(nearestT);
       const proj = np.clone().project(camera);
       if (proj.z < 1 && Math.abs(proj.x) < 0.96 && Math.abs(proj.y) < 0.94) {
@@ -2795,78 +2647,99 @@
         elNapeMarker.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
         elNapeMarker.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
         elNapeDist.textContent = `NAPE ${Math.round(np.distanceTo(player.pos))}m`;
-      } else {
-        elNapeMarker.classList.add('hidden');
-      }
-    } else {
-      elNapeMarker.classList.add('hidden');
-    }
+      } else elNapeMarker.classList.add('hidden');
+    } else elNapeMarker.classList.add('hidden');
 
-    // Update HUD Gauges
-    document.getElementById('hudForm').textContent = player.isTitan ? '⚡ ATTACK TITAN' : 'SCOUT ODM';
-    document.getElementById('hudWave').textContent = mode === 'free' ? 'FREE PATROL' : `WAVE ${wave}`;
-    document.getElementById('hudWallPct').textContent = `${Math.round(wallHp)}%`;
-    document.getElementById('wallBarFill').style.width = `${wallHp}%`;
-    document.getElementById('hudTitansLeft').textContent = String(titans.filter(t => !t.dying).length + waveSpawnQueue.length);
+    // HUD Text & Gauges
+    const ch = CHAPTERS[curChapterIdx];
+    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'MASTER SCOUT' : ch.rank;
+    document.getElementById('hudForm').textContent = player.isTitan ? '⚡ ATTACK TITAN' : (player.canODM ? 'SCOUT ODM' : 'ON FOOT');
+    document.getElementById('hudZone').textContent = getZoneName(player.pos.x, player.pos.z);
+    document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREE ROAM' : `${ch.id} / 6`;
+    document.getElementById('hudTitansLeft').textContent = String(titans.filter(t => !t.dying).length);
     document.getElementById('hudScore').textContent = score.toLocaleString();
-    document.getElementById('hudGasVal').textContent = `${Math.round(player.gas)}%`;
-    document.getElementById('barGas').style.width = `${player.gas}%`;
-    document.getElementById('hudBladeVal').textContent = `${Math.round(player.bladeDur)}%`;
-    document.getElementById('barBlade').style.width = `${player.bladeDur}%`;
-    document.getElementById('hudBladeSets').textContent = `(×${player.bladeSets})`;
     document.getElementById('hudSpeed').textContent = String(Math.round(spd * 3.6));
 
-    // Eren Yeager Attack Titan Shift Gauge
+    document.getElementById('hudGasVal').textContent = player.canODM ? `${Math.round(player.gas)}%` : 'LOCKED';
+    document.getElementById('barGas').style.width = player.canODM ? `${player.gas}%` : '0%';
+    document.getElementById('gasHint').textContent = player.canODM ? 'HOLD SHIFT / R-CLICK GRAPPLE • SPACE BOOST' : 'UNLOCKS IN CHAPTER 2 (104TH CADET)';
+
+    document.getElementById('hudBladeVal').textContent = player.canBlade ? `${Math.round(player.bladeDur)}%` : 'LOCKED';
+    document.getElementById('barBlade').style.width = player.canBlade ? `${player.bladeDur}%` : '0%';
+    document.getElementById('hudBladeSets').textContent = player.canBlade ? `(×${player.bladeSets})` : '';
+    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK NAPE SLASH • R SWAP BLADES' : 'UNLOCKS IN CHAPTER 2 (104TH CADET)';
+
     const shiftPct = Math.round(player.shiftGauge);
-    document.getElementById('hudShiftVal').textContent = player.isTitan ? `${Math.ceil(player.shiftGauge / 5)}s` : `${shiftPct}%`;
-    document.getElementById('barShift').style.width = `${shiftPct}%`;
+    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? `${Math.ceil(player.shiftGauge / 4.5)}s` : `${shiftPct}%`);
+    document.getElementById('barShift').style.width = player.canTitan ? `${shiftPct}%` : '0%';
     const shiftCard = document.getElementById('titanShiftCard');
-    shiftCard.classList.toggle('ready', !player.isTitan && shiftPct >= 100);
+    shiftCard.classList.toggle('ready', player.canTitan && !player.isTitan && shiftPct >= 100);
     shiftCard.classList.toggle('active-titan', player.isTitan);
-    document.getElementById('shiftHint').innerHTML = player.isTitan
-      ? 'L-CLICK HARDENED PUNCH • <kbd>F</kbd> EJECT'
-      : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE SHIFT');
+    document.getElementById('shiftHint').innerHTML = !player.canTitan
+      ? 'AWAKENS IN CHAPTER 3 (TROST)'
+      : (player.isTitan ? 'L-CLICK HARDENED PUNCH • <kbd>F</kbd> EJECT' : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE'));
+
+    // Story Objective Card
+    if (mode === 'story') {
+      document.getElementById('objChapterTitle').textContent = `CHAPTER ${ch.id} • ${ch.year}`;
+      document.getElementById('objTitle').textContent = ch.title;
+      const dObj = Math.round(Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z));
+      document.getElementById('objDist').textContent = `${dObj}m`;
+      if (ch.id === 1) {
+        document.getElementById('objDesc').textContent = chapterStep === 0
+          ? 'Walk to the golden beacon outside your home to collect Grisha\'s Basement Key.'
+          : 'Colossal Titan Breach! Sprint North to the Wall Maria Evacuation Gate!';
+        document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Key: 0 / 1' : 'Escape: Reach Gate';
+      } else if (ch.id === 2) {
+        document.getElementById('objDesc').textContent = 'Hold Shift/Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!';
+        document.getElementById('objProgress').textContent = `Rings ${ringsCollected}/4 • Dummies ${chapterKills}/3`;
+      } else if (ch.id === 3) {
+        document.getElementById('objDesc').textContent = 'Defend Trost! Slay invading Titans with ODM Gear or press F to transform into the Attack Titan!';
+        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
+      } else if (ch.id === 4) {
+        document.getElementById('objDesc').textContent = 'Swing through the 65m Giant Redwood Forest & defeat the Abnormal Titan ambush!';
+        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
+      } else if (ch.id === 5) {
+        document.getElementById('objDesc').textContent = 'Battle the 35m Colossal Titan Boss & its vanguard to reclaim Wall Maria!';
+        document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
+      } else {
+        document.getElementById('objDesc').textContent = 'Fling off 50m Wall Maria South across the open plains and reach The Ocean Shoreline!';
+        document.getElementById('objProgress').textContent = 'Goal: Reach The Ocean';
+      }
+    } else {
+      document.getElementById('objChapterTitle').textContent = 'PARADIS ISLAND • OPEN WORLD';
+      document.getElementById('objTitle').textContent = 'Free Roam All 3 Walls & Ocean';
+      document.getElementById('objDesc').textContent = 'Press Tab anytime to jump to any of Eren\'s 6 Life Chapters!';
+      document.getElementById('objProgress').textContent = `Titans Slain: ${kills}`;
+      document.getElementById('objDist').textContent = getZoneName(player.pos.x, player.pos.z);
+    }
 
     const elCombo = document.getElementById('hudCombo');
-    if (comboTimer > 0) {
-      comboTimer -= dt;
-      elCombo.classList.toggle('hidden', combo < 2);
-      elCombo.textContent = `x${combo}`;
-    } else {
-      combo = 0;
-      elCombo.classList.add('hidden');
-    }
+    if (comboTimer > 0) { comboTimer -= dt; elCombo.classList.toggle('hidden', combo < 2); elCombo.textContent = `x${combo}`; }
+    else { combo = 0; elCombo.classList.add('hidden'); }
+    if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) elKillBanner.classList.add('hidden'); }
 
-    if (bannerTimer > 0) {
-      bannerTimer -= dt;
-      if (bannerTimer <= 0) elKillBanner.classList.add('hidden');
-    }
+    drawMinimap();
   }
 
-  // Main Animation Loop
   let lastT = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
     const rawDt = Math.max(0.001, Math.min((now - lastT) / 1000, 0.05));
     lastT = now;
-
-    // Cinematic slow-motion hitstop on Nape Severance!
     let dt = rawDt;
-    if (hitstopT > 0) {
-      hitstopT -= rawDt;
-      dt = rawDt * 0.14;
-    }
+    if (hitstopT > 0) { hitstopT -= rawDt; dt = rawDt * 0.14; }
 
     const elapsed = now * 0.001;
+    oceanTex.offset.y = elapsed * 0.04;
+    oceanTex.offset.x = Math.sin(elapsed * 0.3) * 0.02;
+    surfLine.material.opacity = 0.35 + Math.sin(elapsed * 2.4) * 0.2;
+    supplyRings.forEach((r, idx) => r.scale.setScalar(0.92 + Math.sin(elapsed * 3.2 + idx) * 0.12));
+    if (objBeaconGrp.visible) objRingMesh.scale.setScalar(0.9 + Math.sin(elapsed * 4) * 0.14);
 
-    // Animate supply station rings & drifting dust
-    supplyRings.forEach((r, idx) => {
-      r.scale.setScalar(0.92 + Math.sin(elapsed * 3.2 + idx) * 0.12);
-    });
-    dustPts.rotation.y = elapsed * 0.012;
-
-    if (mode === 'defense' || mode === 'free') {
+    if (mode === 'story' || mode === 'freeroam') {
       updatePlayer(dt, elapsed);
+      updateStoryObjectives(dt);
     }
     updateTitans(dt);
     updateParticles(rawDt);
@@ -2876,26 +2749,20 @@
   }
   requestAnimationFrame(animate);
 
-  // Optional clean thumbnail capture mode (?cover=1 hides title modal, ?cover=titan showcases Eren's Attack Titan, ?cover=fling showcases ODM dual-wire fling!)
+  // Clean verification/preview query hooks (?cover=1 | ?cover=ch1 | ?cover=forest | ?cover=ocean)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
-  } else if (coverMode === 'titan') {
-    startGame('free');
-    elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 0, -14);
-    player.yaw = Math.PI;
-    triggerTitanTransform();
-  } else if (coverMode === 'fling') {
-    startGame('free');
-    elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 20, -48);
-    player.yaw = Math.PI;
-    player.pitch = -0.05;
-    player.vel.set(0, 6, 36);
-    camera.position.set(0, 22.2, -55);
-    camera.lookAt(0, 20, 0);
-    camera.updateMatrixWorld(true);
+  } else if (coverMode === 'ch1') {
+    loadChapter(0); elLockPrompt.classList.add('hidden');
+  } else if (coverMode === 'forest') {
+    loadChapter(3); elLockPrompt.classList.add('hidden');
+    player.pos.set(-210, 34, 72); player.yaw = Math.PI;
+    camera.position.set(-210, 36, 65); camera.lookAt(-210, 34, 120); camera.updateMatrixWorld(true);
     fireHook('BOTH');
+  } else if (coverMode === 'ocean') {
+    loadChapter(5); elLockPrompt.classList.add('hidden');
+    player.pos.set(0, 28, 365); player.yaw = Math.PI; player.pitch = -0.14;
+    camera.position.set(0, 30, 358); camera.lookAt(0, 12, 440); camera.updateMatrixWorld(true);
   }
 })();

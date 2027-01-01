@@ -611,4 +611,158 @@ kbd {
   .odm-card { width: 195px; }
   .mode-btns { grid-template-columns: 1fr; }
   .ctrl-grid { grid-template-columns: 1fr; }
+  .minimap-wrap { display: none; }
+}
+
+/* ============================================================
+   PARADIS ISLAND STORY HUD, OBJECTIVE CARD & MINIMAP
+   ============================================================ */
+.objective-box {
+  position: absolute;
+  top: 66px;
+  left: 16px;
+  z-index: 18;
+  width: 290px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid rgba(245, 185, 66, 0.42);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.obj-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.obj-title {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.obj-desc {
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: #d6d0c4;
+  margin-top: 4px;
+}
+
+.obj-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--emerald);
+}
+
+.minimap-wrap {
+  position: absolute;
+  top: 66px;
+  right: 16px;
+  z-index: 18;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  pointer-events: none;
+}
+
+#minimapCanvas {
+  display: block;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 185, 66, 0.45);
+  background: #0c1f2e;
+}
+
+.minimap-lbl {
+  margin-top: 5px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.wide-card {
+  max-width: 650px;
+}
+
+.chapter-preview-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.chapter-preview-strip span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(245, 185, 66, 0.12);
+  border: 1px solid rgba(245, 185, 66, 0.35);
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  text-align: left;
+}
+
+.chap-btn {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.chap-btn:hover {
+  border-color: var(--gold);
+  background: rgba(245, 185, 66, 0.16);
+  transform: translateY(-1px);
+}
+.chap-btn.active {
+  border-color: var(--emerald);
+  background: rgba(34, 211, 138, 0.16);
+}
+.chap-btn-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+.chap-btn-title {
+  font-size: 0.92rem;
+  font-weight: 900;
+  margin-top: 2px;
+}
+.chap-btn-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.odm-card.locked {
+  opacity: 0.45;
+  filter: grayscale(0.7);
 }

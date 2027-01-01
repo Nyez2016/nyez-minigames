@@ -16,9 +16,9 @@
       categories: ['3d', 'action', 'sim'],
       genre: '3D Realistic Action',
       rating: '99%',
-      tagline: 'Play as Eren Yeager! Soar across Shiganshina on ODM Gear or call down lightning (F) to become the 15m Attack Titan.',
-      description: 'Play as Eren Yeager defending the 50-meter gates of Wall Maria in realistic PBR 3D. Fire twin steel ODM grapple hooks onto half-timbered rooftops or Titans, ignite gas boosters at 150 km/h for slow-motion nape kills, and press F to summon golden lightning and rampage as the 15-meter Attack Titan with Crystal Hardened Punches & Shockwave Stomps!',
-      controls: 'Hold Shift / Right-Click Twin ODM Grapple (Release to FLING!) • Q/E Single Wire • Space Gas Boost • Left-Click Slash/Punch • F Attack Titan',
+      tagline: 'Explore ALL of Paradis Island (3 Walls, Giant Forest & Ocean)! Start as beginner Eren Yeager and live all 6 chapters of his life.',
+      description: 'Open-world 3D Paradis Island featuring Wall Sina (Mitras), Wall Rose (Trost & 104th Cadet Grounds), Wall Maria (Shiganshina & Yeager Home), the 65-meter Forest of Giant Trees, Utgard Ruins, and the Southern Ocean. Start as a beginner in Year 845 and progress through all 6 chapters of Eren Yeager\'s life — unlocking Twin ODM Grapple Fling (220 km/h), Ultrahard Blades, the 15-meter Attack Titan, and Crystal Hardened Knuckles!',
+      controls: 'WASD Move • Hold Shift/R-Click ODM Grapple (Release = FLING!) • Space Boost/Stomp • L-Click Slash/Punch • F Attack Titan • Tab Chapters/Map',
     },
     {
       id: 'flight_simulator',

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ATTACK ON TITAN 3D — Play as Eren Yeager | NYEZ MINIGAMES</title>
+  <title>ATTACK ON TITAN 3D — Eren Yeager's Life on Paradis Island | NYEZ MINIGAMES</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-wrap">
     <canvas id="aotCanvas"></canvas>
 
-    <!-- Speed lines & atmospheric screen feedback -->
+    <!-- Atmospheric screen feedback -->
     <div id="speedLines" class="speed-lines"></div>
     <div id="damageFlash" class="damage-flash"></div>
     <div id="slashFlash" class="slash-flash"></div>
@@ -22,15 +22,17 @@
         <span class="wings-badge">⚡</span>
         <strong>EREN YEAGER</strong>
         <span class="sep">|</span>
-        <span id="hudForm" class="mono emerald">SCOUT ODM</span>
+        <span id="hudRank" class="mono gold">BEGINNER</span>
         <span class="sep">|</span>
-        <span id="hudWave" class="mono accent">WAVE 1</span>
+        <span id="hudForm" class="mono emerald">ON FOOT</span>
       </div>
 
       <div class="hud-pill wall-pill">
-        <span class="lbl">WALL GATE</span>
-        <div class="wall-bar-track"><div id="wallBarFill" class="wall-bar-fill"></div></div>
-        <span id="hudWallPct" class="mono">100%</span>
+        <span class="lbl">ZONE</span>
+        <span id="hudZone" class="mono accent">SHIGANSHINA</span>
+        <span class="sep">|</span>
+        <span class="lbl">CHAPTER</span>
+        <span id="hudChapter" class="mono gold">1 / 6</span>
         <span class="sep">|</span>
         <span class="lbl">TITANS</span>
         <span id="hudTitansLeft" class="mono danger">0</span>
@@ -45,11 +47,29 @@
           <button class="tod-btn" data-tod="overcast" title="Storm Front">⛈️</button>
           <button class="tod-btn" data-tod="crimson" title="Crimson Breach">🔥</button>
         </div>
+        <button id="btnChapters" class="hud-btn" title="Chapters & Fast Travel (Tab)">🗺 Chapters</button>
         <button id="btnCam" class="hud-btn" title="Switch Camera (C)">🎥 3rd</button>
         <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
         <a href="../../index.html" class="hud-btn" title="Back to NYEZ HUB">🏠</a>
       </div>
     </header>
+
+    <!-- Active Story Objective Card (Top-Left) -->
+    <aside id="objectiveBox" class="objective-box hidden">
+      <div class="obj-eyebrow" id="objChapterTitle">CHAPTER 1 • YEAR 845</div>
+      <div class="obj-title" id="objTitle">Shiganshina Boyhood</div>
+      <div class="obj-desc" id="objDesc">Find Grisha's Basement Key outside your childhood home.</div>
+      <div class="obj-progress-row">
+        <span id="objProgress" class="mono">0 / 1</span>
+        <span id="objDist" class="mono accent">45m</span>
+      </div>
+    </aside>
+
+    <!-- Live Paradis Island Radar / Minimap (Top-Right) -->
+    <div id="minimapWrap" class="minimap-wrap hidden">
+      <canvas id="minimapCanvas" width="164" height="164"></canvas>
+      <div class="minimap-lbl">PARADIS ISLAND</div>
+    </div>
 
     <!-- Center Dynamic ODM Reticle & Grapple Indicators -->
     <div id="crosshairWrap" class="crosshair-wrap hidden">
@@ -65,31 +85,31 @@
       </div>
     </div>
 
-    <!-- Projected Nape Lock-On Diamond (moves in 2D over nearest Titan nape) -->
+    <!-- Projected Nape Lock-On Diamond -->
     <div id="napeMarker" class="nape-marker hidden">
       <div class="nape-diamond"></div>
       <span id="napeDist" class="mono">NAPE 28m</span>
     </div>
 
-    <!-- Projected ODM Grapple Anchor Brackets (Left & Right Rooftop/Titan Locks!) -->
+    <!-- Projected ODM Grapple Anchor Brackets -->
     <div id="grappleMarkL" class="grapple-mark hidden"><span>◀ L</span></div>
     <div id="grappleMarkR" class="grapple-mark hidden"><span>R ▶</span></div>
 
-    <!-- Killfeed / Cinematic Combo Banner -->
+    <!-- Cinematic Story Dialogue / Kill Banner -->
     <div id="killBanner" class="kill-banner hidden">
-      <div id="killMain" class="kill-main">NAPE SEVERED!</div>
-      <div id="killSub" class="kill-sub">+1,000 PTS • x2 COMBO</div>
+      <div id="killMain" class="kill-main">CHAPTER 1 — SHIGANSHINA</div>
+      <div id="killSub" class="kill-sub">"Someday I'm going to see the ocean beyond these walls!"</div>
     </div>
 
-    <!-- Bottom ODM Gear Instruments -->
+    <!-- Bottom ODM Gear & Titan Shifter Instruments -->
     <div id="hudBottom" class="hud-bottom hidden">
-      <div class="odm-card">
+      <div class="odm-card" id="gasCard">
         <div class="odm-head">
           <span>ODM GAS PRESSURE</span>
-          <strong id="hudGasVal" class="mono">100%</strong>
+          <strong id="hudGasVal" class="mono">LOCKED</strong>
         </div>
         <div class="bar-track"><div id="barGas" class="bar-fill gas-fill"></div></div>
-        <div class="odm-sub" id="gasHint">HOLD SPACE TO BOOST • SUPPLY CRATES REFILL</div>
+        <div class="odm-sub" id="gasHint">UNLOCKS IN CHAPTER 2 (104TH CADET)</div>
       </div>
 
       <div class="speed-card">
@@ -101,79 +121,102 @@
       <div class="odm-card titan-card" id="titanShiftCard">
         <div class="odm-head">
           <span>⚡ ATTACK TITAN SHIFT</span>
-          <strong id="hudShiftVal" class="mono">100%</strong>
+          <strong id="hudShiftVal" class="mono">LOCKED</strong>
         </div>
         <div class="bar-track"><div id="barShift" class="bar-fill shift-fill"></div></div>
-        <div class="odm-sub" id="shiftHint">PRESS <kbd>F</kbd> TO TRANSFORM!</div>
+        <div class="odm-sub" id="shiftHint">AWAKENS IN CHAPTER 3 (TROST)</div>
       </div>
 
-      <div class="odm-card">
+      <div class="odm-card" id="bladeCard">
         <div class="odm-head">
           <span>ULTRAHARD BLADES <small id="hudBladeSets" class="mono">(×4)</small></span>
-          <strong id="hudBladeVal" class="mono">100%</strong>
+          <strong id="hudBladeVal" class="mono">LOCKED</strong>
         </div>
         <div class="bar-track"><div id="barBlade" class="bar-fill blade-fill"></div></div>
-        <div class="odm-sub">L-CLICK SLASH • PRESS <kbd>R</kbd> SWAP BLADES</div>
+        <div class="odm-sub" id="bladeHint">UNLOCKS IN CHAPTER 2 (104TH CADET)</div>
       </div>
 
       <div class="controls-strip">
         <span><kbd>WASD</kbd> Move</span>
-        <span><kbd>Hold Shift</kbd> / <kbd>R-Click</kbd> Grapple &amp; Release to FLING!</span>
+        <span><kbd>Hold Shift</kbd>/<kbd>R-Click</kbd> ODM Grapple &amp; FLING</span>
         <span><kbd>Q</kbd>/<kbd>E</kbd> L/R Wire</span>
-        <span><kbd>Space</kbd> Gas Boost</span>
+        <span><kbd>Space</kbd> Jump / Gas Boost / Stomp</span>
         <span><kbd>L-Click</kbd> Slash / Punch</span>
         <span><kbd>F</kbd> Attack Titan</span>
-        <span><kbd>R</kbd> Blades</span>
+        <span><kbd>Tab</kbd> Map/Chapters</span>
       </div>
     </div>
 
     <!-- Pointer Lock Resume Bar -->
     <div id="lockPrompt" class="lock-prompt hidden">
-      <span>🎯 Click anywhere on screen to lock mouse aim &amp; swing with ODM Gear</span>
+      <span>🎯 Click anywhere on screen to lock mouse look &amp; continue Eren's journey</span>
     </div>
 
-    <!-- Title / Deployment Briefing Overlay -->
+    <!-- Title / Campaign Briefing Overlay -->
     <section id="titleOverlay" class="overlay">
-      <div class="modal-card">
-        <div class="eyebrow">PLAY AS EREN YEAGER • SHIGANSHINA DISTRICT</div>
+      <div class="modal-card wide-card">
+        <div class="eyebrow">PARADIS ISLAND OPEN WORLD • EREN YEAGER'S ENTIRE LIFE</div>
         <h1>ATTACK ON <span>TITAN 3D</span></h1>
         <p class="lead">
-          Step into the boots of <strong>Eren Yeager</strong> to defend Wall Maria. Swing between Shiganshina's rooftops with twin ODM grapple cables, sever Titan napes at 150 km/h, or press <strong>F</strong> to call down golden lightning and transform into the <strong>15-meter Attack Titan</strong>!
+          Explore the entire <strong>Paradis Island</strong> — all 3 concentric Walls (<strong>Wall Sina, Wall Rose &amp; Wall Maria</strong>), Shiganshina, Trost, the <strong>Forest of Giant Trees</strong>, and the <strong>Ocean</strong>. Start as a beginner in Year 845 and play through all 6 chapters of Eren Yeager's life!
         </p>
+
+        <div class="chapter-preview-strip">
+          <span>1. Shiganshina Boy</span>
+          <span>2. 104th Cadets</span>
+          <span>3. Battle of Trost</span>
+          <span>4. Giant Forest</span>
+          <span>5. Colossal Boss</span>
+          <span>6. The Ocean</span>
+        </div>
 
         <div class="best-row">
           <span>🏆 High Score: <strong id="bestScoreText" class="mono">0</strong></span>
-          <span>⚔ Best Wave: <strong id="bestWaveText" class="mono">0</strong></span>
+          <span>📖 Story Progress: <strong id="bestChapText" class="mono">Chapter 1 / 6</strong></span>
         </div>
 
         <div class="mode-btns">
-          <button id="btnDeploy" class="btn-primary">⚡ DEPLOY AS EREN YEAGER</button>
-          <button id="btnFreeSwing" class="btn-secondary">🪽 Free ODM &amp; Titan Patrol</button>
+          <button id="btnStartStory" class="btn-primary">📖 START EREN'S LIFE (CHAPTER 1 — BEGINNER)</button>
+          <button id="btnFreeRoam" class="btn-secondary">🗺 Free Roam Full Island (All Powers)</button>
         </div>
 
         <div class="ctrl-grid">
-          <div><kbd>Hold Shift</kbd> or <kbd>Right-Click</kbd> Twin ODM Grapple (Release to FLING!)</div>
-          <div><kbd>Q</kbd> / <kbd>E</kbd> Single Left/Right Wire &bull; <kbd>Hold Space</kbd> Gas Boost</div>
-          <div><kbd>Left-Click</kbd> Nape Spin-Slash / Hardened Punch</div>
-          <div><kbd>F</kbd> Transform into Attack Titan! &bull; <kbd>R</kbd> Blades &bull; <kbd>C</kbd> Cam</div>
+          <div><kbd>WASD</kbd> &amp; <kbd>Space</kbd> Run, Jump &amp; Gas Boost</div>
+          <div><kbd>Hold Shift</kbd> / <kbd>Right-Click</kbd> Twin ODM Grapple (Release = FLING!)</div>
+          <div><kbd>Left-Click</kbd> Steel Spin-Slash / Hardened Punch</div>
+          <div><kbd>F</kbd> Attack Titan Transform &bull; <kbd>Tab</kbd> Island Chapters &bull; <kbd>C</kbd> Cam</div>
         </div>
       </div>
     </section>
 
-    <!-- Game Over / Wall Breached Overlay -->
+    <!-- Chapter Select / Fast Travel Modal (Tab) -->
+    <section id="chapterModal" class="overlay hidden">
+      <div class="modal-card wide-card">
+        <div class="eyebrow">PARADIS ISLAND • EREN YEAGER CHRONICLES</div>
+        <h2>SELECT CHAPTER OR ZONE</h2>
+        <p class="lead">Jump into any chapter of Eren's life or explore the entire island freely.</p>
+        <div id="chapterGrid" class="chapter-grid"></div>
+        <div class="mode-btns" style="margin-top:14px;margin-bottom:0;">
+          <button id="btnResumePlay" class="btn-primary">▶ Resume Current Chapter</button>
+          <button id="btnSwitchFreeRoam" class="btn-secondary">🪽 Full Island Free Roam</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory / Freedom Ending Modal -->
     <section id="endOverlay" class="overlay hidden">
       <div class="modal-card">
-        <div class="eyebrow" id="endEyebrow">OPERATION REPORT</div>
-        <h2 id="endTitle">WALL MARIA BREACHED</h2>
-        <p id="endSummary" class="lead">The Titans broke through Shiganshina's outer gate.</p>
+        <div class="eyebrow" id="endEyebrow">EREN YEAGER CHRONICLES COMPLETE</div>
+        <h2 id="endTitle">BEYOND THE WALLS — THE OCEAN</h2>
+        <p id="endSummary" class="lead">You journeyed from a beginner boy inside Shiganshina across Wall Rose, Trost, the Giant Forest, and Wall Maria to stand at the Ocean.</p>
         <div class="complete-stats">
           <div class="cstat"><span>TITANS SLAIN</span><strong id="finalKills" class="mono">0</strong></div>
           <div class="cstat"><span>FINAL SCORE</span><strong id="finalScore" class="mono">0</strong></div>
-          <div class="cstat"><span>WAVE REACHED</span><strong id="finalWave" class="mono">1</strong></div>
+          <div class="cstat"><span>CHAPTERS</span><strong id="finalWave" class="mono">6 / 6</strong></div>
         </div>
         <div class="mode-btns">
-          <button id="btnRetry" class="btn-primary">⚔ Redeploy Scout</button>
-          <a href="../../index.html" class="btn-secondary" style="text-decoration:none;display:grid;place-items:center;">🏠 Return to Hub</a>
+          <button id="btnContinueFree" class="btn-primary">🪽 Explore Full Island Free Roam</button>
+          <button id="btnReplayStory" class="btn-secondary">📖 Replay From Chapter 1</button>
         </div>
       </div>
     </section>
