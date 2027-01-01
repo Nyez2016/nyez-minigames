@@ -18,7 +18,7 @@
       rating: '99%',
       tagline: 'Play as Eren Yeager! Soar across Shiganshina on ODM Gear or call down lightning (F) to become the 15m Attack Titan.',
       description: 'Play as Eren Yeager defending the 50-meter gates of Wall Maria in realistic PBR 3D. Fire twin steel ODM grapple hooks onto half-timbered rooftops or Titans, ignite gas boosters at 150 km/h for slow-motion nape kills, and press F to summon golden lightning and rampage as the 15-meter Attack Titan with Crystal Hardened Punches & Shockwave Stomps!',
-      controls: 'Q/E or Right-Click ODM Grapple • Space Boost/Stomp • Left-Click Slash/Punch • F Attack Titan Transform • R Blades • C Cam',
+      controls: 'Hold Shift / Right-Click Twin ODM Grapple (Release to FLING!) • Q/E Single Wire • Space Gas Boost • Left-Click Slash/Punch • F Attack Titan',
     },
     {
       id: 'flight_simulator',

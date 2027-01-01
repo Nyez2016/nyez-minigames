@@ -1244,6 +1244,7 @@
     // Face toward Wall Maria (-Z)
     root.rotation.y = Math.PI;
     scene.add(root);
+    root.updateMatrixWorld(true);
 
     const titan = {
       id: Math.random().toString(36).slice(2),
@@ -1552,17 +1553,34 @@
   lightningGrp.add(boltLight);
   let lightningT = 0;
 
-  // ODM Grapple Steel Cables (Left & Right dynamic Line objects)
-  function makeCableLine() {
-    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xdcebf7, transparent: true, opacity: 0.92 }));
-    l.visible = false;
-    l.frustumCulled = false;
-    scene.add(l);
-    return l;
+  // ODM Grapple 3D Gleaming Steel Cables (actual 3D cylinders so they visibly gleam like the movie!)
+  const cableMat = new THREE.MeshBasicMaterial({ color: 0xe6f8ff });
+  const cableGeo = new THREE.CylinderGeometry(0.036, 0.036, 1, 6);
+  function makeCableMesh() {
+    const m = new THREE.Mesh(cableGeo, cableMat);
+    m.visible = false;
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
   }
-  const cableLineL = makeCableLine();
-  const cableLineR = makeCableLine();
+  const cableLineL = makeCableMesh();
+  const cableLineR = makeCableMesh();
+
+  function positionCable(mesh, startPt, endPt) {
+    const diff = tmpV1.copy(endPt).sub(startPt);
+    const len = diff.length();
+    if (len < 0.05) { mesh.visible = false; return; }
+    mesh.visible = true;
+    mesh.position.copy(startPt).addScaledVector(diff, 0.5);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.divideScalar(len));
+  }
+
+  const anchorRingMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, side: THREE.DoubleSide });
+  const anchorRingL = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat);
+  const anchorRingR = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 16), anchorRingMat);
+  anchorRingL.visible = false; anchorRingR.visible = false;
+  scene.add(anchorRingL); scene.add(anchorRingR);
 
   // =========================================================================
   // 8. GAME STATE, ODM PHYSICS & COMBAT ENGINE
@@ -1627,6 +1645,8 @@
   const elTargetDist = document.getElementById('targetDist');
   const elNapeMarker = document.getElementById('napeMarker');
   const elNapeDist = document.getElementById('napeDist');
+  const elGrappleMarkL = document.getElementById('grappleMarkL');
+  const elGrappleMarkR = document.getElementById('grappleMarkR');
   const elKillBanner = document.getElementById('killBanner');
   const elKillMain = document.getElementById('killMain');
   const elKillSub = document.getElementById('killSub');
@@ -1740,60 +1760,91 @@
   setupTitleShowcase();
 
   // =========================================================================
-  // 9. ODM GRAPPLE RAYCASTING & SMART-ASSIST ANCHORING
+  // 9. MOVIE-STYLE TWIN ODM GRAPPLE TARGETING & SLINGSHOT FLING ENGINE
   // =========================================================================
   const raycaster = new THREE.Raycaster();
-  const MAX_HOOK_DIST = 105;
+  const MAX_HOOK_DIST = 165;
 
-  function findHookTarget() {
-    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-    raycaster.far = MAX_HOOK_DIST;
+  // Build reusable high-altitude anchor list (all rooftop gables, bell tower, Wall Maria battlements)
+  const worldAnchors = [];
+  buildings.forEach(b => {
+    const cx = (b.minX + b.maxX) * 0.5, cz = (b.minZ + b.maxZ) * 0.5;
+    const h = Math.min(b.roofY + 1.5, 48);
+    // Add corner eaves facing the avenues for sweeping movie-style swings!
+    worldAnchors.push(new THREE.Vector3(b.minX, h, cz));
+    worldAnchors.push(new THREE.Vector3(b.maxX, h, cz));
+    worldAnchors.push(new THREE.Vector3(cx, h, b.minZ));
+    worldAnchors.push(new THREE.Vector3(cx, h, b.maxZ));
+  });
+  for (let x = -96; x <= 96; x += 24) {
+    worldAnchors.push(new THREE.Vector3(x, 44, WALL_Z + 8.5));
+    worldAnchors.push(new THREE.Vector3(x, 42, 108));
+  }
 
-    // 1. Check Titans first (high-priority exhilarating grapple onto neck/shoulders!)
-    const tHits = raycaster.intersectObjects(titanHitMeshes, false);
-    if (tHits.length) {
-      const h = tHits[0];
-      const titan = h.object.userData.titan;
-      if (titan && !titan.dying) {
-        const localOff = h.point.clone().sub(titan.root.position);
-        return { point: h.point.clone(), titan, localOff, dist: h.distance };
+  function findHookTarget(sideBias = 0) {
+    // sideBias: -1 = prefer left side of view, +1 = prefer right side of view, 0 = dead center
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    const camRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
+
+    // 1. Direct center reticle raycast on Titans first!
+    if (sideBias === 0) {
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      raycaster.far = MAX_HOOK_DIST;
+      const tHits = raycaster.intersectObjects(titanHitMeshes, false);
+      if (tHits.length) {
+        const h = tHits[0];
+        const titan = h.object.userData.titan;
+        if (titan && !titan.dying) {
+          const localOff = h.point.clone().sub(titan.root.position);
+          return { point: h.point.clone(), titan, localOff, dist: h.distance, shootT: 0 };
+        }
+      }
+      const wHits = raycaster.intersectObjects(grappleMeshes, false);
+      if (wHits.length && wHits[0].point.y > 4) {
+        return { point: wHits[0].point.clone(), titan: null, localOff: null, dist: wHits[0].distance, shootT: 0 };
       }
     }
 
-    // 2. Check Buildings, Wall Maria, Bell Tower & Trees
-    const wHits = raycaster.intersectObjects(grappleMeshes, false);
-    if (wHits.length) {
-      return { point: wHits[0].point.clone(), titan: null, localOff: null, dist: wHits[0].distance };
-    }
-
-    // 3. Smart-assist: if reticle is slightly over a rooftop edge or near a Titan, snap to nearest forward rooftop/Titan within cone!
-    const camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir);
-    let best = null, bestScore = 0.88;
+    // 2. Check Titans when diving in (<85m) or aiming squarely at one (so city flying naturally flanks left & right rooftops!)
+    let bestTitan = null, bestTitanScore = 0.94;
     for (const t of titans) {
       if (t.dying) continue;
       const np = getTitanNapePos(t);
+      if (sideBias !== 0) np.addScaledVector(camRight, sideBias * 1.6 * t.scale);
       const to = np.clone().sub(camera.position);
       const dist = to.length();
-      if (dist > MAX_HOOK_DIST || dist < 4) continue;
+      if (dist > 85 || dist < 5) continue;
       const dot = to.normalize().dot(camDir);
-      if (dot > bestScore) {
-        bestScore = dot;
-        best = { point: np.clone(), titan: t, localOff: np.clone().sub(t.root.position), dist };
+      const thresh = dist < 52 ? 0.86 : 0.955;
+      if (dot > thresh && dot > bestTitanScore) {
+        bestTitanScore = dot;
+        bestTitan = { point: np.clone(), titan: t, localOff: np.clone().sub(t.root.position), dist, shootT: 0 };
       }
     }
-    if (best) return best;
+    if (bestTitan) return bestTitan;
 
-    for (const b of buildings) {
-      const cx = (b.minX + b.maxX) * 0.5, cz = (b.minZ + b.maxZ) * 0.5;
-      const pt = new THREE.Vector3(cx, b.roofY, cz);
-      const to = pt.clone().sub(camera.position);
+    // 3. Movie-Style Smart Flanking Rooftop / Wall Maria Anchor (ALWAYS finds an epic swing point ahead!)
+    let best = null, bestScore = -1e9;
+    for (const pt of worldAnchors) {
+      const to = tmpV1.copy(pt).sub(camera.position);
       const dist = to.length();
-      if (dist > MAX_HOOK_DIST || dist < 6) continue;
-      const dot = to.normalize().dot(camDir);
-      if (dot > 0.91 && dot > bestScore) {
-        bestScore = dot;
-        best = { point: pt, titan: null, localOff: null, dist };
+      if (dist < 10 || dist > MAX_HOOK_DIST) continue;
+      const dir = tmpV2.copy(to).divideScalar(dist);
+      const fwdDot = dir.dot(camDir);
+      if (fwdDot < 0.25) continue;
+      const sideDot = dir.dot(camRight);
+      if (sideBias < 0 && sideDot > 0.15) continue;
+      if (sideBias > 0 && sideDot < -0.15) continue;
+
+      // Prefer high points ahead at ideal 30m–95m slingshot distance!
+      const idealDistScore = 1 - Math.abs(dist - 55) / 110;
+      const sideBonus = sideBias !== 0 ? Math.min(0.45, Math.abs(sideDot) * 0.9) : (1 - Math.abs(sideDot)) * 0.4;
+      const heightBonus = Math.min(0.35, pt.y / 65);
+      const sc = fwdDot * 1.8 + idealDistScore * 0.7 + sideBonus + heightBonus;
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = { point: pt.clone(), titan: null, localOff: null, dist, shootT: 0 };
       }
     }
     return best;
@@ -1801,16 +1852,57 @@
 
   function fireHook(side) {
     if ((mode !== 'defense' && mode !== 'free') || player.isTitan) return;
-    const hit = findHookTarget();
-    if (!hit) return;
-    if (side === 'L' || side === 'BOTH') player.hookL = { ...hit, point: hit.point.clone() };
-    if (side === 'R' || side === 'BOTH') player.hookR = { ...hit, point: hit.point.clone() };
+    let fired = false;
+    if (side === 'BOTH') {
+      const hitL = findHookTarget(-1) || findHookTarget(0);
+      const hitR = findHookTarget(1) || findHookTarget(0);
+      if (hitL) { player.hookL = { ...hitL, point: hitL.point.clone(), shootT: 0 }; spawnSparks(hitL.point, 8, 0x67e8f9); fired = true; }
+      if (hitR) { player.hookR = { ...hitR, point: hitR.point.clone(), shootT: 0 }; spawnSparks(hitR.point, 8, 0x67e8f9); fired = true; }
+    } else if (side === 'L') {
+      const hitL = findHookTarget(-1) || findHookTarget(0);
+      if (hitL) { player.hookL = { ...hitL, point: hitL.point.clone(), shootT: 0 }; spawnSparks(hitL.point, 8, 0x67e8f9); fired = true; }
+    } else if (side === 'R') {
+      const hitR = findHookTarget(1) || findHookTarget(0);
+      if (hitR) { player.hookR = { ...hitR, point: hitR.point.clone(), shootT: 0 }; spawnSparks(hitR.point, 8, 0x67e8f9); fired = true; }
+    }
+    if (!fired) return;
+
     audio.hookFire();
-    spawnSparks(hit.point, 8, 0xbef2ff);
-    // Initial yank impulse so grappling feels snappy immediately!
-    const dir = hit.point.clone().sub(player.pos).normalize();
-    player.vel.addScaledVector(dir, 10.5);
-    if (player.onGround) { player.pos.y += 0.4; player.vel.y = Math.max(player.vel.y, 9); player.onGround = false; }
+    // Instant movie-style launch yank off the ground/rooftop!
+    const anchor = new THREE.Vector3();
+    let cnt = 0;
+    if (player.hookL) { anchor.add(player.hookL.point); cnt++; }
+    if (player.hookR) { anchor.add(player.hookR.point); cnt++; }
+    if (cnt > 0) {
+      anchor.multiplyScalar(1 / cnt);
+      const dir = anchor.sub(player.pos).normalize();
+      player.vel.addScaledVector(dir, 16.5);
+      player.vel.y = Math.max(player.vel.y + 5.5, 11.5);
+      if (player.onGround) { player.pos.y += 0.5; player.onGround = false; }
+      spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 4, 0.7, 2.2, 1.2, 0xe8f7ff, 0.55);
+    }
+  }
+
+  function releaseHook(side) {
+    const wasHooked = !!(player.hookL || player.hookR);
+    if (side === 'L' || side === 'BOTH') player.hookL = null;
+    if (side === 'R' || side === 'BOTH') player.hookR = null;
+    const stillHooked = !!(player.hookL || player.hookR);
+
+    // SLINGSHOT FLING! Releasing your grapple while swinging launches you high across Shiganshina!
+    if (wasHooked && !stillHooked && !player.onGround && !player.isTitan) {
+      const spd = player.vel.length();
+      if (spd > 13) {
+        const aimDir = new THREE.Vector3();
+        camera.getWorldDirection(aimDir);
+        player.vel.addScaledVector(aimDir, 15.5);
+        player.vel.y = Math.max(player.vel.y + 11.5, 15.5);
+        player.gas = Math.max(0, player.gas - 4);
+        audio.hookFire();
+        spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 7, 1.1, 2.6, 1.4, 0xffffff, 0.65);
+        shakeMag = Math.max(shakeMag, 0.14);
+      }
+    }
   }
 
   function triggerTitanTransform() {
@@ -1973,6 +2065,7 @@
 
     if (e.code === 'KeyQ' && !e.repeat) fireHook('L');
     if (e.code === 'KeyE' && !e.repeat) fireHook('R');
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) fireHook('BOTH');
     if (e.code === 'KeyF' && !e.repeat) triggerTitanTransform();
     if (e.code === 'KeyR' && !e.repeat && !player.isTitan) reloadBlades();
     if (e.code === 'KeyC' && !e.repeat) toggleCam();
@@ -1981,7 +2074,7 @@
       if (player.isTitan) {
         triggerTitanStomp();
       } else if (player.onGround) {
-        player.vel.y = 14.5;
+        player.vel.y = 15.5;
         player.onGround = false;
       }
     }
@@ -1989,8 +2082,9 @@
 
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
-    if (e.code === 'KeyQ') player.hookL = null;
-    if (e.code === 'KeyE') player.hookR = null;
+    if (e.code === 'KeyQ') releaseHook('L');
+    if (e.code === 'KeyE') releaseHook('R');
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') releaseHook('BOTH');
   });
 
   canvas.addEventListener('mousedown', (e) => {
@@ -2006,7 +2100,7 @@
 
   window.addEventListener('mouseup', (e) => {
     draggingLook = false;
-    if (e.button === 2) { player.hookL = null; player.hookR = null; }
+    if (e.button === 2) releaseHook('BOTH');
   });
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2216,57 +2310,59 @@
     const boosting = !!(keys['Space'] && !player.onGround && player.gas > 0.5);
 
     if (player.onGround) {
-      const runSpd = 15.5;
+      const runSpd = 16.5;
       player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * runSpd, Math.min(1, dt * 11));
       player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * runSpd, Math.min(1, dt * 11));
-      player.gas = Math.min(100, player.gas + dt * 5.5); // Slow passive pressure recovery on rooftops
+      player.gas = Math.min(100, player.gas + dt * 9.0); // Fast pressure recovery on rooftops
     } else {
-      // Air steering
-      player.vel.addScaledVector(moveDir, (hooked ? 24 : 16) * dt);
-      // Gravity (lighter while swinging so arcs feel cinematic!)
-      player.vel.y -= (hooked ? 18.5 : 27) * dt;
+      // Responsive movie-style air steering & low-gravity soaring!
+      player.vel.addScaledVector(moveDir, (hooked ? 34 : 20) * dt);
+      player.vel.y -= (hooked ? 12.2 : 21.5) * dt;
     }
 
-    // ODM Grapple Reel & Pendulum Tension
+    // Movie-Style High-Tension Twin ODM Grapple Reel & Pendulum Slingshot!
     if (hooked) {
       const targetAnchor = tmpV1.set(0, 0, 0);
       let cnt = 0;
-      if (player.hookL) { targetAnchor.add(player.hookL.point); cnt++; }
-      if (player.hookR) { targetAnchor.add(player.hookR.point); cnt++; }
+      if (player.hookL) { targetAnchor.add(player.hookL.point); cnt++; player.hookL.shootT = Math.min(1, (player.hookL.shootT || 0) + dt * 15); }
+      if (player.hookR) { targetAnchor.add(player.hookR.point); cnt++; player.hookR.shootT = Math.min(1, (player.hookR.shootT || 0) + dt * 15); }
       targetAnchor.multiplyScalar(1 / cnt);
 
       const toAnchor = tmpV2.copy(targetAnchor).sub(player.pos);
       const dist = toAnchor.length();
-      if (dist > 2.2) {
+      if (dist > 3.0) {
         toAnchor.divideScalar(dist);
-        const pullForce = (cnt === 2 ? 48 : 34) + (boosting ? 26 : 0);
+        const pullForce = (cnt === 2 ? 72 : 48) + (boosting ? 36 : 0);
         player.vel.addScaledVector(toAnchor, pullForce * dt);
-        // Gentle lift so you clear rooftop eaves cleanly
-        if (toAnchor.y > -0.15) player.vel.y += 10 * dt;
+        // Strong upward arc lift so Eren carves dramatic soaring loops above rooftops!
+        if (toAnchor.y > -0.25) player.vel.y += 16 * dt;
       }
-      // Subtle air drag for buttery controllable swings
-      player.vel.multiplyScalar(Math.pow(0.92, dt));
+      // Keep juicy momentum while lightly damping extreme jitter
+      player.vel.multiplyScalar(Math.pow(0.95, dt));
     }
 
     // Pressurized ODM Gas Thruster Boost!
     if (boosting) {
       const aimDir = new THREE.Vector3();
       camera.getWorldDirection(aimDir);
-      player.vel.addScaledVector(aimDir, 42 * dt);
-      player.gas = Math.max(0, player.gas - dt * 15);
+      player.vel.addScaledVector(aimDir, 56 * dt);
+      player.gas = Math.max(0, player.gas - dt * 11);
       audio.setGasBoost(1);
-      // Billowing pressurized gas jet behind Scout
-      if (Math.random() < 0.72) {
-        const backPos = player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(aimDir, -1.1);
-        spawnSteam(backPos, 1, 0.35, 1.5, 0.8, 0xe8f6ff, 0.42);
-      }
     } else {
-      audio.setGasBoost(hooked ? 0.25 : 0);
+      audio.setGasBoost(hooked ? 0.32 : 0);
     }
 
-    // Clamp max airspeed (~46 m/s ≈ 165 km/h)
+    // Clamp max airspeed (~60 m/s ≈ 216 km/h for epic map-wide flings!)
     const spd = player.vel.length();
-    if (spd > 46) player.vel.multiplyScalar(46 / spd);
+    if (spd > 60) player.vel.multiplyScalar(60 / spd);
+
+    // Continuous streaming white ODM Gas Vapour Trail when soaring fast!
+    if (!player.onGround && (boosting || (hooked && spd > 18) || spd > 28)) {
+      if (Math.random() < (boosting ? 0.85 : 0.55)) {
+        const backPos = player.pos.clone().add(new THREE.Vector3(0, 1.0, 0)).addScaledVector(player.vel.clone().normalize(), -0.9);
+        spawnSteam(backPos, 1, 0.32, boosting ? 1.85 : 1.3, 0.6, 0xeef9ff, 0.45);
+      }
+    }
 
     // Move & Collide with Shiganshina Ground + Rooftops + Walls
     const prevY = player.pos.y;
@@ -2394,24 +2490,32 @@
     const runSwing = player.onGround && moveDir.lengthSq() > 0.1 ? Math.sin(elapsed * 14) * 0.65 : 0.15;
     scLegL.rotation.x = runSwing; scLegR.rotation.x = -runSwing;
 
-    // Update ODM Steel Cable Meshes
+    // Update 3D ODM Steel Cable Cylinders + Rapid Shoot-Out + 3D Anchor Piton Rings!
     const hipL = new THREE.Vector3(-0.42, 0.95, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw).add(player.pos);
     const hipR = new THREE.Vector3(0.42, 0.95, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw).add(player.pos);
     if (player.hookL) {
-      cableLineL.visible = true;
-      const p = cableLineL.geometry.attributes.position;
-      p.setXYZ(0, hipL.x, hipL.y, hipL.z);
-      p.setXYZ(1, player.hookL.point.x, player.hookL.point.y, player.hookL.point.z);
-      p.needsUpdate = true;
-    } else cableLineL.visible = false;
+      const tL = THREE.MathUtils.clamp(player.hookL.shootT || 1, 0.08, 1);
+      const endL = hipL.clone().lerp(player.hookL.point, tL);
+      positionCable(cableLineL, hipL, endL);
+      anchorRingL.visible = true;
+      anchorRingL.position.copy(player.hookL.point);
+      anchorRingL.lookAt(camera.position);
+    } else {
+      cableLineL.visible = false;
+      anchorRingL.visible = false;
+    }
 
     if (player.hookR) {
-      cableLineR.visible = true;
-      const p = cableLineR.geometry.attributes.position;
-      p.setXYZ(0, hipR.x, hipR.y, hipR.z);
-      p.setXYZ(1, player.hookR.point.x, player.hookR.point.y, player.hookR.point.z);
-      p.needsUpdate = true;
-    } else cableLineR.visible = false;
+      const tR = THREE.MathUtils.clamp(player.hookR.shootT || 1, 0.08, 1);
+      const endR = hipR.clone().lerp(player.hookR.point, tR);
+      positionCable(cableLineR, hipR, endR);
+      anchorRingR.visible = true;
+      anchorRingR.position.copy(player.hookR.point);
+      anchorRingR.lookAt(camera.position);
+    } else {
+      cableLineR.visible = false;
+      anchorRingR.visible = false;
+    }
   }
 
   function updateTitans(dt) {
@@ -2590,14 +2694,9 @@
         spawnSteam(scout.position.clone().add(new THREE.Vector3(0.4, 1.0, -1.6)), 1, 0.4, 1.6, 0.5, 0xf2f9ff, 0.55);
       }
 
-      // Show taut ODM cables anchored to flanking terracotta rooftops!
-      cableLineL.visible = true; cableLineR.visible = true;
-      cableLineL.geometry.attributes.position.setXYZ(0, scout.position.x - 0.38, scout.position.y + 0.92, scout.position.z);
-      cableLineL.geometry.attributes.position.setXYZ(1, -27, 22, 16);
-      cableLineL.geometry.attributes.position.needsUpdate = true;
-      cableLineR.geometry.attributes.position.setXYZ(0, scout.position.x + 0.38, scout.position.y + 0.92, scout.position.z);
-      cableLineR.geometry.attributes.position.setXYZ(1, 27, 26, 12);
-      cableLineR.geometry.attributes.position.needsUpdate = true;
+      // Show taut 3D ODM steel cables anchored to flanking terracotta rooftops!
+      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(-27, 22, 16));
+      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(27, 26, 12));
 
       camera.fov = 58;
       camera.updateProjectionMatrix();
@@ -2606,19 +2705,22 @@
       return;
     }
 
-    // Dynamic FOV kick with airspeed!
+    // Dynamic Movie FOV kick & banking roll during high-speed ODM swings!
     const spd = player.vel.length();
-    const targetFov = THREE.MathUtils.clamp(68 + (spd - 14) * 0.62, 68, 88);
+    const targetFov = THREE.MathUtils.clamp(68 + (spd - 14) * 0.68, 68, 94);
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 6));
     camera.updateProjectionMatrix();
 
     // Compute camera position (3rd-person dynamic chase or 1st-person visor)
     const lookQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     const camBack = new THREE.Vector3(0, 0, 1).applyQuaternion(lookQuat);
-    const camUp = new THREE.Vector3(0, 1, 0);
+    const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(lookQuat);
+    const sideVel = player.vel.dot(camRight);
+    const targetRoll = player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14);
+    player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, targetRoll, Math.min(1, dt * 7));
 
     if (camMode === '3rd') {
-      const dist = player.isTitan ? 19.5 : (5.4 + Math.min(2.2, spd * 0.045));
+      const dist = player.isTitan ? 19.5 : (5.4 + Math.min(3.2, spd * 0.055));
       const hOff = player.isTitan ? 14.5 : 2.25;
       const lookH = player.isTitan ? 11.2 : 1.8;
       const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
@@ -2626,9 +2728,11 @@
       camera.position.lerp(targetPos, Math.min(1, dt * 16));
       const lookAtPt = player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -20);
       camera.lookAt(lookAtPt);
+      camera.rotateZ(player.camRoll);
     } else {
       camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? 13.8 : 1.75, 0));
       camera.quaternion.copy(lookQuat);
+      camera.rotateZ(player.camRoll);
     }
 
     // Camera micro-shake on Titan stomps & Nape kills
@@ -2638,21 +2742,40 @@
       shakeMag *= Math.pow(0.02, dt);
     }
 
-    // Speed-lines overlay when boosting fast
-    const speedAlpha = THREE.MathUtils.clamp((spd - 22) / 18, 0, 0.92);
+    // Speed-lines overlay when boosting / flinging fast
+    const speedAlpha = THREE.MathUtils.clamp((spd - 24) / 20, 0, 0.94);
     elSpeedLines.style.opacity = speedAlpha.toFixed(2);
 
-    // Update Reticle & Grapple Range Preview
-    const preview = findHookTarget();
-    elCrosshair.classList.toggle('in-range', !!preview && !preview.titan);
-    elCrosshair.classList.toggle('titan-lock', !!(preview && preview.titan));
+    // Update Reticle & Flanking Twin ODM Grapple Lock Preview Brackets!
+    const previewL = !player.isTitan ? (player.hookL || findHookTarget(-1)) : null;
+    const previewR = !player.isTitan ? (player.hookR || findHookTarget(1)) : null;
+    const previewCenter = !player.isTitan ? findHookTarget(0) : null;
+    const anyReady = !!(previewL || previewR || previewCenter);
+
+    elCrosshair.classList.toggle('in-range', anyReady && !(previewCenter && previewCenter.titan));
+    elCrosshair.classList.toggle('titan-lock', !!(previewCenter && previewCenter.titan));
     elHookLeftInd.classList.toggle('hooked', !!player.hookL);
     elHookRightInd.classList.toggle('hooked', !!player.hookR);
 
-    if (preview && preview.titan) {
+    function projectGrappleMark(el, target, isHooked) {
+      if (!target) { el.classList.add('hidden'); return; }
+      const p = target.point.clone().project(camera);
+      if (p.z < 1 && Math.abs(p.x) < 0.96 && Math.abs(p.y) < 0.94) {
+        el.classList.remove('hidden');
+        el.classList.toggle('active', isHooked);
+        el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
+        el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+    projectGrappleMark(elGrappleMarkL, previewL, !!player.hookL);
+    projectGrappleMark(elGrappleMarkR, previewR, !!player.hookR);
+
+    if (previewCenter && previewCenter.titan) {
       elTargetInfo.classList.remove('hidden');
-      elTargetName.textContent = preview.titan.name;
-      elTargetDist.textContent = `${Math.round(preview.dist)}m`;
+      elTargetName.textContent = previewCenter.titan.name;
+      elTargetDist.textContent = `${Math.round(previewCenter.dist)}m`;
     } else {
       elTargetInfo.classList.add('hidden');
     }
@@ -2724,7 +2847,7 @@
   let lastT = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
-    const rawDt = Math.min((now - lastT) / 1000, 0.05);
+    const rawDt = Math.max(0.001, Math.min((now - lastT) / 1000, 0.05));
     lastT = now;
 
     // Cinematic slow-motion hitstop on Nape Severance!
@@ -2753,7 +2876,7 @@
   }
   requestAnimationFrame(animate);
 
-  // Optional clean thumbnail capture mode (?cover=1 hides title modal, ?cover=titan showcases Eren's Attack Titan!)
+  // Optional clean thumbnail capture mode (?cover=1 hides title modal, ?cover=titan showcases Eren's Attack Titan, ?cover=fling showcases ODM dual-wire fling!)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
@@ -2763,5 +2886,16 @@
     player.pos.set(0, 0, -14);
     player.yaw = Math.PI;
     triggerTitanTransform();
+  } else if (coverMode === 'fling') {
+    startGame('free');
+    elLockPrompt.classList.add('hidden');
+    player.pos.set(0, 20, -48);
+    player.yaw = Math.PI;
+    player.pitch = -0.05;
+    player.vel.set(0, 6, 36);
+    camera.position.set(0, 22.2, -55);
+    camera.lookAt(0, 20, 0);
+    camera.updateMatrixWorld(true);
+    fireHook('BOTH');
   }
 })();
