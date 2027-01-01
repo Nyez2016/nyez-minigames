@@ -4,7 +4,7 @@ A unified browser arcade portal featuring **100 playable HTML5 & 3D WebGL games*
 
 ## Folder Structure
 - **Root (`/`) — Original Games & Napoleon (6):**
-  - `MineCraft_yBeta/`, `roblox_Yrivals/`, `escape_Northkorea_sim/`, `legends_battle/`, `sim_wars/`, `napoleon_game/`
+  - `MineCraft_yBeta/`, `temu_rivals/`, `escape_Northkorea_sim/`, `legends_battle/`, `sim_wars/`, `napoleon_game/`
 - **`minigames/` — 94 Minigames & 3D Simulators:**
   - **24 Viral Roblox-Style Hits:** *Steal a Brainrot, Grow a Garden, Runway To Impress, DOORS: Hotel 100, Murder Mystery X, Blade Ball Neon, Blox Fruits Arena, Brookhaven City Life, Pet Hatch Sim 99, Disaster Island, Adopt & Hatch Island, Sky BedWars, Tower of Chaos Obby, Fisch Cast Pro, Flee the Beast, Mega Tycoon Dropper, Aura RNG Roll, Toon Floor Escape, Slap Battles Arena, Arsenal Gun Rush, Red Light Glass Obby, Anime Battlegrounds, Jailbreak Heist, Nextbot Evade Run*
   - **3D Realistic Simulators (3):** *Skyline Flight Sim 3D, Hydro Shine 3D, Reef Sanctuary 3D*
