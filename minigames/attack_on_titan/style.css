@@ -811,3 +811,48 @@ kbd {
   color: #f1f5f9;
   line-height: 1.35;
 }
+
+.spawner-bar {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.spawner-lbl {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  margin-right: 4px;
+}
+.spawn-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.spawn-btn:hover {
+  background: rgba(239, 68, 68, 0.34);
+  border-color: #f87171;
+  color: #fff;
+}
+.spawn-btn.repair-btn {
+  border-color: rgba(34, 211, 138, 0.5);
+  background: rgba(34, 211, 138, 0.14);
+  color: #a7f3d0;
+  margin-left: auto;
+}
+.spawn-btn.repair-btn:hover {
+  background: rgba(34, 211, 138, 0.32);
+  color: #fff;
+}

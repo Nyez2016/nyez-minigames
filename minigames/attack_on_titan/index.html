@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>ATTACK ON TITAN 3D — Eren Yeager: Birth to Death on Paradis Island | NYEZ MINIGAMES</title>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <div id="game-wrap">
@@ -29,11 +29,14 @@
       </div>
 
       <div class="hud-pill wall-pill">
+        <span class="lbl">HP</span>
+        <span id="hudHp" class="mono emerald">100%</span>
+        <span class="sep">|</span>
         <span class="lbl">ZONE</span>
         <span id="hudZone" class="mono accent">SHIGANSHINA</span>
         <span class="sep">|</span>
-        <span class="lbl">CHAPTER</span>
-        <span id="hudChapter" class="mono gold">1 / 10</span>
+        <span class="lbl">MISSION</span>
+        <span id="hudChapter" class="mono gold">FREESTYLE</span>
         <span class="sep">|</span>
         <span class="lbl">TITANS</span>
         <span id="hudTitansLeft" class="mono danger">0</span>
@@ -48,7 +51,7 @@
           <button class="tod-btn" data-tod="overcast" title="Storm Front">⛈️</button>
           <button class="tod-btn" data-tod="crimson" title="Crimson Breach">🔥</button>
         </div>
-        <button id="btnChapters" class="hud-btn" title="Chapters & Fast Travel (Tab)">🗺 Chapters</button>
+        <button id="btnChapters" class="hud-btn" title="Missions & Titan Spawner (Tab)">📋 Missions</button>
         <button id="btnCam" class="hud-btn" title="Switch Camera (C)">🎥 3rd</button>
         <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
         <a href="../../index.html" class="hud-btn" title="Back to NYEZ HUB">🏠</a>
@@ -139,80 +142,94 @@
 
       <div class="odm-card" id="bladeCard">
         <div class="odm-head">
-          <span>ULTRAHARD BLADES <small id="hudBladeSets" class="mono">(×4)</small></span>
-          <strong id="hudBladeVal" class="mono">LOCKED</strong>
+          <span>BLADES <small id="hudBladeSets" class="mono">(×4)</small> • 🚀 SPEARS <small id="hudSpears" class="mono">6</small></span>
+          <strong id="hudBladeVal" class="mono">100%</strong>
         </div>
         <div class="bar-track"><div id="barBlade" class="bar-fill blade-fill"></div></div>
-        <div class="odm-sub" id="bladeHint">UNLOCKS IN CHAPTER 2 (104TH CADET)</div>
+        <div class="odm-sub" id="bladeHint">L-CLICK SLASH • T THUNDER SPEAR • R RELOAD</div>
       </div>
 
       <div class="controls-strip">
         <span><kbd>WASD</kbd> Move</span>
-        <span><kbd>Hold Shift</kbd>/<kbd>R-Click</kbd> ODM Grapple &amp; FLING</span>
-        <span><kbd>Q</kbd>/<kbd>E</kbd> L/R Wire</span>
-        <span><kbd>Space</kbd> Jump / Gas Boost / Stomp</span>
-        <span><kbd>L-Click</kbd> Slash / Punch</span>
-        <span><kbd>F</kbd> Attack Titan</span>
-        <span><kbd>Tab</kbd> Map/Chapters</span>
+        <span><kbd>Shift</kbd>/<kbd>R-Click</kbd> ODM Grapple</span>
+        <span><kbd>L-Click</kbd> Slash/Punch</span>
+        <span><kbd>T</kbd> Thunder Spear</span>
+        <span><kbd>H</kbd> Warhorse</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd> Flares</span>
+        <span><kbd>F</kbd> 15m Attack</span>
+        <span><kbd>G</kbd> 110m Founding</span>
+        <span><kbd>Tab</kbd> Missions &amp; Titans</span>
       </div>
     </div>
 
     <!-- Pointer Lock Resume Bar -->
     <div id="lockPrompt" class="lock-prompt hidden">
-      <span>🎯 Click anywhere on screen to lock mouse look &amp; continue Eren's journey</span>
+      <span>🎯 Click anywhere on screen to lock mouse look &amp; explore Paradis Island</span>
     </div>
 
-    <!-- Title / Campaign Briefing Overlay -->
+    <!-- Title / Freestyle & Missions Briefing Overlay -->
     <section id="titleOverlay" class="overlay">
       <div class="modal-card wide-card">
-        <div class="eyebrow">PARADIS ISLAND OPEN WORLD • YEAR 835 TO 854</div>
+        <div class="eyebrow">PARADIS ISLAND FREESTYLE SANDBOX + 10 STORY MISSIONS</div>
         <h1>ATTACK ON <span>TITAN 3D</span></h1>
         <p class="lead">
-          Live <strong>Eren Yeager's entire life from Birth to Death</strong> across the complete 3D <strong>Paradis Island</strong> (Wall Sina, Wall Rose, Wall Maria, Giant Forest &amp; The Ocean). Grow from a child in Shiganshina into a 104th Cadet, Scout Legend, Season 4 Attack/War Hammer Titan, and through The Rumbling to his final rest beneath the tree on the hill.
+          Roam the entire 1:1 movie-scale <strong>Paradis Island</strong> (all 12 protruding 50m wall districts + outer biomes) in <strong>Freestyle Open World</strong> with ALL Movie Gear — <strong>Twin ODM Gear, Thunder Spears, Warhorse, Signal Flares, 15m Attack Titan &amp; 110m Skeletal Founding Titan</strong> — battle <strong>ALL 9 Titan Shifters</strong> with realtime wall-breaking attacks, and launch any of the <strong>10 Canon Story Missions</strong> anytime!
         </p>
 
         <div class="chapter-preview-strip">
-          <span>1. Birth (835)</span>
-          <span>2. Wall Maria</span>
-          <span>3. 104th Cadets</span>
-          <span>4. Trost</span>
-          <span>5. Giant Forest</span>
-          <span>6. Shiganshina</span>
-          <span>7. The Ocean</span>
-          <span>8. War Hammer</span>
-          <span>9. The Rumbling</span>
-          <span>10. Final Rest (854)</span>
+          <span>60m Colossal</span>
+          <span>15m Armored</span>
+          <span>17m Beast</span>
+          <span>14m Female</span>
+          <span>15m War Hammer</span>
+          <span>5m Jaw</span>
+          <span>4m Panzer Cart</span>
+          <span>15m Attack</span>
+          <span>110m Founding</span>
         </div>
 
         <div class="best-row">
           <span>🏆 High Score: <strong id="bestScoreText" class="mono">0</strong></span>
-          <span>📖 Life Progress: <strong id="bestChapText" class="mono">Chapter 1 / 10</strong></span>
+          <span>📋 Missions Cleared: <strong id="bestChapText" class="mono">0 / 10</strong></span>
         </div>
 
         <div class="mode-btns">
-          <button id="btnStartStory" class="btn-primary">📖 LIVE EREN'S LIFE (BIRTH → DEATH)</button>
-          <button id="btnFreeRoam" class="btn-secondary">🗺 Free Roam Full Island (All Powers)</button>
+          <button id="btnFreeRoam" class="btn-primary">🪽 PLAY FREESTYLE (FULL ISLAND + ALL POWERS)</button>
+          <button id="btnStartStory" class="btn-secondary">📋 START MISSION 1 (EREN'S STORY)</button>
         </div>
 
         <div class="ctrl-grid">
-          <div><kbd>WASD</kbd> &amp; <kbd>Space</kbd> Run, Jump, Gas Boost &amp; Crystal Spikes</div>
-          <div><kbd>Hold Shift</kbd> / <kbd>Right-Click</kbd> Twin ODM Grapple (Release = FLING!)</div>
-          <div><kbd>Left-Click</kbd> Steel Spin-Slash / Hardened Punch</div>
-          <div><kbd>F</kbd> Attack / Founding Titan &bull; <kbd>Tab</kbd> 10 Chapters &bull; <kbd>C</kbd> Cam</div>
+          <div><kbd>Hold Shift</kbd> / <kbd>R-Click</kbd> ODM Grapple (Release = FLING!)</div>
+          <div><kbd>L-Click</kbd> Slash/Punch &bull; <kbd>T</kbd> Thunder Spear &bull; <kbd>H</kbd> Horse</div>
+          <div><kbd>F</kbd> 15m Attack Titan &bull; <kbd>G</kbd> 110m Founding &bull; <kbd>1</kbd>/<kbd>2</kbd> Flares</div>
+          <div><kbd>Tab</kbd> Missions Board &amp; Spawn Any Titan Type &bull; <kbd>C</kbd> Cam</div>
         </div>
       </div>
     </section>
 
-    <!-- Chapter Select / Fast Travel Modal (Tab) -->
+    <!-- Missions Board & Titan Spawner Modal (Tab) -->
     <section id="chapterModal" class="overlay hidden">
       <div class="modal-card wide-card">
-        <div class="eyebrow">EREN YEAGER CHRONICLES • BIRTH (835) TO DEATH (854)</div>
-        <h2>SELECT LIFE CHAPTER</h2>
-        <p class="lead">Jump into any chapter of Eren Yeager's life across Paradis Island or explore freely.</p>
+        <div class="eyebrow">PARADIS FREESTYLE COMMAND • MISSIONS &amp; ALL 9 TITAN TYPES</div>
+        <h2>MISSIONS BOARD &amp; TITAN SPAWNER</h2>
+        <p class="lead">Accept any canon Attack on Titan mission anytime while exploring freely, or spawn any of the 9 Titan Shifters right ahead of you!</p>
         <div id="chapterGrid" class="chapter-grid"></div>
-        <div class="mode-btns" style="margin-top:14px;margin-bottom:0;">
-          <button id="btnResumePlay" class="btn-primary">▶ Resume Current Chapter</button>
-          <button id="btnSwitchFreeRoam" class="btn-secondary">🪽 Full Island Free Roam</button>
+        <div class="spawner-bar">
+          <span class="spawner-lbl">⚡ SPAWN TITAN AHEAD:</span>
+          <button class="spawn-btn" data-spawn="colossal">60m Colossal</button>
+          <button class="spawn-btn" data-spawn="armored">15m Armored</button>
+          <button class="spawn-btn" data-spawn="beast">17m Beast</button>
+          <button class="spawn-btn" data-spawn="female">14m Female</button>
+          <button class="spawn-btn" data-spawn="warhammer">15m War Hammer</button>
+          <button class="spawn-btn" data-spawn="jaw">5m Jaw</button>
+          <button class="spawn-btn" data-spawn="cart">4m Cart</button>
+          <button class="spawn-btn" data-spawn="abnormal">Abnormal</button>
+          <button class="spawn-btn" data-spawn="pure">Pure</button>
+          <button id="btnRepairWalls" class="spawn-btn repair-btn">🧱 Repair Walls</button>
+        </div>
+        <div class="mode-btns" style="margin-top:12px;margin-bottom:0;">
+          <button id="btnResumePlay" class="btn-primary">▶ Resume Playing</button>
+          <button id="btnSwitchFreeRoam" class="btn-secondary">🪽 Return to Freestyle (Clear Mission)</button>
         </div>
       </div>
     </section>
@@ -239,6 +256,6 @@
   </div>
 
   <script src="../arcade_shared/vendor/three.min.js"></script>
-  <script src="game.js?v=18"></script>
+  <script src="game.js?v=19"></script>
 </body>
 </html>

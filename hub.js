@@ -16,9 +16,9 @@
       categories: ['3d', 'action', 'sim'],
       genre: '3D Realistic Action',
       rating: '99%',
-      tagline: 'Full 1:1 Movie-Scale Paradis Island (Inside & Outside the 50m Walls), Solid World Collisions & 85+ Living AoT NPCs (Mikasa, Armin, Levi, Erwin & More)!',
-      description: 'Explore the ENTIRE 1.44 km Paradis Island in 1:1 movie scale — inside all 3 50m Walls (Mitras, Trost, Utopia, Karanese, Krolva, Shiganshina, Orvud, Utgard, 80m Giant Forest) AND all 360° outside Wall Maria (Southern Harbor Pier & Steamship, Eastern Spinning Windmill Farms & River, Northern Snow-Capped Mountains & Winter Lodge, Western Mountains, Outer Giant Redwoods & Ragako Village). Every house, tree, rock, bridge, pier, and hill is a solid 3D block, populated by 18 named AoT characters (Mikasa, Armin, Levi, Erwin, Hange, Historia, Sasha, Jean, Reiner, Carla, Grisha, Onyankopon) + 68+ animated citizens, scouts, guards, farmers & sailors!',
-      controls: 'WASD Move • Hold Shift/R-Click ODM Grapple (Release = FLING!) • Space Boost/Crystal Spikes • L-Click Slash/Punch • F Attack/Founding Titan • Tab 10 Chapters',
+      tagline: 'Freestyle Paradis Island Sandbox + 10 Story Missions — All 9 Titan Types, Destructible 50m Walls, Thunder Spears, Warhorse & Realtime Attacks!',
+      description: 'Freestyle open-world 1:1 movie-scale Paradis Island featuring all 3 concentric 50m Walls with all 12 protruding semi-circular outlying districts, full outer island biomes, 85+ living AoT NPCs, and ALL 9 Titan Types (60m Colossal, 15m Armored, 17m Beast, 14m Female, 15m War Hammer, 5m Jaw, 4m Panzer Cart, 15m Attack & 110m Skeletal Founding Titan)! Watch Colossal & Armored Titans physically shatter 50m Walls into flying boulders, fight realtime attacks, fire Thunder Spears (T), ride your Warhorse (H), fire Signal Flares (1/2), and accept any of the 10 Story Missions or spawn any Titan anytime (Tab)!',
+      controls: 'WASD Move • Shift/R-Click ODM Grapple • L-Click Slash/Punch • T Thunder Spear • H Warhorse • 1/2 Flares • F 15m Attack • G 110m Founding • Tab Missions & Spawn Titans',
     },
     {
       id: 'flight_simulator',

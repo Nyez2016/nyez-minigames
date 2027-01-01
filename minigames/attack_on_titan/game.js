@@ -743,11 +743,16 @@
   addPlaza(320, 0, 580, 14);      // East Highway: Mitras -> Stohess -> Karanese -> East Outpost -> Windmill Farms!
   addPlaza(-310, 0, 540, 14);     // West Highway: Mitras -> Hermiha -> Krolva -> West Outpost -> West Pass!
 
-  // Unified Solid-Block Collision Registry (ALL houses, walls, 12 protruding districts, trees, hills, mountains, rocks, ships!)
-  const buildings = [];          // Solid AABB blocks: { minX, maxX, minZ, maxZ, roofY }
-  const solidCylinders = [];     // Solid cylindrical blocks: { x, z, r, topY, slope?: boolean }
-  const wallColliders = [];      // Main concentric 50m wall rings
+  // Unified Solid-Block Collision & Destructible Wall Registry!
+  const buildings = [];             // Solid AABB blocks: { minX, maxX, minZ, maxZ, roofY }
+  const solidCylinders = [];        // Solid cylindrical blocks: { x, z, r, topY, slope?: boolean }
+  const wallColliders = [];         // Main concentric 50m wall rings
   const districtWallColliders = []; // 12 Protruding Semi-Circular 50m Outlying District Walls!
+  const wallSegments = [];          // Every destructible 50m Wall segment & Gate arch!
+  const wallBreaches = [];          // Active open breach craters punched through 50m Walls!
+  const breachRubbleMeshes = [];    // Static jagged rubble piles left at breach craters
+  const rubblePieces = [];          // Flying spinning 3D stone debris blocks when a wall breaks!
+  const wallCannons = [];           // Interactive wall-top artillery cannons (press X to fire!)
   const grappleMeshes = [];
   const worldAnchors = [];
   const windmills = [];
@@ -779,22 +784,23 @@
     registerCylinderCollider(hx, hz, hr, hh, true, false);
   });
 
-  // --- AUTHENTIC CANON WALLS: 3 CONCENTRIC 50M WALLS + ALL 12 PROTRUDING SEMI-CIRCULAR DISTRICTS! ---
+  // --- AUTHENTIC CANON WALLS: 3 CONCENTRIC 50M WALLS + ALL 12 PROTRUDING SEMI-CIRCULAR DISTRICTS (100% DESTRUCTIBLE!) ---
   const R_SINA = 120, R_ROSE = 260, R_MARIA = 440;
-  const D_SINA = 40, D_ROSE = 56, D_MARIA = 68; // Protruding semi-circular bastion radii!
+  const D_SINA = 40, D_ROSE = 56, D_MARIA = 68;
 
   function addWallSegment(cx, cz, segLen, height, thick, rotY, isGate = false, hasCannon = false) {
+    const segMeshes = [];
     if (isGate) {
       const topH = height - 16;
       const arch = new THREE.Mesh(new THREE.BoxGeometry(segLen, topH, thick), wallMat);
       arch.position.set(cx, 16 + topH * 0.5, cz);
       arch.rotation.y = rotY;
       arch.castShadow = true; arch.receiveShadow = true;
-      scene.add(arch); grappleMeshes.push(arch);
-      // Heavy Iron Portcullis frame header
+      scene.add(arch); grappleMeshes.push(arch); segMeshes.push(arch);
       const bar = new THREE.Mesh(new THREE.BoxGeometry(segLen * 0.92, 1.4, thick + 1.2), ironMat);
-      bar.position.set(cx, 16.2, cz); bar.rotation.y = rotY; scene.add(bar);
+      bar.position.set(cx, 16.2, cz); bar.rotation.y = rotY; scene.add(bar); segMeshes.push(bar);
       worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
+      wallSegments.push({ cx, cz, rotY, isGate: true, meshes: segMeshes, broken: false });
       return;
     }
 
@@ -802,20 +808,18 @@
     seg.position.set(cx, height * 0.5, cz);
     seg.rotation.y = rotY;
     seg.castShadow = true; seg.receiveShadow = true;
-    scene.add(seg); grappleMeshes.push(seg);
+    scene.add(seg); grappleMeshes.push(seg); segMeshes.push(seg);
 
-    // Real Stepped Battlements / Parapet Rim along top edge of the 50m Wall!
     const parapet = new THREE.Mesh(new THREE.BoxGeometry(segLen, 2.2, 1.8), wallMat);
     parapet.position.set(cx + Math.sin(rotY) * (thick * 0.44), height + 1.1, cz + Math.cos(rotY) * (thick * 0.44));
     parapet.rotation.y = rotY;
-    scene.add(parapet);
+    scene.add(parapet); segMeshes.push(parapet);
 
-    // Flared Sloped Stone Base Buttress for authentic AoT wall profile!
     const buttress = new THREE.Mesh(new THREE.BoxGeometry(segLen, 6.5, thick + 3.2), wallMat);
     buttress.position.set(cx, 3.25, cz);
     buttress.rotation.y = rotY;
     buttress.receiveShadow = true;
-    scene.add(buttress);
+    scene.add(buttress); segMeshes.push(buttress);
 
     worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
 
@@ -824,9 +828,117 @@
       cannon.position.set(cx, height + 1.2, cz);
       cannon.rotation.y = rotY;
       cannon.rotation.x = Math.PI * 0.5;
-      scene.add(cannon);
+      scene.add(cannon); segMeshes.push(cannon);
+      wallCannons.push({ pos: new THREE.Vector3(cx, height + 1.2, cz), rotY, segRef: null });
+    }
+    const segObj = { cx, cz, rotY, isGate: false, meshes: segMeshes, broken: false };
+    if (hasCannon && wallCannons.length) wallCannons[wallCannons.length - 1].segRef = segObj;
+    wallSegments.push(segObj);
+  }
+
+  const rubbleBlockGeo = new THREE.DodecahedronGeometry(1, 0);
+  function breakWallAt(impactPos, radius = 34, pushDir = null) {
+    let brokeCount = 0;
+    for (let i = 0; i < wallSegments.length; i++) {
+      const seg = wallSegments[i];
+      if (seg.broken) continue;
+      if (Math.hypot(seg.cx - impactPos.x, seg.cz - impactPos.z) < radius) {
+        seg.broken = true;
+        seg.meshes.forEach(m => { m.visible = false; });
+        wallBreaches.push({ x: seg.cx, z: seg.cz, r: 22 });
+        brokeCount++;
+
+        // Jagged collapsed rubble mound at the base of the shattered wall breach!
+        for (let r = 0; r < 6; r++) {
+          const rm = new THREE.Mesh(rubbleBlockGeo, wallMat);
+          const sc = 2.4 + Math.random() * 3.8;
+          rm.scale.set(sc * 1.2, sc * 0.72, sc);
+          rm.position.set(seg.cx + (Math.random() - 0.5) * 20, sc * 0.35, seg.cz + (Math.random() - 0.5) * 18);
+          rm.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+          rm.castShadow = true; rm.receiveShadow = true;
+          scene.add(rm);
+          breachRubbleMeshes.push(rm);
+        }
+
+        // Launch 22 spinning 3D stone debris boulders flying inward through the district!
+        const dir = pushDir ? pushDir.clone().normalize() : new THREE.Vector3(-seg.cx, 0, -seg.cz).normalize();
+        for (let k = 0; k < 22; k++) {
+          const deb = new THREE.Mesh(rubbleBlockGeo, wallMat);
+          const sz = 1.6 + Math.random() * 3.4;
+          deb.scale.set(sz * (0.8 + Math.random() * 0.5), sz * (0.6 + Math.random() * 0.6), sz);
+          deb.position.set(seg.cx + (Math.random() - 0.5) * 16, 4 + Math.random() * 36, seg.cz + (Math.random() - 0.5) * 12);
+          deb.castShadow = true;
+          scene.add(deb);
+          const spd = 28 + Math.random() * 52;
+          rubblePieces.push({
+            mesh: deb,
+            vel: new THREE.Vector3(
+              dir.x * spd + (Math.random() - 0.5) * 28,
+              12 + Math.random() * 28,
+              dir.z * spd + (Math.random() - 0.5) * 28
+            ),
+            rotVel: new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6),
+            life: 6.5 + Math.random() * 3.5,
+          });
+        }
+      }
+    }
+    if (brokeCount > 0) {
+      audio.lightningTransform(); audio.stomp(0.95);
+      shakeMag = Math.max(shakeMag, 2.1);
+      spawnSteam(new THREE.Vector3(impactPos.x, 18, impactPos.z), 34, 24, 15, 9, 0xe8dfd2, 3.2);
+      spawnSparks(new THREE.Vector3(impactPos.x, 16, impactPos.z), 30, 0xffc857);
+      showBanner('💥 50-METER WALL BREACHED!!', 'Massive stone boulders blasted inward — Titans are pouring through the breach!', 3.8);
+    }
+    return brokeCount;
+  }
+
+  function repairAllWalls() {
+    wallSegments.forEach(seg => {
+      seg.broken = false;
+      seg.meshes.forEach(m => { m.visible = true; });
+    });
+    wallBreaches.length = 0;
+    breachRubbleMeshes.forEach(m => scene.remove(m));
+    breachRubbleMeshes.length = 0;
+    showBanner('🧱 ALL 50M WALLS REPAIRED!', 'Wall Maria, Wall Rose & Wall Sina restored to full strength!', 2.5);
+  }
+
+  function updateRubble(dt) {
+    for (let i = rubblePieces.length - 1; i >= 0; i--) {
+      const rp = rubblePieces[i];
+      rp.life -= dt;
+      rp.vel.y -= 34 * dt;
+      rp.mesh.position.addScaledVector(rp.vel, dt);
+      rp.mesh.rotation.x += rp.rotVel.x * dt;
+      rp.mesh.rotation.y += rp.rotVel.y * dt;
+      rp.mesh.rotation.z += rp.rotVel.z * dt;
+      if (rp.mesh.position.y < 1.5) {
+        rp.mesh.position.y = 1.5;
+        rp.vel.y *= -0.32;
+        rp.vel.x *= 0.72; rp.vel.z *= 0.72;
+        rp.rotVel.multiplyScalar(0.75);
+      }
+      if (rp.life < 1.0) rp.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * 1.6));
+      if (rp.life <= 0) { scene.remove(rp.mesh); rubblePieces.splice(i, 1); }
     }
   }
+
+  // --- ICONIC MARLEYAN AIRSHIP / ZEPPELIN CRUISING OVER PARADIS ISLAND! ---
+  const airshipGrp = new THREE.Group();
+  const airHullMat = new THREE.MeshStandardMaterial({ color: 0xcfc8bc, roughness: 0.65, metalness: 0.15 });
+  const airHull = new THREE.Mesh(new THREE.SphereGeometry(16, 20, 14), airHullMat);
+  airHull.scale.set(0.75, 0.72, 2.6); airHull.castShadow = true; airshipGrp.add(airHull);
+  const airStripe = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 6, 16), barnRedMat);
+  airStripe.rotation.x = Math.PI * 0.5; airshipGrp.add(airStripe);
+  const airGondola = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.2, 20), ironMat);
+  airGondola.position.set(0, -13.5, 2); airshipGrp.add(airGondola);
+  [[0, 7, -34, 1.2, 12, 14], [0, -7, -34, 1.2, 10, 12], [8, 0, -34, 12, 1.2, 12], [-8, 0, -34, 12, 1.2, 12]].forEach(([fx, fy, fz, fw, fh, fd]) => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), barnRedMat);
+    fin.position.set(fx, fy, fz); airshipGrp.add(fin);
+  });
+  airshipGrp.position.set(160, 148, 320);
+  scene.add(airshipGrp);
 
   function buildConcentricWallWithDistricts(radius, distR, height, thick, segments, gateIndices) {
     const segArc = (Math.PI * 2) / segments;
@@ -853,12 +965,11 @@
       const dcx = Math.sin(baseAng) * radius;
       const dcz = Math.cos(baseAng) * radius;
       for (let k = 0; k < arcSegs; k++) {
-        // Sweep from -PI/2 to +PI/2 around baseAng so the semi-circle juts cleanly OUTWARD from the main wall!
         const localAng = -Math.PI * 0.5 + (k + 0.5) * subArc;
         const worldAng = baseAng + localAng;
         const wx = dcx + Math.sin(worldAng) * distR;
         const wz = dcz + Math.cos(worldAng) * distR;
-        const isOuterGate = (k === 5 || k === 6); // Wide 16m-tall Outer Gate at the apex of each protruding district!
+        const isOuterGate = (k === 5 || k === 6);
         addWallSegment(wx, wz, subLen, height, dThick, worldAng, isOuterGate, !isOuterGate && k % 3 === 0);
       }
       districtWallColliders.push({
@@ -1736,33 +1847,316 @@
   const armoredPlateMat = new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.44, metalness: 0.14, envMapIntensity: 0.45 });
   const warHammerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0xbae6fd, emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.2 });
   const blondeHairMat = new THREE.MeshStandardMaterial({ color: 0xe8cc6c, roughness: 0.85 });
+  const beastFurMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.96, envMapIntensity: 0.18 });
+  const jawBoneMat = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.36, metalness: 0.12 });
+
+  // =========================================================================
+  // 6B. REALTIME PROJECTILE ENGINE (THUNDER SPEARS, FLARES, BEAST ROCKS, SHELLS!)
+  // =========================================================================
+  const projectiles = [];
+  const spearBodyGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.2, 6);
+  spearBodyGeo.rotateX(Math.PI * 0.5);
+  const spearTipMat = new THREE.MeshBasicMaterial({ color: 0xff6b2b });
+  const flareMatGreen = new THREE.MeshBasicMaterial({ color: 0x22ff88 });
+  const flareMatRed = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+  const enemyRockGeo = new THREE.DodecahedronGeometry(1.4, 0);
+  const cannonBallGeo = new THREE.SphereGeometry(0.65, 8, 8);
+
+  function damagePlayer(amount, knockVec, bannerTitle = 'TITAN HIT!', bannerSub = 'Dodge with ODM Gear or Space Boost!') {
+    if (player.invulnT > 0 || mode === 'title' || mode === 'over') return;
+    const dmg = player.isTitan ? Math.round(amount * 0.35) : amount;
+    player.hp = Math.max(0, player.hp - dmg);
+    player.invulnT = 1.05;
+    if (!player.isTitan && knockVec) {
+      player.hookL = null; player.hookR = null;
+      player.onHorse = false; horseGrp.visible = false;
+      player.vel.copy(knockVec);
+      player.onGround = false;
+    }
+    shakeMag = Math.max(shakeMag, 0.78);
+    elDamageFlash.style.opacity = '0.82';
+    setTimeout(() => { elDamageFlash.style.opacity = '0'; }, 260);
+    if (player.hp <= 0) {
+      player.hp = 100;
+      player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
+      player.pos.set(0, 14, 466); player.vel.set(0, 0, 0);
+      spawnSteam(player.pos.clone(), 16, 4, 5, 5, 0xfff8eb, 1.8);
+      showBanner('⚡ SHIFTER REGENERATION!', 'Eren recovered at Shiganshina HQ — Back in the fight!', 3.0);
+    } else {
+      showBanner(bannerTitle, `${bannerSub} (-${dmg} HP)`, 1.9);
+    }
+  }
+
+  function fireThunderSpear() {
+    if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
+    if (player.spears <= 0) {
+      showBanner('OUT OF THUNDER SPEARS!', 'Press R or visit a green Supply Crate to restock!', 2.0);
+      return;
+    }
+    player.spears--;
+    audio.hookFire(); audio.slash();
+    const aimDir = new THREE.Vector3();
+    camera.getWorldDirection(aimDir);
+    const right = new THREE.Vector3().crossVectors(aimDir, new THREE.Vector3(0, 1, 0)).normalize();
+    // Fire gleaming twin Thunder Spears (just like the movie!)
+    [-0.55, 0.55].forEach(side => {
+      const grp = new THREE.Group();
+      const shaft = new THREE.Mesh(spearBodyGeo, steelMat); grp.add(shaft);
+      const warhead = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 6), spearTipMat);
+      warhead.rotation.x = Math.PI * 0.5; warhead.position.z = 1.25; grp.add(warhead);
+      const startPos = player.pos.clone().add(new THREE.Vector3(0, 1.4, 0)).addScaledVector(right, side).addScaledVector(aimDir, 1.2);
+      grp.position.copy(startPos);
+      grp.lookAt(startPos.clone().add(aimDir));
+      scene.add(grp);
+      projectiles.push({
+        kind: 'thunder_spear',
+        mesh: grp,
+        pos: startPos,
+        vel: aimDir.clone().multiplyScalar(96),
+        life: 3.4,
+        stuckTitan: null,
+        stuckOff: null,
+        fuseT: 0,
+      });
+    });
+    shakeMag = Math.max(shakeMag, 0.16);
+  }
+
+  function fireSignalFlare(colorHex, label) {
+    if (mode !== 'story' && mode !== 'freeroam') return;
+    audio.hookFire();
+    const startPos = player.pos.clone().add(new THREE.Vector3(0, player.isTitan ? 16 : 2.2, 0));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), colorHex === 0x22ff88 ? flareMatGreen : flareMatRed);
+    m.position.copy(startPos);
+    scene.add(m);
+    projectiles.push({
+      kind: 'flare',
+      mesh: m,
+      pos: startPos,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 6, 46, (Math.random() - 0.5) * 6),
+      colorHex,
+      life: 4.5,
+      smokeCd: 0,
+    });
+    showBanner(`🔫 ${label} SIGNAL FLARE FIRED!`, 'Survey Corps smoke signal rising high over Paradis Island!', 2.2);
+  }
+
+  function fireWallCannon() {
+    if (mode !== 'story' && mode !== 'freeroam') return;
+    let bestC = null, bestD = 16;
+    for (const c of wallCannons) {
+      if (c.segRef && c.segRef.broken) continue;
+      const d = c.pos.distanceTo(player.pos);
+      if (d < bestD) { bestD = d; bestC = c; }
+    }
+    if (!bestC) {
+      showBanner('NO WALL CANNON NEARBY', 'Stand atop a 50m Wall next to an iron cannon & press X to fire!', 2.0);
+      return;
+    }
+    const aimDir = new THREE.Vector3();
+    camera.getWorldDirection(aimDir);
+    const startPos = bestC.pos.clone().addScaledVector(aimDir, 2.5);
+    const ball = new THREE.Mesh(cannonBallGeo, ironMat);
+    ball.position.copy(startPos); scene.add(ball);
+    audio.titanPunch(); shakeMag = Math.max(shakeMag, 0.45);
+    spawnSteam(startPos, 10, 2.2, 4.2, 4, 0xf8fafc, 1.4);
+    projectiles.push({ kind: 'cannonball', mesh: ball, pos: startPos, vel: aimDir.multiplyScalar(115), life: 4.2 });
+    showBanner('💣 WALL ARTILLERY FIRED!', 'High-explosive cannon shell away!', 1.8);
+  }
+
+  function spawnEnemyProjectile(kind, startPos, targetPos, speed = 82) {
+    const dir = targetPos.clone().sub(startPos);
+    const dist = dir.length() || 1;
+    dir.divideScalar(dist);
+    const m = new THREE.Mesh(kind === 'beast_rock' ? enemyRockGeo : cannonBallGeo, kind === 'beast_rock' ? rockMat : spearTipMat);
+    m.position.copy(startPos);
+    if (kind === 'beast_rock') m.scale.setScalar(1.35 + Math.random() * 0.6);
+    m.castShadow = true;
+    scene.add(m);
+    projectiles.push({
+      kind,
+      mesh: m,
+      pos: startPos.clone(),
+      vel: dir.multiplyScalar(speed).add(new THREE.Vector3((Math.random() - 0.5) * 6, dist * 0.08, (Math.random() - 0.5) * 6)),
+      life: 4.5,
+      smokeCd: 0,
+    });
+  }
+
+  function detonateThunderSpear(pos, hitTitan = null) {
+    audio.lightningTransform(); audio.stomp(0.55);
+    shakeMag = Math.max(shakeMag, 0.85);
+    spawnSteam(pos, 18, 6.5, 7.5, 7, 0xffd194, 1.8);
+    spawnSparks(pos, 28, 0xff7b29);
+    for (const t of titans) {
+      if (t.dying) continue;
+      const tMid = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.52, 0));
+      const d = Math.min(tMid.distanceTo(pos), getTitanNapePos(t).distanceTo(pos));
+      if (t === hitTitan || d < 12 + t.scale * 3.8) {
+        t.hp -= 165; t.staggerT = 3.8;
+        if (t.hp <= 0) {
+          t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
+          const pts = (t.type === 'colossal' ? 3500 : 1600) * Math.min(5, combo);
+          score += pts;
+          showBanner('🚀 THUNDER SPEAR ANNIHILATION!!', `${t.name} blown apart! +${pts.toLocaleString()} PTS`);
+        } else {
+          showBanner('💥 THUNDER SPEAR ARMOR SHATTER!', `${t.name} HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}%`);
+        }
+      }
+    }
+  }
+
+  function updateProjectiles(dt) {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); continue; }
+
+      if (p.kind === 'flare') {
+        p.vel.y = Math.max(6, p.vel.y - 9 * dt);
+        p.pos.addScaledVector(p.vel, dt);
+        p.mesh.position.copy(p.pos);
+        p.smokeCd -= dt;
+        if (p.smokeCd <= 0) {
+          p.smokeCd = 0.08;
+          spawnSteam(p.pos, 1, 0.8, 4.5, 4.2, p.colorHex, 3.8);
+        }
+        continue;
+      }
+
+      if (p.kind === 'thunder_spear') {
+        if (p.fuseT > 0) {
+          p.fuseT -= dt;
+          if (p.stuckTitan && !p.stuckTitan.dying) p.pos.copy(p.stuckTitan.root.position).add(p.stuckOff);
+          p.mesh.position.copy(p.pos);
+          if (Math.random() < 0.6) spawnSparks(p.pos, 2, 0xffae42);
+          if (p.fuseT <= 0) {
+            detonateThunderSpear(p.pos, p.stuckTitan);
+            scene.remove(p.mesh); projectiles.splice(i, 1);
+          }
+          continue;
+        }
+        p.pos.addScaledVector(p.vel, dt);
+        p.mesh.position.copy(p.pos);
+        if (Math.random() < 0.7) spawnSteam(p.pos, 1, 0.3, 1.4, 1.0, 0xffe4c4, 0.45);
+        // Check hit on any Titan!
+        for (const t of titans) {
+          if (t.dying) continue;
+          const tMid = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.55, 0));
+          const np = getTitanNapePos(t);
+          if (p.pos.distanceTo(tMid) < 4.5 + t.scale * 2.8 || p.pos.distanceTo(np) < 4.5 + t.scale * 2.2) {
+            p.stuckTitan = t;
+            p.stuckOff = p.pos.clone().sub(t.root.position);
+            p.fuseT = 0.52;
+            audio.reload();
+            break;
+          }
+        }
+        if (!p.fuseT && p.pos.y <= 0.4) {
+          detonateThunderSpear(p.pos, null);
+          scene.remove(p.mesh); projectiles.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (p.kind === 'cannonball') {
+        p.vel.y -= 16 * dt;
+        p.pos.addScaledVector(p.vel, dt);
+        p.mesh.position.copy(p.pos);
+        if (Math.random() < 0.5) spawnSteam(p.pos, 1, 0.4, 1.8, 1.2, 0xe2e8f0, 0.55);
+        let hit = p.pos.y <= 0.5;
+        for (const t of titans) {
+          if (t.dying) continue;
+          const tMid = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.52, 0));
+          if (p.pos.distanceTo(tMid) < 5 + t.scale * 2.8) { hit = true; break; }
+        }
+        if (hit) {
+          detonateThunderSpear(p.pos, null);
+          scene.remove(p.mesh); projectiles.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (p.kind === 'beast_rock' || p.kind === 'cart_shell') {
+        p.vel.y -= (p.kind === 'beast_rock' ? 18 : 12) * dt;
+        p.pos.addScaledVector(p.vel, dt);
+        p.mesh.position.copy(p.pos);
+        p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 6;
+        p.smokeCd -= dt;
+        if (p.smokeCd <= 0) {
+          p.smokeCd = 0.06;
+          spawnSteam(p.pos, 1, 0.5, 2.2, 1.4, p.kind === 'beast_rock' ? 0xd6cfc2 : 0xffaa55, 0.65);
+        }
+        const hitRad = player.isTitan ? (player.founding ? 24 : 9) : 4.2;
+        const pCenter = player.pos.clone().add(new THREE.Vector3(0, player.isTitan ? 8 : 1.2, 0));
+        if (p.pos.distanceTo(pCenter) < hitRad) {
+          spawnSparks(p.pos, 16, 0xff8844);
+          spawnSteam(p.pos, 8, 3, 4.5, 4, 0xe8dfd2, 1.2);
+          audio.stomp(0.45);
+          damagePlayer(
+            p.kind === 'beast_rock' ? 24 : 18,
+            p.vel.clone().normalize().multiplyScalar(22).add(new THREE.Vector3(0, 12, 0)),
+            p.kind === 'beast_rock' ? '🪨 BEAST TITAN BOULDER HIT!' : '💥 CART PANZER SHELL HIT!',
+            'Use Shift/R-Click ODM or Horse to evade incoming fire!'
+          );
+          scene.remove(p.mesh); projectiles.splice(i, 1);
+          continue;
+        }
+        if (p.pos.y <= 0.6) {
+          spawnSteam(p.pos, 8, 3.5, 4.8, 4, 0xd6cfc2, 1.3);
+          spawnSparks(p.pos, 10, 0xffb366);
+          audio.stomp(0.3);
+          scene.remove(p.mesh); projectiles.splice(i, 1);
+        }
+      }
+    }
+  }
 
   function spawnTitan(type = 'pure', x = 0, z = 320, patrolCenter = null) {
     const isBoss = type === 'colossal';
     const isArmored = type === 'armored';
     const isFemale = type === 'female';
     const isWarHammer = type === 'warhammer';
+    const isBeast = type === 'beast';
+    const isJaw = type === 'jaw';
+    const isCart = type === 'cart';
     const isAbnormal = type === 'abnormal';
     const isDummy = type === 'dummy';
-    // EXACT 1:1 CANON MOVIE HEIGHTS: Colossal 60m, Armored 15m, Female 14m, War Hammer 15m, Pure 4–15m!
+    // ALL 9 CANON TITAN TYPES + EXACT 1:1 MOVIE HEIGHTS:
+    // Colossal 60m | Beast 17m | Armored 15m | War Hammer 15m | Female 14m | Jaw 5m | Cart 4m | Pure 4–15m!
     const pureClasses = [4, 7, 10, 12, 15];
-    const targetMeters = isBoss ? 60.0 : (isArmored || isWarHammer ? 15.0 : (isFemale ? 14.0 : (isDummy ? 13.0 : (isAbnormal ? (10.5 + Math.random() * 3.5) : pureClasses[Math.floor(Math.random() * pureClasses.length)]))));
+    const targetMeters = isBoss ? 60.0
+      : isBeast ? 17.0
+      : (isArmored || isWarHammer) ? 15.0
+      : isFemale ? 14.0
+      : isJaw ? 5.0
+      : isCart ? 4.0
+      : isDummy ? 13.0
+      : isAbnormal ? (10.5 + Math.random() * 3.5)
+      : pureClasses[Math.floor(Math.random() * pureClasses.length)];
     const scale = targetMeters / 14.24;
     const baseHeight = targetMeters;
 
     const root = new THREE.Group();
     root.position.set(x, 0, z);
-    const bodyMat = isDummy ? dummyWoodMat : (isBoss || isArmored || isFemale ? colossalMat : (isWarHammer ? warHammerMat : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)]));
+    const bodyMat = isDummy ? dummyWoodMat
+      : isBeast ? beastFurMat
+      : (isBoss || isArmored || isFemale) ? colossalMat
+      : isWarHammer ? warHammerMat
+      : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)];
 
-    const pelvis = new THREE.Group(); pelvis.position.y = 6.2 * scale; root.add(pelvis);
+    const pelvis = new THREE.Group(); pelvis.position.y = (isCart ? 3.8 : 6.2) * scale; root.add(pelvis);
     const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42 * scale, 14, 12), isArmored ? armoredPlateMat : bodyMat);
     hipMesh.scale.set(1.16, 0.88, 0.84); hipMesh.castShadow = true; pelvis.add(hipMesh);
 
     const torso = new THREE.Group(); torso.position.y = 0.72 * scale; pelvis.add(torso);
-    const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(1.46 * scale, 1.18 * scale, 2.5 * scale, 14), bodyMat);
-    abdomen.position.y = 1.1 * scale; abdomen.scale.set(isFemale ? 0.88 : 1.06, 1, 0.8); abdomen.castShadow = true; torso.add(abdomen);
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.88 * scale, 16, 14), isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat));
-    chest.scale.set(isFemale ? 1.08 : 1.26, 1.08, 0.82); chest.position.y = 3.05 * scale; chest.castShadow = true; torso.add(chest);
+    if (isCart) torso.rotation.x = 1.15; // Quadrupedal hunched Cart Titan posture!
+    else if (isJaw) torso.rotation.x = 0.48; // Predatory crouched Jaw Titan posture!
+
+    const abdomen = new THREE.Mesh(new THREE.CylinderGeometry((isBeast ? 1.85 : 1.46) * scale, (isBeast ? 1.72 : 1.18) * scale, 2.5 * scale, 14), bodyMat);
+    abdomen.position.y = 1.1 * scale; abdomen.scale.set(isFemale ? 0.88 : (isBeast ? 1.2 : 1.06), 1, isBeast ? 1.15 : 0.8); abdomen.castShadow = true; torso.add(abdomen);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry((isBeast ? 2.18 : 1.88) * scale, 16, 14), isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat));
+    chest.scale.set(isFemale ? 1.08 : 1.26, 1.08, isBeast ? 1.05 : 0.82); chest.position.y = 3.05 * scale; chest.castShadow = true; torso.add(chest);
 
     const traps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * scale, 1.9 * scale, 12), isArmored ? armoredPlateMat : bodyMat);
     traps.scale.set(1.12, 1, 0.62); traps.position.set(0, 4.35 * scale, -0.05 * scale); torso.add(traps);
@@ -1775,13 +2169,20 @@
         rib.position.set(0, (3.65 - i * 0.52) * scale, 0.16 * scale); rib.rotation.x = Math.PI * 0.5; torso.add(rib);
       }
     } else if (isArmored) {
-      // Reiner's Heavy Hardened Armor Chest & Shoulder Plates!
       [-1.7, 1.7].forEach(sx => {
         const paul = new THREE.Mesh(new THREE.BoxGeometry(1.4 * scale, 1.3 * scale, 1.5 * scale), armoredPlateMat);
         paul.position.set(sx * scale, 3.8 * scale, 0.1 * scale); torso.add(paul);
       });
       const plate = new THREE.Mesh(new THREE.BoxGeometry(2.8 * scale, 2.3 * scale, 0.55 * scale), armoredPlateMat);
       plate.position.set(0, 3.1 * scale, 1.38 * scale); torso.add(plate);
+    } else if (isCart) {
+      // Steel Panzer Artillery Turret mounted on Pieck's Cart Titan back!
+      const turretBase = new THREE.Mesh(new THREE.BoxGeometry(3.4 * scale, 2.6 * scale, 3.2 * scale), ironMat);
+      turretBase.position.set(0, 2.4 * scale, -2.1 * scale); turretBase.rotation.x = -1.15; torso.add(turretBase);
+      [-0.75, 0.75].forEach(bx => {
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.34 * scale, 5.4 * scale, 8), steelMat);
+        barrel.position.set(bx * scale, 4.4 * scale, -1.6 * scale); barrel.rotation.x = 0.4; torso.add(barrel);
+      });
     }
 
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.88 * scale, 1.35 * scale, 12), bodyMat);
@@ -1790,41 +2191,49 @@
     napeMesh.position.set(0, 5.0 * scale, -0.58 * scale); torso.add(napeMesh);
 
     const head = new THREE.Group(); head.position.set(0, 6.0 * scale, 0.22 * scale); torso.add(head);
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 16, 14), isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat));
-    cranium.scale.set(0.86, 1.08, 0.98); cranium.position.y = 0.18 * scale; cranium.castShadow = true; head.add(cranium);
-    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 10), isArmored ? armoredPlateMat : bodyMat);
-    jaw.position.set(0, -0.44 * scale, 0.18 * scale); head.add(jaw);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(1.26 * scale, 0.24 * scale, 0.42 * scale), isBoss || isArmored ? boneArmorMat : bodyMat);
+    if (isCart) head.rotation.x = -1.0;
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 16, 14), isJaw ? jawBoneMat : (isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat)));
+    cranium.scale.set(0.86, 1.08, isCart ? 1.55 : 0.98); cranium.position.y = 0.18 * scale; cranium.castShadow = true; head.add(cranium);
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 10), isJaw ? jawBoneMat : (isArmored ? armoredPlateMat : bodyMat));
+    jaw.position.set(0, -0.44 * scale, isCart ? 0.55 * scale : 0.18 * scale); head.add(jaw);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(1.26 * scale, 0.24 * scale, 0.42 * scale), isBoss || isArmored || isJaw ? boneArmorMat : bodyMat);
     brow.position.set(0, 0.34 * scale, 0.86 * scale); head.add(brow);
+    if (isBeast) {
+      [-1.05, 1.05].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.24 * scale, 0.9 * scale, 6), beastFurMat);
+        ear.position.set(ex * scale, 0.15 * scale, 0); ear.rotation.z = ex > 0 ? -1.2 : 1.2; head.add(ear);
+      });
+    }
 
     [-0.34, 0.34].forEach(ex => {
       const sock = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 8, 8), darkSocketMat);
       sock.position.set(ex * scale, 0.14 * scale, 0.88 * scale); head.add(sock);
       if (!isDummy) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), isArmored ? new THREE.MeshBasicMaterial({ color: 0xffe066 }) : (isFemale ? new THREE.MeshBasicMaterial({ color: 0x7dd3fc }) : eyeGlowMat));
+        const eyeCol = isArmored || isBeast ? 0xffe066 : (isFemale || isWarHammer ? 0x7dd3fc : (isJaw ? 0xff6b2b : 0xf7e6c4));
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 8, 8), new THREE.MeshBasicMaterial({ color: eyeCol }));
         eye.position.set(ex * scale, 0.14 * scale, 1.03 * scale); head.add(eye);
       }
     });
     const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.98 * scale, 0.34 * scale, 0.44 * scale), darkSocketMat);
     mouthCavity.position.set(0, -0.46 * scale, 0.84 * scale); head.add(mouthCavity);
     for (let ti = -3; ti <= 3; ti++) {
-      const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.13 * scale, 0.14 * scale), teethMat);
+      const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, (isJaw ? 0.24 : 0.13) * scale, 0.14 * scale), teethMat);
       tUp.position.set(ti * 0.13 * scale, -0.36 * scale, 1.02 * scale); head.add(tUp);
     }
-    if (!isBoss && !isDummy && !isWarHammer) {
-      const hMat = isArmored || isFemale ? blondeHairMat : hairMats[Math.floor(Math.random() * hairMats.length)];
+    if (!isBoss && !isDummy && !isWarHammer && !isBeast) {
+      const hMat = isArmored || isFemale || isJaw ? blondeHairMat : hairMats[Math.floor(Math.random() * hairMats.length)];
       const hair = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hMat);
       hair.position.set(0, 0.24 * scale, -0.08 * scale); head.add(hair);
     }
 
+    const armLenMul = isBeast ? 1.48 : 1.0;
     function buildArm(side) {
-      const sh = new THREE.Group(); sh.position.set(side * 2.15 * scale, 3.8 * scale, 0); torso.add(sh);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * scale, 10), isArmored ? armoredPlateMat : bodyMat);
-      upper.position.y = -1.55 * scale; upper.castShadow = true; sh.add(upper);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * scale, 10), isFemale ? atHardMat : (isArmored ? armoredPlateMat : bodyMat));
-      fore.position.set(0, -4.45 * scale, 0.34 * scale); fore.rotation.x = -0.22; fore.castShadow = true; sh.add(fore);
+      const sh = new THREE.Group(); sh.position.set(side * (isBeast ? 2.45 : 2.15) * scale, 3.8 * scale, 0); torso.add(sh);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * armLenMul * scale, 10), isArmored ? armoredPlateMat : bodyMat);
+      upper.position.y = -1.55 * armLenMul * scale; upper.castShadow = true; sh.add(upper);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * armLenMul * scale, 10), isFemale || isJaw ? atHardMat : (isArmored ? armoredPlateMat : bodyMat));
+      fore.position.set(0, -4.45 * armLenMul * scale, 0.34 * scale); fore.rotation.x = -0.22; fore.castShadow = true; sh.add(fore);
       if (isWarHammer && side > 0) {
-        // Giant 18-Meter Crystal War Hammer Polearm!
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.22 * scale, 13 * scale, 8), warHammerMat);
         shaft.position.set(0, -5.2 * scale, 4.4 * scale); shaft.rotation.x = Math.PI * 0.45; sh.add(shaft);
         const hHead = new THREE.Mesh(new THREE.BoxGeometry(2.6 * scale, 1.4 * scale, 1.5 * scale), atHardMat);
@@ -1853,25 +2262,30 @@
       type,
       name: isDummy ? '13M TRAINING DUMMY'
         : isBoss ? '60M COLOSSAL TITAN'
+        : isBeast ? '17M BEAST TITAN'
         : isArmored ? '15M ARMORED TITAN'
         : isFemale ? '14M FEMALE TITAN'
         : isWarHammer ? '15M WAR HAMMER TITAN'
+        : isJaw ? '5M JAW TITAN'
+        : isCart ? '4M PANZER CART TITAN'
         : isAbnormal ? `${Math.round(baseHeight)}M ABNORMAL`
         : `${Math.round(baseHeight)}M TITAN`,
       root, pelvis, torso, head, napeMesh, leftArm, rightArm, leftLeg, rightLeg,
       scale, height: baseHeight,
-      hp: isBoss ? 340 : (isArmored || isWarHammer ? 240 : (isFemale ? 200 : 100)),
-      maxHp: isBoss ? 340 : (isArmored || isWarHammer ? 240 : (isFemale ? 200 : 100)),
-      speed: isDummy ? 0 : (isBoss ? 4.2 : (isFemale ? 13.8 : (isArmored ? 12.6 : (isWarHammer ? 9.5 : (isAbnormal ? 11.2 : 6.0))))),
+      hp: isBoss ? 420 : (isArmored || isWarHammer || isBeast ? 260 : (isFemale ? 220 : (isJaw || isCart ? 150 : 100))),
+      maxHp: isBoss ? 420 : (isArmored || isWarHammer || isBeast ? 260 : (isFemale ? 220 : (isJaw || isCart ? 150 : 100))),
+      speed: isDummy ? 0 : (isBoss ? 4.2 : (isJaw ? 19.5 : (isCart ? 16.5 : (isFemale ? 14.2 : (isArmored ? 13.0 : (isBeast ? 7.0 : (isWarHammer ? 9.5 : (isAbnormal ? 11.5 : 6.2)))))))),
       patrolCenter: patrolCenter ? patrolCenter.clone() : new THREE.Vector3(x, 0, z),
       phase: Math.random() * Math.PI * 2,
       stompCd: 0, staggerT: 0, steamT: 0, dying: false, deathT: 0,
+      // Realtime Telegraphed Combat State!
+      atkState: 'idle', atkTimer: 0, atkCd: 1.6 + Math.random() * 1.8, atkHitDone: false, leapVelY: 0, hasBrokenWall: false,
       hitBoxMeshes: [chest, abdomen, cranium, napeMesh],
     };
     titan.hitBoxMeshes.forEach(m => { m.userData.titan = titan; titanHitMeshes.push(m); });
     titans.push(titan);
     if (!isDummy) spawnSteam(new THREE.Vector3(x, baseHeight * 0.5, z), isBoss ? 24 : 10, 5 * scale, 6 * scale, 6, 0xf2ebe2, 2.0);
-    if (isBoss || isArmored || isFemale || isWarHammer) audio.roar();
+    if (isBoss || isArmored || isFemale || isWarHammer || isBeast || isJaw || isCart) audio.roar();
     return titan;
   }
 
@@ -1885,6 +2299,31 @@
   // =========================================================================
   const scout = new THREE.Group();
   scene.add(scout);
+
+  // --- SURVEY CORPS WARHORSE RIG (PRESS H TO MOUNT / DISMOUNT & GALLOP ACROSS PARADIS!) ---
+  const horseGrp = new THREE.Group();
+  horseGrp.visible = false;
+  scene.add(horseGrp);
+  const horseCoatMat = new THREE.MeshStandardMaterial({ color: 0x6b3d22, roughness: 0.78 });
+  const horseManeMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.92 });
+  const horseBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.85, 2.15), horseCoatMat);
+  horseBody.position.set(0, 1.38, 0); horseBody.castShadow = true; horseGrp.add(horseBody);
+  const horseNeck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.98, 0.54), horseCoatMat);
+  horseNeck.position.set(0, 1.88, -0.96); horseNeck.rotation.x = 0.42; horseNeck.castShadow = true; horseGrp.add(horseNeck);
+  const horseHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.82), horseCoatMat);
+  horseHead.position.set(0, 2.24, -1.36); horseHead.rotation.x = 0.25; horseGrp.add(horseHead);
+  const horseMane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.16), horseManeMat);
+  horseMane.position.set(0, 2.0, -0.78); horseMane.rotation.x = 0.42; horseGrp.add(horseMane);
+  const horseTail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.9, 6), horseManeMat);
+  horseTail.position.set(0, 1.18, 1.18); horseTail.rotation.x = 0.35; horseGrp.add(horseTail);
+  const horseSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.18, 0.85), new THREE.MeshStandardMaterial({ color: 0x2d1a10, roughness: 0.7 }));
+  horseSaddle.position.set(0, 1.82, 0.05); horseGrp.add(horseSaddle);
+  const horseLegs = [];
+  [[-0.3, -0.78], [0.3, -0.78], [-0.3, 0.78], [0.3, 0.78]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 1.18, 6), horseCoatMat);
+    leg.position.set(lx, 0.58, lz); leg.castShadow = true; horseGrp.add(leg);
+    horseLegs.push(leg);
+  });
 
   const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1a4735, roughness: 0.85, side: THREE.DoubleSide });
   const jacketMat = new THREE.MeshStandardMaterial({ color: 0x7b5434, roughness: 0.82 });
@@ -2298,15 +2737,19 @@
 
   // Player & World State
   const player = {
-    pos: new THREE.Vector3(-12, 0, 286),
+    pos: new THREE.Vector3(-12, 0, 466),
     vel: new THREE.Vector3(),
     yaw: Math.PI,
     pitch: -0.06,
     camRoll: 0,
     onGround: false,
+    hp: 100,
     gas: 100,
     bladeDur: 100,
     bladeSets: 4,
+    spears: 6,
+    onHorse: false,
+    horsePhase: 0,
     slashT: 0,
     slashCd: 0,
     slashHitIds: new Set(),
@@ -2322,16 +2765,16 @@
     stompCd: 0,
     titanPhase: 0,
     titanStepCd: 0,
-    // Progressive Eren Yeager Unlocks!
-    canODM: false,
-    canBlade: false,
-    canTitan: false,
-    proODM: false,
-    hardened: false,
-    warHammer: false,
+    // Freestyle Movie Gear Unlocks!
+    canODM: true,
+    canBlade: true,
+    canTitan: true,
+    proODM: true,
+    hardened: true,
+    warHammer: true,
     founding: false,
-    hasCloak: false,
-    ageStage: 'child',
+    hasCloak: true,
+    ageStage: 's4',
   };
 
   let mode = 'title'; // 'title' | 'story' | 'freeroam' | 'over'
@@ -2437,6 +2880,7 @@
     clearAllTitans();
     clearTrainingRings();
     player.isTitan = false;
+    player.onHorse = false; horseGrp.visible = false;
     attackTitan.visible = false;
     foundingTitan.visible = false;
     lightningGrp.visible = false; lightningT = 0;
@@ -2445,14 +2889,15 @@
     player.vel.set(0, 0, 0);
     player.yaw = ch.yaw;
     player.pitch = -0.05;
-    player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.shiftGauge = 100;
+    player.hp = 100; player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.shiftGauge = 100;
 
-    player.canODM = ch.canODM;
-    player.canBlade = ch.canBlade;
-    player.canTitan = ch.canTitan;
-    player.proODM = ch.proODM;
-    player.hardened = ch.hardened;
-    player.warHammer = ch.warHammer;
+    // Freestyle-friendly missions: keep full movie gear unlocked unless playing Child Eren Missions 1–2!
+    player.canODM = ch.id <= 2 ? false : true;
+    player.canBlade = ch.id <= 2 ? false : true;
+    player.canTitan = ch.id <= 3 ? false : true;
+    player.proODM = true;
+    player.hardened = ch.hardened || ch.id >= 6;
+    player.warHammer = ch.warHammer || ch.id >= 8;
     player.founding = ch.founding;
     player.hasCloak = ch.hasCloak;
     player.ageStage = ch.ageStage;
@@ -2503,12 +2948,13 @@
       chapterTargetKills = 4;
       activeObjPos.set(-310, 16, 175);
     } else if (ch.id === 6) {
-      // Return to Shiganshina: Bertholdt's 60m Colossal Titan + Reiner's 15m Armored Titan + Yeager Basement!
+      // Return to Shiganshina: Bertholdt (60m Colossal) + Reiner (15m Armored) + Zeke (17m Beast Titan outside Wall Maria!) + Yeager Basement!
       const sc = new THREE.Vector3(0, 0, 476);
       spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
       spawnTitan('armored', 18, 476, sc);
-      spawnTitan('pure', -16, 482, sc);
-      chapterTargetKills = 3;
+      spawnTitan('beast', 0, 585, new THREE.Vector3(0, 0, 575));
+      spawnTitan('cart', 34, 570, new THREE.Vector3(34, 0, 570));
+      chapterTargetKills = 4;
       activeObjPos.set(0, 52, 515);
     } else if (ch.id === 7) {
       // Beyond the Walls: Crawling Pure Titan on the road South to The Ocean Beach (z=738)!
@@ -2516,11 +2962,11 @@
       chapterTargetKills = 0;
       activeObjPos.set(0, 0, 740);
     } else if (ch.id === 8) {
-      // Season 4 Raid: 15m War Hammer Titan (Lara Tybur) + 15m Armored Titan in Mitras Plaza!
+      // Season 4 Raid: 15m War Hammer Titan + 15m Armored Titan + 5m Jaw Titan in Mitras Plaza!
       const mc = new THREE.Vector3(0, 0, -6);
       spawnTitan('warhammer', 0, -10, mc);
       spawnTitan('armored', -22, 6, mc);
-      spawnTitan('abnormal', 22, 6, mc);
+      spawnTitan('jaw', 22, 6, mc);
       chapterTargetKills = 3;
       activeObjPos.set(0, 16, -10);
     } else if (ch.id === 9) {
@@ -2560,25 +3006,30 @@
     trostBoulder.visible = true;
     clearAllTitans();
     clearTrainingRings();
-    player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
+    player.isTitan = false; player.onHorse = false; horseGrp.visible = false;
+    attackTitan.visible = false; foundingTitan.visible = false;
     player.canODM = true; player.canBlade = true; player.canTitan = true;
-    player.proODM = true; player.hardened = true; player.warHammer = true; player.founding = true; player.hasCloak = true;
+    player.proODM = true; player.hardened = true; player.warHammer = true; player.founding = false; player.hasCloak = true;
     player.ageStage = 's4';
-    player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.shiftGauge = 100;
+    player.hp = 100; player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.shiftGauge = 100;
     restStone.visible = false;
     syncErenGearVisuals();
 
-    player.pos.set(0, 38, 425);
-    player.vel.set(0, 0, 14);
+    player.pos.set(0, 26, 464);
+    player.vel.set(0, 0, 12);
     player.yaw = Math.PI;
     objBeaconGrp.visible = false;
 
-    spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
-    spawnTitan('armored', 18, 476, new THREE.Vector3(0, 0, 476));
-    spawnTitan('pure', -14, 286, new THREE.Vector3(0, 0, 286));
-    spawnTitan('female', -310, 165, new THREE.Vector3(-310, 0, 165));
-    spawnTitan('warhammer', 0, -10, new THREE.Vector3(0, 0, -10));
-    spawnTitan('pure', 330, 125, new THREE.Vector3(330, 0, 115));
+    // ALL 9 CANON TITAN TYPES ROAMING PARADIS ISLAND IN FREESTYLE MODE!
+    spawnTitan('colossal', 0, 518, new THREE.Vector3(0, 0, 512));       // 60m Colossal right outside Shiganshina Outer Wall!
+    spawnTitan('armored', 22, 478, new THREE.Vector3(0, 0, 476));       // 15m Armored Titan inside Shiganshina!
+    spawnTitan('beast', -24, 595, new THREE.Vector3(0, 0, 590));        // 17m Beast Titan pitching boulders outside Wall Maria!
+    spawnTitan('cart', 46, 580, new THREE.Vector3(46, 0, 580));         // 4m Panzer Cart Titan artillery!
+    spawnTitan('female', -310, 165, new THREE.Vector3(-310, 0, 165));   // 14m Female Titan in 80m Giant Forest!
+    spawnTitan('jaw', 325, 130, new THREE.Vector3(330, 0, 115));        // 5m Jaw Titan at Utgard Ruins!
+    spawnTitan('warhammer', 0, -10, new THREE.Vector3(0, 0, -10));      // 15m War Hammer Titan in Mitras!
+    spawnTitan('abnormal', -14, 290, new THREE.Vector3(0, 0, 290));     // Abnormal in Trost Bastion!
+    spawnTitan('pure', 360, 430, new THREE.Vector3(365, 0, 420));       // Pure Titan in Ragako!
 
     elTitleOverlay.classList.add('hidden');
     elChapterModal.classList.add('hidden');
@@ -2589,7 +3040,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner('PARADIS ISLAND — FREE ROAM', 'All 12 Protruding Wall Districts + Full Outer Island + All Powers Unlocked!', 3.4);
+    showBanner('PARADIS ISLAND — FREESTYLE OPEN WORLD', 'All 9 Titan Types Live • T Thunder Spears • H Warhorse • F Attack • G Founding • Tab Missions!', 4.2);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -2637,7 +3088,7 @@
         advanceChapter();
       }
     } else if (ch.id === 2) {
-      // EXACT CANON FALL OF WALL MARIA: Colossal breaches Outer Shiganshina Gate (z=508) -> Armored smashes Inner Gate (z=440)!
+      // EXACT CANON FALL OF WALL MARIA: 60m Colossal PHYSICALLY BREAKS Outer Shiganshina Wall (z=508) -> 15m Armored SMASHES Inner Gate (z=440)!
       if (chapterStep === 0) {
         keyPropMesh.rotation.y += dt * 2.5;
         if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 8.5) {
@@ -2647,23 +3098,23 @@
           spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
           spawnTitan('pure', -14, 495, new THREE.Vector3(0, 0, 476));
           spawnTitan('pure', 14, 496, new THREE.Vector3(0, 0, 476));
-          applyTimeOfDay('crimson'); shakeMag = 1.65;
+          applyTimeOfDay('crimson'); shakeMag = 1.85;
           elLightningFlash.style.opacity = '0.92';
           setTimeout(() => { elLightningFlash.style.opacity = '0'; }, 300);
-          spawnSteam(new THREE.Vector3(0, 14, 504), 28, 16, 12, 8, 0xfff3d4, 2.8);
+          breakWallAt(new THREE.Vector3(0, 0, 508), 26, new THREE.Vector3(0, 0, -1));
           activeObjPos.set(0, 0, 444);
           objBeaconGrp.position.set(0, 0, 444);
-          showBanner('⚡ 60M COLOSSAL TITAN BREACHED OUTER SHIGANSHINA!', 'Outer Gate kicked open! Run NORTH to Inner Wall Maria Gate!', 4.4);
+          showBanner('⚡ 60M COLOSSAL TITAN SHATTERED OUTER SHIGANSHINA!', 'The 50m Outer Wall is broken! Run NORTH to Inner Wall Maria Gate!', 4.4);
         }
       } else if (chapterStep === 1) {
         if (Math.hypot(player.pos.x - 0, player.pos.z - 444) < 18) {
           chapterStep = 2;
-          audio.roar(); shakeMag = 1.5;
+          audio.roar(); shakeMag = 1.7;
           spawnTitan('armored', 0, 472, new THREE.Vector3(0, 0, 440));
-          spawnSteam(new THREE.Vector3(0, 10, 444), 22, 12, 9, 6, 0xffe4b8, 2.2);
+          breakWallAt(new THREE.Vector3(0, 0, 440), 26, new THREE.Vector3(0, 0, -1));
           activeObjPos.set(0, 0, 405);
           objBeaconGrp.position.set(0, 0, 405);
-          showBanner('🔥 THE 15M ARMORED TITAN SMASHED INNER WALL MARIA!', 'Sprint NORTH through the Inner Gate to reach the Evacuation Boat!', 4.2);
+          showBanner('🔥 15M ARMORED TITAN SMASHED INNER WALL MARIA!', 'Sprint NORTH through the shattered breach to the Evacuation Boat!', 4.2);
         }
       } else if (Math.hypot(player.pos.x - 0, player.pos.z - 405) < 16) {
         advanceChapter();
@@ -2932,10 +3383,10 @@
     }
   }
 
-  function triggerTitanTransform() {
+  function triggerTitanTransform(wantFounding = null) {
     if (mode !== 'story' && mode !== 'freeroam') return;
     if (!player.canTitan) {
-      showBanner('ATTACK TITAN LOCKED', 'Your 15m Attack Titan awakens in Chapter 4 (Battle of Trost)!', 2.4);
+      showBanner('ATTACK TITAN LOCKED', 'Switch to Freestyle (Tab) or advance to Mission 4 to shift!', 2.4);
       return;
     }
     if (player.isTitan) {
@@ -2946,17 +3397,19 @@
       const ejectH = player.founding ? 96 : 14;
       player.pos.y = Math.max(player.pos.y + ejectH, ejectH);
       player.vel.set(0, player.founding ? 18 : 14, 0);
-      player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
+      player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6;
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, -6, 0)), 22, 6, 7.5, 8, 0xf4f1ec, 2.2);
       audio.reload();
-      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas & Ultrahard Blades Fully Restored!');
+      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas, Ultrahard Blades & 6 Thunder Spears Restored!');
       return;
     }
     if (player.shiftGauge < 100) {
-      showBanner(`ATTACK TITAN ${Math.floor(player.shiftGauge)}%`, 'Fight Titans to finish charging your Shift!');
+      showBanner(`TITAN SHIFT ${Math.floor(player.shiftGauge)}%`, 'Fight Titans to finish charging your Shift!');
       return;
     }
 
+    if (wantFounding !== null) player.founding = wantFounding;
+    player.onHorse = false; horseGrp.visible = false;
     player.isTitan = true;
     player.hookL = null; player.hookR = null;
     player.pos.y = 0; player.vel.set(0, 0, 0);
@@ -2981,8 +3434,8 @@
     spawnSteam(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 24 : 6, 0)), 30, player.founding ? 24 : 9, player.founding ? 18 : 8.5, 9, 0xfff3d4, 2.4);
     spawnSparks(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 30 : 8, 0)), 34, 0xffe45e);
     showBanner(
-      player.founding ? '👑 110M FOUNDING TITAN UNLEASHED!' : '⚡ TATAKAE! 15M ATTACK TITAN UNLEASHED!',
-      player.warHammer ? 'L-Click Hardened Punch • Space Crystal Spikes • F Eject' : 'L-Click Hardened Punch • Space Shockwave Stomp • F Eject'
+      player.founding ? '👑 110M SKELETAL FOUNDING TITAN UNLEASHED!' : '⚡ TATAKAE! 15M ATTACK TITAN UNLEASHED!',
+      player.warHammer ? 'L-Click Hardened Punch • Space Crystal Spikes • F/G Eject' : 'L-Click Hardened Punch • Space Shockwave Stomp • F/G Eject'
     );
   }
 
@@ -3009,6 +3462,7 @@
       spawnCrystalSpikes(player.pos);
       showBanner('💎 WAR HAMMER CRYSTAL SPIKES!', 'Jagged hardened crystal pillars erupt from the earth!');
     }
+    if (player.founding) breakWallAt(player.pos, 45);
     const radius = player.founding ? 88 : (player.warHammer ? 36 : 28);
     for (const t of titans) {
       if (t.dying) continue;
@@ -3053,9 +3507,26 @@
   }
 
   function reloadBlades() {
-    if (!player.canBlade || player.bladeSets <= 0) return;
-    player.bladeSets--; player.bladeDur = 100; audio.reload();
-    showBanner('FRESH ULTRAHARD BLADES', `${player.bladeSets} spare blade sets remaining`);
+    if (!player.canBlade) return;
+    if (player.bladeSets > 0) { player.bladeSets--; player.bladeDur = 100; }
+    player.spears = Math.min(6, player.spears + 2);
+    audio.reload();
+    showBanner('FRESH BLADES & THUNDER SPEARS', `${player.bladeSets} blade sets • ${player.spears} Thunder Spears`);
+  }
+
+  function toggleHorse() {
+    if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
+    player.onHorse = !player.onHorse;
+    if (player.onHorse) {
+      player.hookL = null; player.hookR = null;
+      horseGrp.visible = true;
+      audio.stomp(0.22);
+      showBanner('🐴 SURVEY CORPS WARHORSE MOUNTED!', 'Gallop across Paradis Island at 120 km/h • Press H to Dismount', 2.4);
+    } else {
+      horseGrp.visible = false;
+      player.vel.y = Math.max(player.vel.y, 10);
+      showBanner('DISMOUNTED WARHORSE', 'Ready for ODM aerial combat!', 1.6);
+    }
   }
 
   // =========================================================================
@@ -3071,16 +3542,22 @@
     if (mode !== 'story' && mode !== 'freeroam') return;
     if (!elChapterModal.classList.contains('hidden')) return;
 
-    if (e.code === 'KeyQ' && !e.repeat) fireHook('L');
-    if (e.code === 'KeyE' && !e.repeat) fireHook('R');
-    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) fireHook('BOTH');
-    if (e.code === 'KeyF' && !e.repeat) triggerTitanTransform();
+    if (e.code === 'KeyQ' && !e.repeat) { player.onHorse = false; horseGrp.visible = false; fireHook('L'); }
+    if (e.code === 'KeyE' && !e.repeat) { player.onHorse = false; horseGrp.visible = false; fireHook('R'); }
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) { player.onHorse = false; horseGrp.visible = false; fireHook('BOTH'); }
+    if (e.code === 'KeyF' && !e.repeat) triggerTitanTransform(false);
+    if (e.code === 'KeyG' && !e.repeat) triggerTitanTransform(true);
+    if (e.code === 'KeyT' && !e.repeat) fireThunderSpear();
+    if (e.code === 'KeyH' && !e.repeat) toggleHorse();
+    if (e.code === 'Digit1' && !e.repeat) fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
+    if (e.code === 'Digit2' && !e.repeat) fireSignalFlare(0xff3b3b, 'RED TITAN ALERT');
+    if (e.code === 'KeyX' && !e.repeat) fireWallCannon();
     if (e.code === 'KeyR' && !e.repeat && !player.isTitan) reloadBlades();
     if (e.code === 'KeyC' && !e.repeat) toggleCam();
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'Space' && !e.repeat) {
       if (player.isTitan) triggerTitanStomp();
-      else if (player.onGround) { player.vel.y = 15.5; player.onGround = false; }
+      else if (player.onGround) { player.vel.y = player.onHorse ? 14.5 : 15.5; player.onGround = false; }
     }
   });
 
@@ -3152,6 +3629,19 @@
   bindBtn('btnRetry', () => loadChapter(0));
   bindBtn('btnCam', toggleCam);
   bindBtn('btnMute', toggleMute);
+  bindBtn('btnRepairWalls', () => { repairAllWalls(); toggleChapterModal(); });
+  document.querySelectorAll('.spawn-btn[data-spawn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tType = btn.dataset.spawn;
+      const dist = tType === 'colossal' ? 68 : 44;
+      const sx = player.pos.x - Math.sin(player.yaw) * dist;
+      const sz = player.pos.z - Math.cos(player.yaw) * dist;
+      const t = spawnTitan(tType, sx, sz, new THREE.Vector3(sx, 0, sz));
+      elChapterModal.classList.add('hidden');
+      showBanner(`⚡ ${t.name} SPAWNED!`, 'Realtime battle engaged — watch its special attacks!', 2.6);
+      try { canvas.requestPointerLock(); } catch {}
+    });
+  });
   document.querySelectorAll('.tod-btn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.tod-btn').forEach(b => b.classList.remove('active'));
@@ -3249,12 +3739,18 @@
       mmCtx.fillRect(cx + n.root.position.x * sc - 1.3, cy + n.root.position.z * sc - 1.3, 2.6, 2.6);
     }
 
+    // Glowing Orange Breached Wall Marks on Minimap!
+    for (const br of wallBreaches) {
+      mmCtx.strokeStyle = '#ff6b2b'; mmCtx.lineWidth = 2.0;
+      mmCtx.beginPath(); mmCtx.arc(cx + br.x * sc, cy + br.z * sc, 4.5, 0, Math.PI * 2); mmCtx.stroke();
+    }
+
     // Red Titan Blips
     for (const t of titans) {
       if (t.dying) continue;
-      mmCtx.fillStyle = t.type === 'colossal' ? '#ff2a55' : '#f87171';
+      mmCtx.fillStyle = t.type === 'colossal' ? '#ff2a55' : (t.type === 'beast' ? '#f59e0b' : '#f87171');
       mmCtx.beginPath();
-      mmCtx.arc(cx + t.root.position.x * sc, cy + t.root.position.z * sc, t.type === 'colossal' ? 4.2 : 2.6, 0, Math.PI * 2);
+      mmCtx.arc(cx + t.root.position.x * sc, cy + t.root.position.z * sc, t.type === 'colossal' ? 4.2 : 2.8, 0, Math.PI * 2);
       mmCtx.fill();
     }
 
@@ -3278,48 +3774,52 @@
     mmCtx.restore();
   }
 
-  // Unified Solid-Block Collision Resolver (ALL 3 Walls, 12 Protruding Bastion Walls, Houses, Trees, Rocks, Hills, Pier, Ship!)
+  // Unified Solid-Block Collision Resolver (ALL 3 Walls, 12 Protruding Bastion Walls + Open Breaches, Houses, Trees, Rocks, Hills, Pier, Ship!)
   function resolveSolidWorldCollisions(pos, vel, prevY, pRad, allowWalkOverSmall = false) {
-    // 1. Main Concentric 50m Walls (with open 16m-tall Inner Gate Archways!)
-    for (const wc of wallColliders) {
-      const r = Math.hypot(pos.x, pos.z);
-      if (Math.abs(r - wc.radius) < wc.halfThick + pRad * 0.4) {
-        const ang = (Math.atan2(pos.x, pos.z) + Math.PI * 2) % (Math.PI * 2);
-        const inGate = wc.gateAngles.some(ga => {
-          let d = Math.abs(ang - ga);
-          if (d > Math.PI) d = Math.PI * 2 - d;
-          return d < wc.gateHalfArc;
-        });
-        if (inGate && pos.y < 16 && !allowWalkOverSmall) continue;
-        if (prevY >= wc.height - 1.6 && vel.y <= 0 && pos.y <= wc.height) {
-          pos.y = wc.height; vel.y = 0; player.onGround = true;
-        } else if (pos.y < wc.height - 0.8) {
-          const pushR = r < wc.radius ? wc.radius - wc.halfThick - pRad * 0.4 : wc.radius + wc.halfThick + pRad * 0.4;
-          const invR = r > 0.001 ? 1 / r : 1;
-          pos.x = pos.x * invR * pushR;
-          pos.z = pos.z * invR * pushR;
+    const inWallBreach = wallBreaches.some(br => Math.hypot(pos.x - br.x, pos.z - br.z) < br.r);
+
+    // 1. Main Concentric 50m Walls (with open 16m-tall Inner Gate Archways + Shattered Wall Breaches!)
+    if (!inWallBreach) {
+      for (const wc of wallColliders) {
+        const r = Math.hypot(pos.x, pos.z);
+        if (Math.abs(r - wc.radius) < wc.halfThick + pRad * 0.4) {
+          const ang = (Math.atan2(pos.x, pos.z) + Math.PI * 2) % (Math.PI * 2);
+          const inGate = wc.gateAngles.some(ga => {
+            let d = Math.abs(ang - ga);
+            if (d > Math.PI) d = Math.PI * 2 - d;
+            return d < wc.gateHalfArc;
+          });
+          if (inGate && pos.y < 16 && !allowWalkOverSmall) continue;
+          if (prevY >= wc.height - 1.6 && vel.y <= 0 && pos.y <= wc.height) {
+            pos.y = wc.height; vel.y = 0; player.onGround = true;
+          } else if (pos.y < wc.height - 0.8) {
+            const pushR = r < wc.radius ? wc.radius - wc.halfThick - pRad * 0.4 : wc.radius + wc.halfThick + pRad * 0.4;
+            const invR = r > 0.001 ? 1 / r : 1;
+            pos.x = pos.x * invR * pushR;
+            pos.z = pos.z * invR * pushR;
+          }
         }
       }
-    }
 
-    // 1B. All 12 Protruding Semi-Circular 50m Outlying District Walls (Shiganshina, Trost, Orvud, Utopia, etc.!)
-    for (const dc of districtWallColliders) {
-      const dx = pos.x - dc.cx, dz = pos.z - dc.cz;
-      const dist = Math.hypot(dx, dz);
-      if (Math.abs(dist - dc.r) < dc.halfThick + pRad * 0.4) {
-        const ang = Math.atan2(dx, dz);
-        let rel = ang - dc.baseAng;
-        while (rel > Math.PI) rel -= Math.PI * 2;
-        while (rel < -Math.PI) rel += Math.PI * 2;
-        if (Math.abs(rel) <= Math.PI * 0.51) {
-          if (Math.abs(rel) < dc.outerGateHalfArc && pos.y < 16 && !allowWalkOverSmall) continue; // Walk cleanly through Outer District Gate!
-          if (prevY >= dc.height - 1.6 && vel.y <= 0 && pos.y <= dc.height) {
-            pos.y = dc.height; vel.y = 0; player.onGround = true;
-          } else if (pos.y < dc.height - 0.8) {
-            const pushR = dist < dc.r ? dc.r - dc.halfThick - pRad * 0.4 : dc.r + dc.halfThick + pRad * 0.4;
-            const inv = dist > 0.001 ? 1 / dist : 1;
-            pos.x = dc.cx + dx * inv * pushR;
-            pos.z = dc.cz + dz * inv * pushR;
+      // 1B. All 12 Protruding Semi-Circular 50m Outlying District Walls (Shiganshina, Trost, Orvud, Utopia, etc.!)
+      for (const dc of districtWallColliders) {
+        const dx = pos.x - dc.cx, dz = pos.z - dc.cz;
+        const dist = Math.hypot(dx, dz);
+        if (Math.abs(dist - dc.r) < dc.halfThick + pRad * 0.4) {
+          const ang = Math.atan2(dx, dz);
+          let rel = ang - dc.baseAng;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          if (Math.abs(rel) <= Math.PI * 0.51) {
+            if (Math.abs(rel) < dc.outerGateHalfArc && pos.y < 16 && !allowWalkOverSmall) continue;
+            if (prevY >= dc.height - 1.6 && vel.y <= 0 && pos.y <= dc.height) {
+              pos.y = dc.height; vel.y = 0; player.onGround = true;
+            } else if (pos.y < dc.height - 0.8) {
+              const pushR = dist < dc.r ? dc.r - dc.halfThick - pRad * 0.4 : dc.r + dc.halfThick + pRad * 0.4;
+              const inv = dist > 0.001 ? 1 / dist : 1;
+              pos.x = dc.cx + dx * inv * pushR;
+              pos.z = dc.cz + dz * inv * pushR;
+            }
           }
         }
       }
@@ -3507,8 +4007,9 @@
       return;
     }
 
-    // --- HUMAN EREN YEAGER (BEGINNER ON FOOT -> ODM MASTER!) ---
+    // --- HUMAN EREN YEAGER (ON FOOT, WARHORSE GALLOP, OR TWIN ODM AERIAL MASTER!) ---
     if (player.canTitan) player.shiftGauge = Math.min(100, player.shiftGauge + dt * 2.5);
+    player.hp = Math.min(100, player.hp + dt * 2.2); // Slow Titan-Shifter healing regeneration!
 
     [player.hookL, player.hookR].forEach(h => {
       if (h && h.titan) {
@@ -3527,12 +4028,12 @@
     if (moveDir.lengthSq() > 0) moveDir.normalize();
 
     const hooked = !!(player.hookL || player.hookR);
-    const boosting = !!(player.canODM && keys['Space'] && !player.onGround && player.gas > 0.5);
+    const boosting = !!(player.canODM && !player.onHorse && keys['Space'] && !player.onGround && player.gas > 0.5);
 
     if (player.onGround) {
-      const runSpd = player.canODM ? 17.5 : 15.0;
-      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * runSpd, Math.min(1, dt * 11));
-      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * runSpd, Math.min(1, dt * 11));
+      const runSpd = player.onHorse ? 34.0 : (player.canODM ? 17.5 : 15.0);
+      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * runSpd, Math.min(1, dt * (player.onHorse ? 6.5 : 11)));
+      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * runSpd, Math.min(1, dt * (player.onHorse ? 6.5 : 11)));
       player.gas = Math.min(100, player.gas + dt * 10);
     } else {
       player.vel.addScaledVector(moveDir, (hooked ? 35 : 20) * dt);
@@ -3590,12 +4091,12 @@
 
     resolveSolidWorldCollisions(player.pos, player.vel, prevY, 0.72, false);
 
-    // Supply Crate Refills
+    // Supply Crate Refills (Gas, Blades, Thunder Spears & HP!)
     if (player.canODM) {
       for (const sp of supplyStations) {
-        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100)) {
-          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
-          audio.reload(); showBanner('ODM RESUPPLIED!', 'Gas 100% • 4 Full Ultrahard Blade Sets');
+        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100 || player.spears < 6)) {
+          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.hp = 100;
+          audio.reload(); showBanner('ODM & SPEARS RESUPPLIED!', 'Gas 100% • 4 Blade Sets • 6 Thunder Spears • Full HP');
         }
       }
     }
@@ -3636,9 +4137,26 @@
       }
     }
 
-    // Update Human Eren Pose
+    // Update Human Eren Pose + Galloping Survey Corps Warhorse!
     scout.visible = camMode === '3rd';
-    scout.position.copy(player.pos);
+    horseGrp.visible = player.onHorse && camMode === '3rd';
+    if (player.onHorse) {
+      horseGrp.position.copy(player.pos);
+      horseGrp.rotation.y = player.yaw;
+      const gSpd = Math.hypot(player.vel.x, player.vel.z);
+      if (gSpd > 1.5) {
+        player.horsePhase += dt * (8 + gSpd * 0.35);
+        const gs = Math.sin(player.horsePhase);
+        horseLegs[0].rotation.x = gs * 0.72; horseLegs[1].rotation.x = gs * 0.62;
+        horseLegs[2].rotation.x = -gs * 0.72; horseLegs[3].rotation.x = -gs * 0.62;
+        horseGrp.position.y = player.pos.y + Math.abs(Math.cos(player.horsePhase)) * 0.22;
+      } else {
+        horseLegs.forEach(l => { l.rotation.x = THREE.MathUtils.lerp(l.rotation.x, 0, dt * 8); });
+      }
+      scout.position.set(player.pos.x, horseGrp.position.y + 1.38, player.pos.z);
+    } else {
+      scout.position.copy(player.pos);
+    }
     scout.rotation.y = player.yaw;
     scout.rotation.x = THREE.MathUtils.lerp(scout.rotation.x, player.onGround ? -moveDir.length() * 0.14 : -Math.min(0.65, spd * 0.018), Math.min(1, dt * 10));
     if (player.slashT > 0) {
@@ -3716,38 +4234,153 @@
       }
 
       const distToPlayer = t.root.position.distanceTo(player.pos);
-      const goal = distToPlayer < 65 ? player.pos : t.patrolCenter;
+      const aggroRange = (t.type === 'beast' || t.type === 'cart') ? 195 : (t.type === 'colossal' ? 160 : 88);
+      const goal = distToPlayer < aggroRange ? player.pos : t.patrolCenter;
       const dx = goal.x - t.root.position.x, dz = goal.z - t.root.position.z;
       const dist = Math.hypot(dx, dz);
       const targetYaw = Math.atan2(dx, dz);
       let diff = targetYaw - t.root.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      t.root.rotation.y += diff * Math.min(1, dt * 2.2);
+      t.root.rotation.y += diff * Math.min(1, dt * 2.5);
+      const tFwd = new THREE.Vector3(Math.sin(t.root.rotation.y), 0, Math.cos(t.root.rotation.y));
+
+      // Jaw Titan aerial jump gravity!
+      if (t.root.position.y > 0 || t.leapVelY > 0) {
+        t.leapVelY -= 26 * dt;
+        t.root.position.y += t.leapVelY * dt;
+        if (t.root.position.y <= 0) { t.root.position.y = 0; t.leapVelY = 0; audio.stomp(0.25); }
+      }
+
+      // === REALTIME TELEGRAPHED TITAN ATTACKS FOR ALL 9 TITAN TYPES! ===
+      if (t.atkCd > 0) t.atkCd -= dt;
+      if (t.atkState !== 'idle') {
+        t.atkTimer += dt;
+        if (t.atkState === 'colossal_kick') {
+          // 60m Colossal Titan Wall-Shattering Kick!
+          t.rightLeg.rotation.x = t.atkTimer < 0.75 ? -1.15 * (t.atkTimer / 0.75) : 1.05;
+          if (t.atkTimer >= 0.75 && !t.atkHitDone) {
+            t.atkHitDone = true;
+            const kickPt = t.root.position.clone().addScaledVector(tFwd, 24);
+            const broke = breakWallAt(kickPt, 34, tFwd);
+            if (!broke) {
+              audio.stomp(0.9); shakeMag = Math.max(shakeMag, 1.3);
+              spawnSteam(kickPt.clone().add(new THREE.Vector3(0, 6, 0)), 22, 14, 10, 7, 0xe8dfd2, 2.2);
+            }
+            if (distToPlayer < 36) damagePlayer(32, tFwd.clone().multiplyScalar(32).add(new THREE.Vector3(0, 18, 0)), '🦶 60M COLOSSAL KICK!', 'Huge shockwave blast!');
+          }
+          if (t.atkTimer >= 1.55) { t.atkState = 'idle'; t.rightLeg.rotation.x = 0; t.atkCd = 5.5; }
+          continue;
+        } else if (t.atkState === 'colossal_steam') {
+          // 60m Colossal Scorching Steam Blast!
+          if (Math.random() < 0.85) spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, 24, 0)), 4, 24, 16, 10, 0xfff8eb, 2.4);
+          if (t.atkTimer >= 0.45 && !t.atkHitDone) {
+            t.atkHitDone = true; audio.roar(); shakeMag = Math.max(shakeMag, 1.1);
+            if (distToPlayer < 48) {
+              const push = player.pos.clone().sub(t.root.position).normalize().multiplyScalar(38);
+              push.y = 18;
+              damagePlayer(22, push, '💨 COLOSSAL SCORCHING STEAM!', 'Blasted away by boiling Titan steam!');
+            }
+          }
+          if (t.atkTimer >= 1.8) { t.atkState = 'idle'; t.atkCd = 5.0; }
+          continue;
+        } else if (t.atkState === 'armored_charge') {
+          // 15m Armored Titan Bull-Rush Wall-Breaking Tackle!
+          t.torso.rotation.x = 0.62; t.leftArm.rotation.x = -0.9; t.rightArm.rotation.x = -0.9;
+          t.root.position.addScaledVector(tFwd, 28 * dt);
+          if (Math.random() < 0.6) spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, 2, 0)), 2, 4, 4, 3, 0xd6cfc2, 0.9);
+          breakWallAt(t.root.position.clone().addScaledVector(tFwd, 8), 22, tFwd);
+          if (!t.atkHitDone && distToPlayer < 13) {
+            t.atkHitDone = true;
+            damagePlayer(28, tFwd.clone().multiplyScalar(34).add(new THREE.Vector3(0, 15, 0)), '🛡️ ARMORED TITAN TACKLE!', 'Reiner charged straight through!');
+          }
+          if (t.atkTimer >= 1.45) { t.atkState = 'idle'; t.atkCd = 4.2; }
+          continue;
+        } else if (t.atkState === 'beast_throw') {
+          // 17m Beast Titan Supersonic Boulder Barrage!
+          t.rightArm.rotation.x = t.atkTimer < 0.7 ? -2.2 * (t.atkTimer / 0.7) : 1.3;
+          if (t.atkTimer >= 0.7 && !t.atkHitDone) {
+            t.atkHitDone = true; audio.roar(); audio.titanPunch();
+            const handPos = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.72, 0)).addScaledVector(tFwd, 4);
+            for (let ri = 0; ri < 4; ri++) {
+              const targetLead = player.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, 1.5, (Math.random() - 0.5) * 14));
+              spawnEnemyProjectile('beast_rock', handPos, targetLead, 84 + Math.random() * 14);
+            }
+            showBanner('🪨 BEAST TITAN PITCHED BOULDERS!!', 'Zeke hurled a supersonic rock barrage — TAKE COVER OR DODGE!', 2.2);
+          }
+          if (t.atkTimer >= 1.35) { t.atkState = 'idle'; t.atkCd = 4.6; }
+          continue;
+        } else if (t.atkState === 'warhammer_spikes') {
+          // 15m War Hammer Titan Ground Crystal Spike Eruption!
+          t.rightArm.rotation.x = t.atkTimer < 0.6 ? -2.0 : 1.1;
+          if (t.atkTimer >= 0.6 && !t.atkHitDone) {
+            t.atkHitDone = true; audio.stomp(0.6);
+            spawnCrystalSpikes(player.pos.clone());
+            if (distToPlayer < 45) damagePlayer(22, new THREE.Vector3(0, 18, 0), '💎 WAR HAMMER CRYSTAL ERUPTION!', 'Hardened spikes burst from the ground!');
+          }
+          if (t.atkTimer >= 1.3) { t.atkState = 'idle'; t.atkCd = 4.5; }
+          continue;
+        } else if (t.atkState === 'melee_slam') {
+          // Pure / Abnormal / Female / Jaw Realtime Slam or Hardened Kick!
+          const isKick = t.type === 'female';
+          if (isKick) t.rightLeg.rotation.x = t.atkTimer < 0.5 ? -1.0 : 1.15;
+          else { t.rightArm.rotation.x = t.atkTimer < 0.55 ? -2.1 : 1.05; t.leftArm.rotation.x = t.atkTimer < 0.55 ? -1.8 : 0.9; }
+          if (t.atkTimer >= 0.55 && !t.atkHitDone) {
+            t.atkHitDone = true; audio.stomp(0.35);
+            const hitPos = t.root.position.clone().addScaledVector(tFwd, 5.5 * t.scale);
+            spawnSteam(hitPos.clone().add(new THREE.Vector3(0, 1.5, 0)), 8, 4, 4.5, 4, 0xd6cfc2, 1.1);
+            if (player.pos.distanceTo(hitPos) < 6.5 * t.scale + 3.5 && player.pos.y < t.height * 0.85) {
+              damagePlayer(isKick ? 26 : 18, tFwd.clone().multiplyScalar(24).add(new THREE.Vector3(0, 14, 0)), isKick ? '🦵 FEMALE TITAN HARDENED KICK!' : '👊 TITAN GROUND SLAM!', 'Attack from behind the Nape!');
+            }
+          }
+          if (t.atkTimer >= 1.15) { t.atkState = 'idle'; t.rightLeg.rotation.x = 0; t.atkCd = t.type === 'jaw' ? 2.2 : 3.2; }
+          continue;
+        }
+      }
+
+      // Trigger Realtime Attacks based on Titan Type & Range!
+      if (t.atkCd <= 0) {
+        if (t.type === 'colossal') {
+          // Check if near ANY unbroken 50m Wall segment -> KICK & BREAK THE WALL IN REALTIME!!
+          const nearWall = wallSegments.some(seg => !seg.broken && Math.hypot(seg.cx - t.root.position.x, seg.cz - t.root.position.z) < 38);
+          if (nearWall && distToPlayer < 165) {
+            t.atkState = 'colossal_kick'; t.atkTimer = 0; t.atkHitDone = false;
+            continue;
+          } else if (distToPlayer < 46) {
+            t.atkState = 'colossal_steam'; t.atkTimer = 0; t.atkHitDone = false;
+            continue;
+          }
+        } else if (t.type === 'armored' && distToPlayer < 58 && distToPlayer > 14) {
+          t.atkState = 'armored_charge'; t.atkTimer = 0; t.atkHitDone = false; audio.roar();
+          continue;
+        } else if (t.type === 'beast' && distToPlayer < 190 && distToPlayer > 22) {
+          t.atkState = 'beast_throw'; t.atkTimer = 0; t.atkHitDone = false;
+          continue;
+        } else if (t.type === 'cart' && distToPlayer < 150) {
+          t.atkCd = 2.9; audio.titanPunch();
+          const turretPos = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.85, 0));
+          spawnEnemyProjectile('cart_shell', turretPos, player.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 92);
+        } else if (t.type === 'warhammer' && distToPlayer < 52) {
+          t.atkState = 'warhammer_spikes'; t.atkTimer = 0; t.atkHitDone = false;
+          continue;
+        } else if (t.type === 'jaw' && distToPlayer < 38 && distToPlayer > 8 && t.root.position.y <= 0.1) {
+          t.leapVelY = 17.5; t.atkCd = 2.8; audio.roar();
+          t.root.position.addScaledVector(tFwd, 9);
+        } else if (distToPlayer < 6.8 * t.scale + 4.5) {
+          t.atkState = 'melee_slam'; t.atkTimer = 0; t.atkHitDone = false;
+          continue;
+        }
+      }
 
       if (dist > 6.5 * t.scale) {
         const step = t.speed * dt;
         t.root.position.x += Math.sin(t.root.rotation.y) * step;
         t.root.position.z += Math.cos(t.root.rotation.y) * step;
-        t.phase += dt * (t.type === 'abnormal' ? 6.8 : 3.2);
+        t.phase += dt * (t.type === 'abnormal' || t.type === 'jaw' || t.type === 'cart' ? 7.2 : 3.2);
         const s = Math.sin(t.phase);
         t.leftLeg.rotation.x = s * 0.58; t.rightLeg.rotation.x = -s * 0.58;
         t.leftArm.rotation.x = -s * 0.52; t.rightArm.rotation.x = s * 0.52;
-        t.pelvis.position.y = 6.2 * t.scale + Math.abs(Math.cos(t.phase)) * 0.48 * t.scale;
-      }
-
-      // Swipe knockback if human Eren lingers right in front of Titan's mouth
-      if (!player.isTitan && player.invulnT <= 0 && player.slashT <= 0 && distToPlayer < 4.5 * t.scale && Math.abs(player.pos.y - t.height * 0.55) < 4.5 * t.scale) {
-        const toP = player.pos.clone().sub(t.root.position).normalize();
-        const tFwd = new THREE.Vector3(Math.sin(t.root.rotation.y), 0, Math.cos(t.root.rotation.y));
-        if (toP.dot(tFwd) > 0.35) {
-          player.invulnT = 1.6; player.hookL = null; player.hookR = null;
-          player.vel.copy(tFwd).multiplyScalar(20).add(new THREE.Vector3(0, 13, 0));
-          audio.roar(); shakeMag = 0.8;
-          elDamageFlash.style.opacity = '0.85';
-          setTimeout(() => { elDamageFlash.style.opacity = '0'; }, 280);
-          showBanner('TITAN SWIPE!', 'Attack from BEHIND to sever the Nape safely!');
-        }
+        t.pelvis.position.y = (t.type === 'cart' ? 3.8 : 6.2) * t.scale + Math.abs(Math.cos(t.phase)) * 0.48 * t.scale;
       }
     }
   }
@@ -3855,33 +4488,43 @@
 
     // HUD Text & Gauges
     const ch = CHAPTERS[curChapterIdx];
-    const erenHeightLbl = player.isTitan ? (player.founding ? '110M FOUNDING TITAN' : '15.0M ATTACK TITAN') : (player.ageStage === 'child' ? '1.30M ON FOOT' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT'));
-    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'EREN (1.83M)' : ch.rank;
+    const erenHeightLbl = player.isTitan
+      ? (player.founding ? '110M FOUNDING TITAN' : '15.0M ATTACK TITAN')
+      : (player.onHorse ? '🐴 WARHORSE (1.83M)' : (player.ageStage === 'child' ? '1.30M ON FOOT' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT')));
+    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'FREESTYLE' : ch.rank;
     document.getElementById('hudForm').textContent = erenHeightLbl;
+    const elHp = document.getElementById('hudHp');
+    if (elHp) {
+      const hpPct = Math.round(player.hp);
+      elHp.textContent = `${hpPct}%`;
+      elHp.className = hpPct > 45 ? 'mono emerald' : 'mono danger';
+    }
     document.getElementById('hudZone').textContent = getZoneName(player.pos.x, player.pos.z);
-    document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREE ROAM' : `${ch.id} / 10`;
+    document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREESTYLE' : `M${ch.id} / 10`;
     document.getElementById('hudTitansLeft').textContent = String(titans.filter(t => !t.dying).length);
     document.getElementById('hudScore').textContent = score.toLocaleString();
     document.getElementById('hudSpeed').textContent = String(Math.round(spd * 3.6));
 
     document.getElementById('hudGasVal').textContent = player.canODM ? `${Math.round(player.gas)}%` : 'LOCKED';
     document.getElementById('barGas').style.width = player.canODM ? `${player.gas}%` : '0%';
-    document.getElementById('gasHint').textContent = player.canODM ? 'HOLD SHIFT / R-CLICK GRAPPLE • SPACE BOOST' : 'UNLOCKS IN CHAPTER 3 (104TH CADET)';
+    document.getElementById('gasHint').textContent = player.canODM ? 'SHIFT / R-CLICK GRAPPLE • SPACE BOOST • H HORSE' : 'SWITCH TO FREESTYLE (TAB) FOR ALL GEAR';
 
     document.getElementById('hudBladeVal').textContent = player.canBlade ? `${Math.round(player.bladeDur)}%` : 'LOCKED';
     document.getElementById('barBlade').style.width = player.canBlade ? `${player.bladeDur}%` : '0%';
     document.getElementById('hudBladeSets').textContent = player.canBlade ? `(×${player.bladeSets})` : '';
-    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK NAPE SLASH • R SWAP BLADES' : 'UNLOCKS IN CHAPTER 3 (104TH CADET)';
+    const elSpears = document.getElementById('hudSpears');
+    if (elSpears) elSpears.textContent = String(player.spears);
+    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK SLASH • T THUNDER SPEAR • R RELOAD' : 'SWITCH TO FREESTYLE (TAB) FOR ALL GEAR';
 
     const shiftPct = Math.round(player.shiftGauge);
-    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
+    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ 110M RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
     document.getElementById('barShift').style.width = player.canTitan ? `${shiftPct}%` : '0%';
     const shiftCard = document.getElementById('titanShiftCard');
     shiftCard.classList.toggle('ready', player.canTitan && !player.isTitan && shiftPct >= 100);
     shiftCard.classList.toggle('active-titan', player.isTitan);
     document.getElementById('shiftHint').innerHTML = !player.canTitan
-      ? 'AWAKENS IN CHAPTER 4 (TROST)'
-      : (player.isTitan ? (player.warHammer ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd> EJECT' : 'L-CLICK PUNCH • SPACE STOMP • <kbd>F</kbd> EJECT') : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE'));
+      ? 'SWITCH TO FREESTYLE (TAB) OR MISSION 4'
+      : (player.isTitan ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd>/<kbd>G</kbd> EJECT' : (shiftPct >= 100 ? '⚡ <kbd>F</kbd> 15M ATTACK • <kbd>G</kbd> 110M FOUNDING!' : 'SLAY TITANS TO CHARGE'));
 
     // Story Objective Card (All 10 Chapters: Birth 835 -> Death 854)
     if (mode === 'story') {
@@ -3929,10 +4572,10 @@
         document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
       }
     } else {
-      document.getElementById('objChapterTitle').textContent = 'PARADIS ISLAND • OPEN WORLD';
-      document.getElementById('objTitle').textContent = 'Free Roam All 3 Walls & Ocean';
-      document.getElementById('objDesc').textContent = 'Press Tab anytime to jump to any of Eren\'s 10 Life Chapters (835–854)!';
-      document.getElementById('objProgress').textContent = `Titans Slain: ${kills}`;
+      document.getElementById('objChapterTitle').textContent = 'PARADIS ISLAND • FREESTYLE SANDBOX';
+      document.getElementById('objTitle').textContent = 'Explore Freely • All 9 Titan Types Live';
+      document.getElementById('objDesc').textContent = 'Press Tab anytime to accept any of 10 Missions, spawn any Titan, or repair broken walls!';
+      document.getElementById('objProgress').textContent = `Titans Slain: ${kills} • Breaches: ${wallBreaches.length}`;
       document.getElementById('objDist').textContent = getZoneName(player.pos.x, player.pos.z);
     }
 
@@ -3957,6 +4600,11 @@
     oceanTex.offset.x = Math.sin(elapsed * 0.3) * 0.02;
     surfLine.material.opacity = 0.35 + Math.sin(elapsed * 2.4) * 0.2;
     for (let wi = 0; wi < windmills.length; wi++) windmills[wi].rotation.z -= rawDt * 0.72;
+    // Marleyan Airship / Zeppelin orbiting smoothly high above Paradis Island!
+    const airAng = elapsed * 0.055;
+    airshipGrp.position.set(Math.cos(airAng) * 340, 148 + Math.sin(elapsed * 0.6) * 4, Math.sin(airAng) * 340);
+    airshipGrp.rotation.y = -airAng;
+
     supplyRings.forEach((r, idx) => r.scale.setScalar(0.92 + Math.sin(elapsed * 3.2 + idx) * 0.12));
     if (objBeaconGrp.visible) objRingMesh.scale.setScalar(0.9 + Math.sin(elapsed * 4) * 0.14);
 
@@ -3966,6 +4614,8 @@
     }
     updateNpcs(rawDt, elapsed);
     updateTitans(dt);
+    updateProjectiles(rawDt);
+    updateRubble(rawDt);
     updateParticles(rawDt);
     updateCrystalSpikes(rawDt);
     updateCameraAndHUD(rawDt, elapsed);
@@ -3974,28 +4624,36 @@
   }
   requestAnimationFrame(animate);
 
-  // Clean verification/preview query hooks (?cover=1 | ?cover=birth | ?cover=trost | ?cover=rumbling | ?cover=harbor)
+  // Clean verification/preview query hooks (?cover=1 | ?cover=breach | ?cover=titans | ?cover=trost | ?cover=rumbling)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
-  } else if (coverMode === 'birth') {
-    loadChapter(0); elLockPrompt.classList.add('hidden');
-    player.pos.set(-10, 0, 462); player.yaw = Math.PI - 0.3;
+  } else if (coverMode === 'breach') {
+    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
+    player.pos.set(0, 16, 468); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.04;
+    breakWallAt(new THREE.Vector3(0, 0, 508), 32, new THREE.Vector3(0, 0, -1));
+  } else if (coverMode === 'titans') {
+    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
+    clearAllTitans();
+    // Showcase ALL Titan Shifters in one dramatic outer-plains lineup + Eren on Warhorse firing Thunder Spears!
+    spawnTitan('beast', -26, 615, new THREE.Vector3(-26, 0, 615));
+    spawnTitan('armored', -10, 608, new THREE.Vector3(-10, 0, 608));
+    spawnTitan('female', 6, 608, new THREE.Vector3(6, 0, 608));
+    spawnTitan('warhammer', 22, 612, new THREE.Vector3(22, 0, 612));
+    spawnTitan('jaw', -16, 594, new THREE.Vector3(-16, 0, 594));
+    spawnTitan('cart', 14, 594, new THREE.Vector3(14, 0, 594));
+    player.pos.set(0, 0, 565); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.02;
+    toggleHorse();
+    fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
   } else if (coverMode === 'trost') {
     loadChapter(3); elLockPrompt.classList.add('hidden');
     chapterStep = 2; carryingBoulder = true;
     player.pos.set(0, 0, 294); player.yaw = Math.PI;
-    triggerTitanTransform();
+    triggerTitanTransform(false);
   } else if (coverMode === 'rumbling') {
     loadChapter(8); elLockPrompt.classList.add('hidden');
     player.pos.set(0, 0, 560); player.yaw = Math.PI;
-    triggerTitanTransform();
+    triggerTitanTransform(true);
     triggerTitanStomp();
-  } else if (coverMode === 'harbor') {
-    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    player.pos.set(4, 3, 718); player.yaw = Math.PI; player.pitch = -0.05;
-  } else if (coverMode === 'ending') {
-    loadChapter(9); elLockPrompt.classList.add('hidden');
-    player.pos.set(-50, 0, 396); player.yaw = 0.72;
   }
 })();
