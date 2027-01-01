@@ -506,51 +506,51 @@
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 1650);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 2400);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xffc178, 3.1);
-  sunLight.position.set(110, 88, 85);
+  sunLight.position.set(140, 110, 105);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
   sunLight.shadow.mapSize.height = 2048;
   sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 520;
-  sunLight.shadow.camera.left = -180;
-  sunLight.shadow.camera.right = 180;
-  sunLight.shadow.camera.top = 180;
-  sunLight.shadow.camera.bottom = -180;
+  sunLight.shadow.camera.far = 680;
+  sunLight.shadow.camera.left = -220;
+  sunLight.shadow.camera.right = 220;
+  sunLight.shadow.camera.top = 220;
+  sunLight.shadow.camera.bottom = -220;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
   const skyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1380, 32, 20),
+    new THREE.SphereGeometry(2100, 32, 20),
     new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
   );
   scene.add(skyMesh);
 
-  let sunOffset = new THREE.Vector3(110, 88, 85);
+  let sunOffset = new THREE.Vector3(140, 110, 105);
   const TOD_PRESETS = {
     golden: {
       top: '#172c52', mid: '#637ea6', horizon: '#eb9b54', sunCol: '#ffdf9e',
-      fogCol: 0xb68b67, fogDensity: 0.0014,
-      sunHex: 0xffc178, sunInt: 3.1, sunPos: [110, 84, 85],
+      fogCol: 0xb68b67, fogDensity: 0.00095,
+      sunHex: 0xffc178, sunInt: 3.1, sunPos: [140, 105, 105],
       hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.46, exp: 1.05,
     },
     overcast: {
       top: '#1f2937', mid: '#4b5563', horizon: '#8894a2', sunCol: '#d6e2f0',
-      fogCol: 0x677280, fogDensity: 0.0021,
-      sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [75, 130, 55],
+      fogCol: 0x677280, fogDensity: 0.00145,
+      sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [95, 150, 75],
       hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.65, exp: 0.98,
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.0017,
-      sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-125, 62, 95],
+      fogCol: 0x7c2f1f, fogDensity: 0.00115,
+      sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-145, 76, 115],
       hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
     },
   };
@@ -633,16 +633,16 @@
   const oceanMat = new THREE.MeshStandardMaterial({
     map: oceanTex, color: 0x1680a6, roughness: 0.18, metalness: 0.32, envMapIntensity: 1.35,
   });
-  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), oceanMat);
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200), oceanMat);
   oceanMesh.rotation.x = -Math.PI / 2;
   oceanMesh.position.y = -0.35;
   oceanMesh.receiveShadow = true;
   scene.add(oceanMesh);
 
-  // Paradis Island Landmass (Radius 425m lush grassy island + sandy southern coastline!)
-  const ISLAND_R = 425;
+  // EXPANDED PARADIS ISLAND LANDMASS (1.44 KILOMETERS ACROSS — Real Vast Wilderness Beyond Wall Maria!)
+  const ISLAND_R = 720;
   const sandRim = new THREE.Mesh(
-    new THREE.CircleGeometry(ISLAND_R + 22, 64),
+    new THREE.CircleGeometry(ISLAND_R + 30, 72),
     new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92, envMapIntensity: 0.28 })
   );
   sandRim.rotation.x = -Math.PI / 2;
@@ -651,7 +651,7 @@
   scene.add(sandRim);
 
   const islandGround = new THREE.Mesh(
-    new THREE.CircleGeometry(ISLAND_R - 8, 64),
+    new THREE.CircleGeometry(ISLAND_R - 10, 72),
     new THREE.MeshStandardMaterial({ map: grassTex.map, bumpMap: grassTex.bump, bumpScale: 0.35, roughness: 0.94, envMapIntensity: 0.22 })
   );
   islandGround.rotation.x = -Math.PI / 2;
@@ -659,14 +659,22 @@
   islandGround.receiveShadow = true;
   scene.add(islandGround);
 
-  // White shimmering surf line along the Southern Ocean Beach (z ≈ 428)
+  // White shimmering surf line along the Southern Ocean Beach (z ≈ 725)
   const surfLine = new THREE.Mesh(
-    new THREE.RingGeometry(ISLAND_R + 14, ISLAND_R + 21, 64),
+    new THREE.RingGeometry(ISLAND_R + 18, ISLAND_R + 28, 72),
     new THREE.MeshBasicMaterial({ color: 0xdbf8ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
   );
   surfLine.rotation.x = -Math.PI / 2;
   surfLine.position.y = -0.05;
   scene.add(surfLine);
+
+  // Rolling emerald hills beyond Wall Maria (so the Ocean is hidden beyond the distant hills until Chapter 7!)
+  const outerHillMat = new THREE.MeshStandardMaterial({ color: 0x3b562a, roughness: 0.96, envMapIntensity: 0.2 });
+  [[-120, 560, 95, 28], [130, 575, 105, 32], [-220, 510, 88, 26], [215, 520, 92, 29], [0, 610, 75, 16]].forEach(([hx, hz, hr, hh]) => {
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(hr, hh, 10), outerHillMat);
+    hill.position.set(hx, hh * 0.42, hz); hill.scale.set(1.3, 1, 1.1); hill.receiveShadow = true;
+    scene.add(hill);
+  });
 
   // Cobblestone plazas for Mitras (Center), Trost (South Rose), Shiganshina (South Maria)
   function addPlaza(x, z, w, d) {
@@ -676,14 +684,14 @@
     m.receiveShadow = true;
     scene.add(m);
   }
-  addPlaza(0, 0, 118, 118);       // Mitras Royal Capital (Wall Sina)
-  addPlaza(0, 188, 116, 86);      // Trost District (Wall Rose South)
-  addPlaza(0, 304, 118, 96);      // Shiganshina District (Wall Maria South)
-  addPlaza(120, -45, 76, 68);     // 104th Cadet Training Grounds
+  addPlaza(0, 0, 128, 128);       // Mitras Royal Capital (Wall Sina)
+  addPlaza(0, 260, 124, 96);      // Trost District (Wall Rose South)
+  addPlaza(0, 424, 126, 108);     // Shiganshina District (Wall Maria South)
+  addPlaza(175, -65, 84, 74);     // 104th Cadet Training Grounds
 
   // Colliders & ODM Grapple Targets across the entire island!
-  const buildings = [];     // { minX, maxX, minZ, maxZ, roofY }
-  const wallColliders = []; // { cx, cz, r, halfThick, h, gateAngles: number[] }
+  const buildings = [];
+  const wallColliders = [];
   const grappleMeshes = [];
   const worldAnchors = [];
 
@@ -696,8 +704,8 @@
     worldAnchors.push(new THREE.Vector3(cx, ah, cz + d * 0.5));
   }
 
-  // --- BUILD THE THREE CONCENTRIC WALLS: SINA (85m), ROSE (185m), MARIA (310m) ---
-  const R_SINA = 85, R_ROSE = 185, R_MARIA = 310;
+  // --- THREE CONCENTRIC 50-METER CANON WALLS: SINA (120m), ROSE (260m), MARIA (440m) ---
+  const R_SINA = 120, R_ROSE = 260, R_MARIA = 440;
 
   function buildConcentricWall(radius, height, thick, segments, gateIndices) {
     const segArc = (Math.PI * 2) / segments;
@@ -711,10 +719,10 @@
 
       if (gateIndices.includes(i)) {
         gateAngles.push(ang);
-        // Gate Arch Top Bridge (24m tall archway so even Titans & Eren can pass underneath!)
-        const topH = height - 24;
+        // True Canon 15m-tall Gate Archway (15m Titans just barely fit under!)
+        const topH = height - 16;
         const arch = new THREE.Mesh(new THREE.BoxGeometry(segLen, topH, thick), wallMat);
-        arch.position.set(cx, 24 + topH * 0.5, cz);
+        arch.position.set(cx, 16 + topH * 0.5, cz);
         arch.rotation.y = ang;
         arch.castShadow = true; arch.receiveShadow = true;
         scene.add(arch); grappleMeshes.push(arch);
@@ -729,10 +737,9 @@
       scene.add(seg); grappleMeshes.push(seg);
       worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
 
-      // Top battlement cannon on every 3rd segment
       if (i % 3 === 0) {
-        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 4.6, 10), ironMat);
-        cannon.position.set(cx, height + 1.2, cz);
+        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 3.6, 10), ironMat);
+        cannon.position.set(cx, height + 1.0, cz);
         cannon.rotation.y = ang;
         cannon.rotation.x = Math.PI * 0.5;
         scene.add(cannon);
@@ -741,12 +748,12 @@
     wallColliders.push({ radius, halfThick: thick * 0.5 + 0.8, height, gateAngles, gateHalfArc: segArc * 0.52 });
   }
 
-  // Gate at South (i=0 -> ang=0 -> z=+R), East, North, West — ALL 3 CANON WALLS ARE 50.0 METERS TALL!
-  buildConcentricWall(R_SINA, 50, 12, 24, [0, 6, 12, 18]);
-  buildConcentricWall(R_ROSE, 50, 13, 32, [0, 8, 16, 24]);
-  buildConcentricWall(R_MARIA, 50, 14, 40, [0, 10, 20, 30]);
+  // ALL 3 CANON WALLS ARE EXACTLY 50.0 METERS TALL!
+  buildConcentricWall(R_SINA, 50, 12, 28, [0, 7, 14, 21]);
+  buildConcentricWall(R_ROSE, 50, 14, 36, [0, 9, 18, 27]);
+  buildConcentricWall(R_MARIA, 50, 16, 48, [0, 12, 24, 36]);
 
-  // --- HELPER: REAL 1:1 CANON MEDIEVAL HOUSES (8m-11m walls + 3m-4m terracotta roofs = dwarfed 5x by 50m Wall Maria!) ---
+  // --- TRUE 1:1 CANON MEDIEVAL HOUSES (6.8m-9.2m walls + 2.6m-3.6m roofs = 9.5m-12.5m, dwarfed 5x by 50m Wall Maria!) ---
   function createHouse(x, z, w, d, h, style = 'normal') {
     const grp = new THREE.Group();
     grp.position.set(x, 0, z);
@@ -758,7 +765,7 @@
     body.castShadow = true; body.receiveShadow = true;
     grp.add(body); grappleMeshes.push(body);
 
-    const roofH = Math.min(4.8, Math.max(2.6, Math.min(w, d) * 0.34));
+    const roofH = Math.min(3.8, Math.max(2.4, Math.min(w, d) * 0.3));
     const rMat = style === 'royal' ? new THREE.MeshStandardMaterial({ color: 0x2d4e78, roughness: 0.55 }) : (Math.random() < 0.78 ? roofMat : darkRoofMat);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.54, roofH, 4), rMat);
     roof.rotation.y = Math.PI * 0.25;
@@ -770,129 +777,124 @@
     registerBoxCollider(x, z, w, d, h + roofH * 0.34);
   }
 
-  // 1. MITRAS ROYAL CAPITAL (Center of Wall Sina — real 1:1 proportions)
-  const palace = new THREE.Mesh(new THREE.BoxGeometry(28, 18, 24), marbleMat);
-  palace.position.set(0, 9, -18); palace.castShadow = true; palace.receiveShadow = true;
+  // 1. MITRAS ROYAL CAPITAL (Center of Wall Sina)
+  const palace = new THREE.Mesh(new THREE.BoxGeometry(26, 16, 22), marbleMat);
+  palace.position.set(0, 8, -22); palace.castShadow = true; palace.receiveShadow = true;
   scene.add(palace); grappleMeshes.push(palace);
-  registerBoxCollider(0, -18, 28, 24, 19);
-  const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
-  palaceDome.position.set(0, 18, -18); palaceDome.castShadow = true;
+  registerBoxCollider(0, -22, 26, 22, 17);
+  const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(8.5, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
+  palaceDome.position.set(0, 16, -22); palaceDome.castShadow = true;
   scene.add(palaceDome);
-  [[-36, -24, 12, 11, 10], [36, -24, 12, 11, 10], [-38, 16, 13, 11, 9.5], [38, 16, 13, 11, 9.5], [-24, 44, 12, 11, 9], [24, 44, 12, 11, 9]]
+  [[-38, -26, 11, 10, 8.5], [38, -26, 11, 10, 8.5], [-40, 16, 12, 10, 8.2], [40, 16, 12, 10, 8.2], [-24, 48, 11, 10, 7.8], [24, 48, 11, 10, 7.8]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'royal'));
 
-  // 2. TROST DISTRICT (Wall Rose South — authentic 8m-11m 2-3 story houses dwarfed by 50m Wall Rose & 15m Titans!)
+  // 2. TROST DISTRICT (Wall Rose South — z in [228..296])
   [
-    [-26, 162, 12, 10, 9], [-46, 166, 13, 11, 10.5], [26, 162, 12, 11, 9.5], [46, 166, 13, 11, 8.5],
-    [-26, 190, 11, 11, 11], [-46, 194, 13, 11, 9], [26, 190, 12, 11, 10], [46, 194, 13, 11, 11.5],
-    [-28, 218, 12, 11, 8.5], [28, 218, 12, 11, 9.5],
+    [-24, 232, 11, 9.5, 7.5], [-44, 236, 12, 10, 8.6], [24, 232, 11, 10, 8.0], [44, 236, 12, 10, 7.4],
+    [-24, 258, 10.5, 10, 9.0], [-44, 262, 12, 10, 7.6], [24, 258, 11, 10, 8.4], [44, 262, 12, 10, 9.2],
+    [-26, 286, 11, 10, 7.4], [26, 286, 11, 10, 8.2],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-  // 3. SHIGANSHINA DISTRICT (Wall Maria South — authentic 8m-11m medieval houses dwarfed 5x by 50m Wall Maria & 60m Colossal!)
-  createHouse(-25, 294, 11, 10, 8.2, 'yeager'); // The Yeager Family Home (2-story ~11m with roof!)
+  // 3. SHIGANSHINA DISTRICT (Wall Maria South — z in [386..466])
+  createHouse(-22, 412, 10, 9, 7.2, 'yeager'); // The Yeager Family Home (~9.8m total with roof!)
   [
-    [-46, 270, 12, 11, 9.2], [-25, 268, 11, 10, 8.6], [25, 268, 12, 11, 10.2], [46, 270, 12, 11, 8.8],
-    [-46, 296, 13, 11, 10.8], [46, 296, 13, 11, 10.0],
-    [-26, 324, 12, 11, 9.0], [-48, 326, 13, 11, 9.8], [26, 324, 12, 11, 10.5], [48, 326, 13, 11, 9.2],
+    [-44, 392, 11, 10, 7.8], [-22, 390, 10, 9.5, 7.4], [22, 390, 11, 10, 8.4], [44, 392, 11, 10, 7.6],
+    [-44, 414, 12, 10, 9.0], [44, 414, 12, 10, 8.2],
+    [-24, 456, 11, 10, 7.6], [-46, 458, 12, 10, 8.4], [24, 456, 11, 10, 8.8], [46, 458, 12, 10, 7.8],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-  // Shiganshina Bell Tower (x=24, z=288 — realistic 24m stone tower + 7m spire = 31m, below 50m Wall Maria!)
-  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(7.2, 24, 7.2), wallMat);
-  bellBase.position.set(24, 12, 288); bellBase.castShadow = true; bellBase.receiveShadow = true;
+  // Shiganshina Bell Tower (x=23, z=410 — canon 21m stone tower + 6.5m spire = 27.5m!)
+  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 21, 6.4), wallMat);
+  bellBase.position.set(23, 10.5, 410); bellBase.castShadow = true; bellBase.receiveShadow = true;
   scene.add(bellBase); grappleMeshes.push(bellBase);
-  const bellSpire = new THREE.Mesh(new THREE.ConeGeometry(5.5, 8.5, 4), roofMat);
-  bellSpire.rotation.y = Math.PI * 0.25; bellSpire.position.set(24, 28.2, 288); bellSpire.castShadow = true;
+  const bellSpire = new THREE.Mesh(new THREE.ConeGeometry(4.9, 6.8, 4), roofMat);
+  bellSpire.rotation.y = Math.PI * 0.25; bellSpire.position.set(23, 24.4, 410); bellSpire.castShadow = true;
   scene.add(bellSpire); grappleMeshes.push(bellSpire);
-  registerBoxCollider(24, 288, 7.2, 7.2, 25.5);
+  registerBoxCollider(23, 410, 6.4, 6.4, 22.5);
 
-  // 4. 104TH CADET TRAINING GROUNDS (x=120, z=-45)
-  [
-    [94, -68, 12, 10, 8], [146, -68, 12, 10, 8], [94, -22, 12, 10, 8],
-  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
-  // 4 Tall Wooden ODM Grapple Scaffolding Towers (20m tall)
-  [[104, -56], [136, -56], [104, -32], [136, -32]].forEach(([tx, tz]) => {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 20, 4.5), woodMat);
+  // 4. 104TH CADET TRAINING GROUNDS (x=175, z=-65)
+  [[148, -88, 11, 9, 7.2], [202, -88, 11, 9, 7.2], [148, -42, 11, 9, 7.2]].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
+  [[159, -76], [191, -76], [159, -52], [191, -52]].forEach(([tx, tz]) => {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 20, 4.2), woodMat);
     tower.position.set(tx, 10, tz); tower.castShadow = true; tower.receiveShadow = true;
     scene.add(tower); grappleMeshes.push(tower);
-    registerBoxCollider(tx, tz, 4.5, 4.5, 20.2);
+    registerBoxCollider(tx, tz, 4.2, 4.2, 20.2);
   });
 
-  // 5. THE FOREST OF GIANT TREES — CANON 80-METER ANCIENT REDWOODS (30m TALLER THAN 50M WALL MARIA!!)
+  // 5. THE FOREST OF GIANT TREES — CANON 80-METER ANCIENT REDWOODS (West/Southwest between Wall Rose 260m & Wall Maria 440m!)
   const giantTreeCoords = [];
-  for (let i = 0; i < 38; i++) {
-    const ang = 4.72 + (i / 38) * 0.95;
-    const rad = 205 + ((i * 37) % 88);
+  for (let i = 0; i < 42; i++) {
+    const ang = 4.72 + (i / 42) * 0.96;
+    const rad = 285 + ((i * 47) % 132);
     const tx = Math.sin(ang) * rad;
     const tz = Math.cos(ang) * rad;
     giantTreeCoords.push([tx, tz]);
-    const h = 76 + (i % 5) * 3; // Exact Canon 76m–88m Giant Trees!
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 4.6, h, 8), barkMat);
+    const h = 76 + (i % 5) * 3; // Exact Canon 76m–88m Giant Trees (30m taller than 50m Wall Maria!)
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 4.8, h, 8), barkMat);
     trunk.position.set(tx, h * 0.5, tz);
     trunk.castShadow = true; trunk.receiveShadow = true;
     scene.add(trunk); grappleMeshes.push(trunk);
 
-    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(15 + (i % 3) * 3.5, 1), redwoodLeafMat);
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(16 + (i % 3) * 3.5, 1), redwoodLeafMat);
     canopy.scale.set(1.25, 0.72, 1.25);
     canopy.position.set(tx, h + 4, tz);
     canopy.castShadow = true;
     scene.add(canopy); grappleMeshes.push(canopy);
 
-    // High-altitude treetop ODM grapple anchors up to 68m!
-    worldAnchors.push(new THREE.Vector3(tx, 36, tz));
-    worldAnchors.push(new THREE.Vector3(tx, 58, tz));
-    buildings.push({ minX: tx - 4.2, maxX: tx + 4.2, minZ: tz - 4.2, maxZ: tz + 4.2, roofY: h });
+    worldAnchors.push(new THREE.Vector3(tx, 38, tz));
+    worldAnchors.push(new THREE.Vector3(tx, 62, tz));
+    buildings.push({ minX: tx - 4.4, maxX: tx + 4.4, minZ: tz - 4.4, maxZ: tz + 4.4, roofY: h });
   }
 
-  // 6. UTGARD CASTLE RUINS (East Plains: x=228, z=85)
+  // 6. UTGARD CASTLE RUINS (East Plains: x=330, z=115)
   const utgardKeep = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 28, 12), wallMat);
-  utgardKeep.position.set(228, 14, 85); utgardKeep.castShadow = true; utgardKeep.receiveShadow = true;
+  utgardKeep.position.set(330, 14, 115); utgardKeep.castShadow = true; utgardKeep.receiveShadow = true;
   scene.add(utgardKeep); grappleMeshes.push(utgardKeep);
-  registerBoxCollider(228, 85, 24, 24, 28.5);
+  registerBoxCollider(330, 115, 24, 24, 28.5);
 
-  // 7. THE ICONIC GREAT TREE ON SHIGANSHINA'S HILL (Birth Dream in Ch. 1 & Eren's Final Rest in Ch. 10!)
-  const HILL_TREE_POS = new THREE.Vector3(-56, 0, 246);
+  // 7. THE ICONIC GREAT TREE ON SHIGANSHINA'S HILL (Birth Dream Ch. 1 & Final Rest Ch. 10!)
+  const HILL_TREE_POS = new THREE.Vector3(-68, 0, 368);
   const hillTreeGrp = new THREE.Group();
   hillTreeGrp.position.copy(HILL_TREE_POS);
-  const hillMound = new THREE.Mesh(new THREE.CylinderGeometry(14, 22, 3.2, 16), new THREE.MeshStandardMaterial({ map: grassTex.map, roughness: 0.94 }));
-  hillMound.position.y = 1.2; hillMound.receiveShadow = true;
+  const hillMound = new THREE.Mesh(new THREE.CylinderGeometry(14, 24, 3.6, 16), new THREE.MeshStandardMaterial({ map: grassTex.map, roughness: 0.94 }));
+  hillMound.position.y = 1.4; hillMound.receiveShadow = true;
   hillTreeGrp.add(hillMound);
-  const greatTrunk = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.5, 16, 10), barkMat);
-  greatTrunk.position.y = 9.5; greatTrunk.castShadow = true; greatTrunk.receiveShadow = true;
+  const greatTrunk = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.7, 17, 10), barkMat);
+  greatTrunk.position.y = 10; greatTrunk.castShadow = true; greatTrunk.receiveShadow = true;
   hillTreeGrp.add(greatTrunk); grappleMeshes.push(greatTrunk);
-  [[0, 19, 0, 8.2], [-5.2, 16.5, 2.4, 5.6], [5.4, 17, -2.2, 5.8], [1.2, 22, -1.6, 5.2]].forEach(([cx, cy, cz, cr]) => {
+  [[0, 20, 0, 8.6], [-5.4, 17.5, 2.4, 5.8], [5.6, 18, -2.2, 6.0], [1.2, 23, -1.6, 5.4]].forEach(([cx, cy, cz, cr]) => {
     const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), leafMat);
     crown.scale.set(1.22, 0.78, 1.18); crown.position.set(cx, cy, cz); crown.castShadow = true;
     hillTreeGrp.add(crown); grappleMeshes.push(crown);
   });
-  // Peaceful resting stone beneath the Hilltop Tree (revealed in Chapter 10 finale)
-  const restStone = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.55), wallMat);
-  restStone.position.set(2.4, 3.4, 2.2); restStone.rotation.y = 0.5; restStone.visible = false;
+  const restStone = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.5), wallMat);
+  restStone.position.set(2.4, 3.6, 2.2); restStone.rotation.y = 0.5; restStone.visible = false;
   hillTreeGrp.add(restStone);
   scene.add(hillTreeGrp);
-  worldAnchors.push(new THREE.Vector3(HILL_TREE_POS.x, 18, HILL_TREE_POS.z));
+  worldAnchors.push(new THREE.Vector3(HILL_TREE_POS.x, 19, HILL_TREE_POS.z));
 
-  // Regular European Oak Trees across Towns & Plains
+  // Regular European Oak Trees (realistic 8m-10m height!)
   const townTrees = [
-    [-18, 280], [18, 280], [-18, 312], [18, 312], [-18, 176], [18, 176], [-18, 206], [18, 206],
-    [-22, 16], [22, 16], [148, -40], [116, -72], [-95, 250], [95, 250], [180, 140], [-110, 355], [110, 355],
+    [-16, 402], [16, 402], [-16, 428], [16, 428], [-16, 246], [16, 246], [-16, 274], [16, 274],
+    [-22, 18], [22, 18], [205, -60], [168, -94], [-115, 360], [115, 360], [260, 170], [-95, 515], [95, 515], [-45, 585], [65, 595],
   ];
   townTrees.forEach(([tx, tz]) => {
     const g = new THREE.Group(); g.position.set(tx, 0, tz);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 7.6, 8), barkMat);
-    tr.position.y = 3.8; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
-    const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(3.4, 1), leafMat);
-    cr.position.y = 8.8; cr.scale.set(1.15, 0.9, 1.1); cr.castShadow = true; g.add(cr); grappleMeshes.push(cr);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.56, 5.8, 8), barkMat);
+    tr.position.y = 2.9; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
+    const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(2.7, 1), leafMat);
+    cr.position.y = 6.9; cr.scale.set(1.15, 0.9, 1.1); cr.castShadow = true; g.add(cr); grappleMeshes.push(cr);
     scene.add(g);
-    worldAnchors.push(new THREE.Vector3(tx, 9.5, tz));
+    worldAnchors.push(new THREE.Vector3(tx, 7.6, tz));
   });
 
   // Survey Corps Supply Stations across Paradis Island!
   const supplyStations = [
-    new THREE.Vector3(0, 0, 274),    // Shiganshina
-    new THREE.Vector3(0, 0, 186),    // Trost
-    new THREE.Vector3(120, 0, -45),  // 104th Cadet Grounds
-    new THREE.Vector3(-210, 0, 90),  // Forest of Giant Trees
-    new THREE.Vector3(0, 0, 20),     // Mitras Royal Plaza
+    new THREE.Vector3(0, 0, 398),    // Shiganshina
+    new THREE.Vector3(0, 0, 254),    // Trost
+    new THREE.Vector3(175, 0, -65),  // 104th Cadet Grounds
+    new THREE.Vector3(-310, 0, 155), // Forest of Giant Trees
+    new THREE.Vector3(0, 0, 24),     // Mitras Royal Plaza
   ];
   const supplyRings = [];
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x1e4d3a, roughness: 0.65, metalness: 0.25 });
@@ -1020,8 +1022,8 @@
     const isDummy = type === 'dummy';
     // EXACT 1:1 CANON MOVIE HEIGHTS (Rig base height = 14.24 units -> scale = meters / 14.24!)
     // Colossal Titan = 60.0m (peeks 10 full meters OVER 50m Wall Maria!)
-    // Pure Titans = 7m, 10m, 12m, 15m canon class sizes! Abnormal = 10m-14m! Dummies = 13m!
-    const pureClasses = [7, 10, 12, 15];
+    // Pure Titans = 4m, 7m, 10m, 12m, 15m canon class sizes! Abnormal = 10m-14m! Dummies = 13m!
+    const pureClasses = [4, 7, 10, 12, 15];
     const targetMeters = isBoss ? 60.0 : (isDummy ? 13.0 : (isAbnormal ? (10.5 + Math.random() * 3.5) : pureClasses[Math.floor(Math.random() * pureClasses.length)]));
     const scale = targetMeters / 14.24;
     const baseHeight = targetMeters;
@@ -1361,16 +1363,18 @@
     color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.9,
   });
   function spawnCrystalSpikes(centerPos) {
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
-      const dist = 7 + Math.random() * 14;
-      const h = 11 + Math.random() * 9;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(1.6, h, 5), crystalSpikeMat);
+    const isF = player.founding;
+    const count = isF ? 10 : 8;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+      const dist = isF ? (22 + Math.random() * 38) : (7 + Math.random() * 14);
+      const h = isF ? (34 + Math.random() * 28) : (11 + Math.random() * 9);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(isF ? 4.2 : 1.6, h, 5), crystalSpikeMat);
       spike.position.set(centerPos.x + Math.sin(ang) * dist, -h * 0.45, centerPos.z + Math.cos(ang) * dist);
       spike.rotation.set((Math.random() - 0.5) * 0.35, ang, (Math.random() - 0.5) * 0.35);
       spike.castShadow = true;
       scene.add(spike);
-      crystalSpikes.push({ mesh: spike, targetY: h * 0.42, life: 1.75 });
+      crystalSpikes.push({ mesh: spike, targetY: h * 0.42, life: 1.9 });
     }
   }
   function updateCrystalSpikes(dt) {
@@ -1388,88 +1392,88 @@
   // =========================================================================
   const CHAPTERS = [
     {
-      id: 1, year: 'YEAR 835 • AGE 0–9', rank: 'CHILD OF SHIGANSHINA', title: 'Birth & Childhood Dream',
+      id: 1, year: 'YEAR 835 • AGE 0–9', rank: 'CHILD (1.30M)', title: 'Birth & Childhood Dream',
       zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
-      spawn: new THREE.Vector3(-14, 0, 284), yaw: 0.78,
+      spawn: new THREE.Vector3(-12, 0, 404), yaw: 0.78,
       canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: '"March 30, Year 835 — Born into this world. Because I was born... I am free!"',
-      sub: 'Walk up to Shiganshina\'s Hilltop Oak Tree to dream of the world beyond the walls.',
+      sub: 'Walk up to Shiganshina\'s Hilltop Oak Tree to dream of the world beyond the 50m walls.',
     },
     {
-      id: 2, year: 'YEAR 845 • AGE 10', rank: 'SURVIVOR', title: 'Fall of Wall Maria',
+      id: 2, year: 'YEAR 845 • AGE 10', rank: 'SURVIVOR (1.30M)', title: 'Fall of Wall Maria',
       zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
-      spawn: new THREE.Vector3(-12, 0, 286), yaw: 0.9,
+      spawn: new THREE.Vector3(-10, 0, 406), yaw: 0.9,
       canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: '"That day, humanity received a grim reminder..."',
-      sub: 'Grab Grisha\'s Basement Key outside your home & escape the Colossal Titan breach!',
+      sub: 'Grab Grisha\'s Basement Key & escape the 60m Colossal Titan breaching 50m Wall Maria!',
     },
     {
-      id: 3, year: 'YEAR 847 • AGE 12', rank: '104TH CADET', title: '104th Training Corps',
+      id: 3, year: 'YEAR 847 • AGE 12', rank: '104TH CADET (1.70M)', title: '104th Training Corps',
       zone: 'CADET GROUNDS', tod: 'golden', ageStage: 'teen',
-      spawn: new THREE.Vector3(120, 0, -45), yaw: Math.PI,
+      spawn: new THREE.Vector3(175, 0, -65), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: 'UNLOCKED: TWIN ODM GRAPPLE & STEEL BLADES!',
       sub: 'Hold Shift / Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!',
     },
     {
-      id: 4, year: 'YEAR 850 • AGE 15', rank: 'SCOUT RECRUIT', title: 'Battle of Trost',
+      id: 4, year: 'YEAR 850 • AGE 15', rank: 'SCOUT (1.70M)', title: 'Battle of Trost',
       zone: 'TROST DISTRICT', tod: 'overcast', ageStage: 'teen',
-      spawn: new THREE.Vector3(0, 18, 168), yaw: Math.PI,
+      spawn: new THREE.Vector3(0, 14, 236), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: true,
       quote: '⚡ AWAKENED: 15-METER ATTACK TITAN (PRESS F)!',
-      sub: 'Trost is under siege! Slay 4 Titans with ODM Gear or unleash the Attack Titan!',
+      sub: 'Trost is under siege! Slay 4 Titans with ODM Gear or unleash the 15m Attack Titan!',
     },
     {
-      id: 5, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD', title: 'Forest of Giant Trees',
+      id: 5, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD (1.70M)', title: 'Forest of Giant Trees',
       zone: 'GIANT FOREST', tod: 'golden', ageStage: 'teen',
-      spawn: new THREE.Vector3(-210, 32, 65), yaw: Math.PI,
+      spawn: new THREE.Vector3(-310, 42, 115), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: true,
       quote: 'UNLOCKED: PRO ODM THRUSTERS (220 KM/H)!',
-      sub: '57th Expedition! Swing across the 65m Giant Redwoods & hunt 5 Abnormal Titans!',
+      sub: '57th Expedition! Swing across the 80m Giant Redwoods & hunt 5 Abnormal Titans!',
     },
     {
-      id: 6, year: 'YEAR 850 • AGE 16', rank: 'HERO OF MARIA', title: 'Return to Shiganshina',
+      id: 6, year: 'YEAR 850 • AGE 16', rank: 'HERO (1.70M)', title: 'Return to Shiganshina',
       zone: 'WALL MARIA', tod: 'crimson', ageStage: 'teen',
-      spawn: new THREE.Vector3(24, 24, 276), yaw: Math.PI,
+      spawn: new THREE.Vector3(22, 23, 398), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
       quote: 'UNLOCKED: CRYSTAL HARDENED KNUCKLES (2× POWER)!',
-      sub: 'Defeat the towering Colossal Titan Boss & reclaim Shiganshina + the Basement!',
+      sub: 'Defeat the towering 60m Colossal Titan Boss & reclaim Shiganshina!',
     },
     {
-      id: 7, year: 'YEAR 851 • AGE 16', rank: 'SEEKER OF FREEDOM', title: 'Beyond the Walls: The Ocean',
-      zone: 'SOUTHERN COAST', tod: 'golden', ageStage: 'teen',
-      spawn: new THREE.Vector3(0, 51, 312), yaw: Math.PI,
+      id: 7, year: 'YEAR 851 • AGE 16', rank: 'FREEDOM (1.70M)', title: 'Beyond the Walls: The Ocean',
+      zone: 'SOUTHERN PLAINS', tod: 'golden', ageStage: 'teen',
+      spawn: new THREE.Vector3(0, 51, 442), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
       quote: '"If we kill all our enemies over there... will we finally be free?"',
-      sub: 'Fling off 50m Wall Maria across the plains & reach the Ocean shoreline!',
+      sub: 'Fling off 50m Wall Maria across the green wilderness & hills to reach The Ocean!',
     },
     {
-      id: 8, year: 'YEAR 854 • AGE 19', rank: 'SEASON 4 EREN', title: 'War Hammer Awakening',
+      id: 8, year: 'YEAR 854 • AGE 19', rank: 'SEASON 4 (1.83M)', title: 'War Hammer Awakening',
       zone: 'MITRAS ROYAL PLAZA', tod: 'crimson', ageStage: 's4',
-      spawn: new THREE.Vector3(0, 14, 34), yaw: 0,
+      spawn: new THREE.Vector3(0, 12, 36), yaw: 0,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: false, hasCloak: false,
-      quote: '💎 SEASON 4 EREN • WAR HAMMER CRYSTAL SPIKES UNLOCKED!',
-      sub: 'Transform (F) & press Space to erupt War Hammer Crystal Spikes! Defeat 5 Elite Titans!',
+      quote: '💎 SEASON 4 EREN (1.83M) • WAR HAMMER CRYSTAL SPIKES!',
+      sub: 'Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Elite Titans!',
     },
     {
-      id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING TITAN', title: 'The Rumbling',
-      zone: 'BEYOND THE WALLS', tod: 'crimson', ageStage: 's4',
-      spawn: new THREE.Vector3(0, 26, 338), yaw: Math.PI,
+      id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING (110M)', title: 'The Rumbling',
+      zone: 'BEYOND WALL MARIA', tod: 'crimson', ageStage: 's4',
+      spawn: new THREE.Vector3(0, 26, 470), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: true, hasCloak: false,
-      quote: '👑 THE RUMBLING BEGINS — 22M FOUNDING TITAN UNLEASHED!',
-      sub: 'Press F for Infinite Founding Titan Power! Clash through the final Titan vanguard!',
+      quote: '👑 THE RUMBLING — 110-METER FOUNDING TITAN UNLEASHED!',
+      sub: 'Press F for the towering 110m Founding Titan towering over 60m Wall Titans!',
     },
     {
-      id: 10, year: 'YEAR 854 • AGE 19', rank: 'FINAL REST', title: 'The Tree on the Hill',
+      id: 10, year: 'YEAR 854 • AGE 19', rank: 'FINAL REST (1.83M)', title: 'The Tree on the Hill',
       zone: 'SHIGANSHINA HILL', tod: 'golden', ageStage: 's4',
-      spawn: new THREE.Vector3(-12, 0, 286), yaw: 0.72,
+      spawn: new THREE.Vector3(-24, 0, 402), yaw: 0.72,
       canODM: true, canBlade: false, canTitan: false, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: '"See you later, Eren..." — The Power of the Titans fades forever.',
       sub: 'Return peacefully to the Great Oak Tree on Shiganshina\'s Hill where your dream began.',
     },
   ];
 
-  // Training Rings for Chapter 2 (104th Cadets)
+  // Training Rings for Chapter 3 (104th Cadets at x=175, z=-65)
   const trainingRings = [];
   const ringGeo = new THREE.TorusGeometry(4.5, 0.36, 12, 32);
   const ringMatGold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
@@ -1481,7 +1485,7 @@
 
   function spawnTrainingRings() {
     clearTrainingRings();
-    [[104, 24, -44], [136, 26, -44], [120, 29, -28], [120, 25, -62]].forEach(([rx, ry, rz]) => {
+    [[159, 22, -64], [191, 24, -64], [175, 27, -48], [175, 23, -82]].forEach(([rx, ry, rz]) => {
       const m = new THREE.Mesh(ringGeo, ringMatGold);
       m.position.set(rx, ry, rz);
       scene.add(m);
@@ -1603,9 +1607,9 @@
     odmGearGroup.visible = player.canODM;
     cloakPivot.visible = player.hasCloak;
     basementKey.visible = true;
-    // Canon 15m Attack Titan (1.0x) vs 48m Towering Founding Titan during The Rumbling (3.2x)!
+    // Canon 15.0m Attack Titan (1.0x) vs 110.0m Doomsday Founding Titan during The Rumbling (7.33x — towers almost 2x OVER 60m Wall Titans!)
     foundingSpineGrp.visible = player.founding;
-    attackTitan.scale.setScalar(player.founding ? 3.2 : 1.0);
+    attackTitan.scale.setScalar(player.founding ? (110.0 / 15.0) : 1.0);
 
     document.getElementById('gasCard').classList.toggle('locked', !player.canODM);
     document.getElementById('bladeCard').classList.toggle('locked', !player.canBlade);
@@ -1657,81 +1661,70 @@
     restStone.visible = ch.id === 10;
 
     if (ch.id === 1) {
-      // Chapter 1: Birth in Shiganshina (Year 835 -> Age 9) — Walk up to the Hilltop Oak Tree to dream of Freedom!
       activeObjPos.copy(HILL_TREE_POS);
       chapterTargetKills = 0;
     } else if (ch.id === 2) {
-      // Chapter 2: Fall of Wall Maria (Year 845) — Grab Basement Key & Escape Colossal Breach!
-      activeObjPos.set(-20, 0, 294);
+      activeObjPos.set(-18, 0, 412);
       keyPropMesh.visible = true;
       chapterTargetKills = 0;
     } else if (ch.id === 3) {
-      // Chapter 3: 104th Cadets — 4 Aerial ODM Rings + 3 Wooden Dummies!
       spawnTrainingRings();
-      spawnTitan('dummy', 108, -38);
-      spawnTitan('dummy', 132, -38);
-      spawnTitan('dummy', 120, -56);
+      spawnTitan('dummy', 163, -58);
+      spawnTitan('dummy', 187, -58);
+      spawnTitan('dummy', 175, -76);
       chapterTargetKills = 3;
       activeObjPos.copy(trainingRings[0].pos);
     } else if (ch.id === 4) {
-      // Chapter 4: Battle of Trost — Slay 4 Pure Titans (Attack Titan awakened!)
-      const tc = new THREE.Vector3(0, 0, 196);
-      spawnTitan('pure', -14, 196, tc);
-      spawnTitan('pure', 14, 206, tc);
-      spawnTitan('pure', -8, 224, tc);
-      spawnTitan('pure', 10, 232, tc);
+      const tc = new THREE.Vector3(0, 0, 268);
+      spawnTitan('pure', -14, 266, tc);
+      spawnTitan('pure', 14, 276, tc);
+      spawnTitan('pure', -8, 294, tc);
+      spawnTitan('pure', 10, 302, tc);
       chapterTargetKills = 4;
-      activeObjPos.set(0, 12, 204);
+      activeObjPos.set(0, 12, 274);
     } else if (ch.id === 5) {
-      // Chapter 5: Forest of Giant Trees — Hunt 5 Abnormal Titans through 65m redwoods!
-      const fc = new THREE.Vector3(-210, 0, 105);
-      spawnTitan('abnormal', -195, 95, fc);
-      spawnTitan('abnormal', -225, 115, fc);
-      spawnTitan('abnormal', -200, 138, fc);
-      spawnTitan('pure', -235, 80, fc);
-      spawnTitan('abnormal', -180, 122, fc);
+      const fc = new THREE.Vector3(-310, 0, 155);
+      spawnTitan('abnormal', -295, 145, fc);
+      spawnTitan('abnormal', -325, 165, fc);
+      spawnTitan('abnormal', -300, 188, fc);
+      spawnTitan('pure', -335, 130, fc);
+      spawnTitan('abnormal', -280, 172, fc);
       chapterTargetKills = 5;
-      activeObjPos.set(-210, 16, 110);
+      activeObjPos.set(-310, 16, 160);
     } else if (ch.id === 6) {
-      // Chapter 6: Return to Shiganshina — Colossal Titan Boss + 3 Vanguard!
-      const sc = new THREE.Vector3(0, 0, 315);
-      spawnTitan('colossal', 0, 336, sc);
-      spawnTitan('pure', -16, 308, sc);
-      spawnTitan('abnormal', 16, 312, sc);
-      spawnTitan('pure', 0, 298, sc);
+      const sc = new THREE.Vector3(0, 0, 435);
+      spawnTitan('colossal', 0, 456, sc);
+      spawnTitan('pure', -16, 428, sc);
+      spawnTitan('abnormal', 16, 432, sc);
+      spawnTitan('pure', 0, 418, sc);
       chapterTargetKills = 4;
-      activeObjPos.set(0, 32, 336);
+      activeObjPos.set(0, 52, 456);
     } else if (ch.id === 7) {
-      // Chapter 7: Beyond the Walls — Reach the Ocean Shoreline!
-      spawnTitan('pure', -14, 375, new THREE.Vector3(0, 0, 380));
+      spawnTitan('pure', -16, 540, new THREE.Vector3(0, 0, 545));
       chapterTargetKills = 0;
-      activeObjPos.set(0, 0, 434);
+      activeObjPos.set(0, 0, 722);
     } else if (ch.id === 8) {
-      // Chapter 8: Season 4 Eren — War Hammer Awakening at Mitras Royal Plaza!
       const mc = new THREE.Vector3(0, 0, -4);
       spawnTitan('abnormal', -22, 6, mc);
       spawnTitan('abnormal', 22, 6, mc);
       spawnTitan('pure', -16, -24, mc);
       spawnTitan('pure', 16, -24, mc);
-      spawnTitan('colossal', 0, -34, mc);
+      spawnTitan('colossal', 0, -46, mc);
       chapterTargetKills = 5;
-      activeObjPos.set(0, 18, -24);
+      activeObjPos.set(0, 52, -46);
     } else if (ch.id === 9) {
-      // Chapter 9: The Rumbling — Colossal Wall Titans + Final Clash on the Southern Plains!
-      const rc = new THREE.Vector3(0, 0, 382);
-      spawnTitan('colossal', -48, 396, new THREE.Vector3(-48, 0, 415));
-      spawnTitan('colossal', 48, 396, new THREE.Vector3(48, 0, 415));
-      spawnTitan('colossal', 0, 392, rc);
-      spawnTitan('abnormal', -20, 368, rc);
-      spawnTitan('abnormal', 20, 368, rc);
-      chapterTargetKills = 3; // Defeat 3 interceptors/Colossals to reach the finale!
-      activeObjPos.set(0, 32, 392);
+      const rc = new THREE.Vector3(0, 0, 560);
+      spawnTitan('colossal', -72, 580, new THREE.Vector3(-72, 0, 620));
+      spawnTitan('colossal', 72, 580, new THREE.Vector3(72, 0, 620));
+      spawnTitan('colossal', 0, 575, rc);
+      spawnTitan('abnormal', -26, 530, rc);
+      spawnTitan('abnormal', 26, 530, rc);
+      chapterTargetKills = 3;
+      activeObjPos.set(0, 52, 575);
     } else if (ch.id === 10) {
-      // Chapter 10: Year 854 — The Tree on the Hill (Eren's Peaceful Final Rest)
       activeObjPos.copy(HILL_TREE_POS);
       chapterTargetKills = 0;
-      // Gentle drifting farewell steam fading away across Shiganshina
-      spawnSteam(new THREE.Vector3(0, 14, 320), 18, 30, 10, 6, 0xfff8eb, 4.0);
+      spawnSteam(new THREE.Vector3(0, 18, 430), 18, 30, 10, 6, 0xfff8eb, 4.0);
     }
 
     objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
@@ -1761,17 +1754,17 @@
     restStone.visible = false;
     syncErenGearVisuals();
 
-    player.pos.set(0, 38, 250);
+    player.pos.set(0, 38, 365);
     player.vel.set(0, 0, 14);
     player.yaw = Math.PI;
     objBeaconGrp.visible = false;
 
-    spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 340));
-    spawnTitan('pure', -15, 295, new THREE.Vector3(0, 0, 300));
-    spawnTitan('pure', 14, 198, new THREE.Vector3(0, 0, 195));
-    spawnTitan('abnormal', -210, 105, new THREE.Vector3(-210, 0, 105));
-    spawnTitan('abnormal', -195, 132, new THREE.Vector3(-210, 0, 105));
-    spawnTitan('pure', 225, 95, new THREE.Vector3(225, 85, 85));
+    spawnTitan('colossal', 0, 456, new THREE.Vector3(0, 0, 456));
+    spawnTitan('pure', -15, 418, new THREE.Vector3(0, 0, 420));
+    spawnTitan('pure', 14, 268, new THREE.Vector3(0, 0, 265));
+    spawnTitan('abnormal', -310, 155, new THREE.Vector3(-310, 0, 155));
+    spawnTitan('abnormal', -295, 182, new THREE.Vector3(-310, 0, 155));
+    spawnTitan('pure', 330, 125, new THREE.Vector3(330, 0, 115));
 
     elTitleOverlay.classList.add('hidden');
     elChapterModal.classList.add('hidden');
@@ -1818,38 +1811,35 @@
     const ch = CHAPTERS[curChapterIdx];
 
     if (ch.id === 1) {
-      // Chapter 1: Birth & Childhood Dream — Reach the Hilltop Oak Tree, then return home to Shiganshina!
       if (chapterStep === 0) {
-        if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 12) {
+        if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 13) {
           chapterStep = 1;
           score += 400;
           audio.fanfare();
-          activeObjPos.set(-22, 0, 294);
-          objBeaconGrp.position.set(-22, 0, 294);
+          activeObjPos.set(-18, 0, 412);
+          objBeaconGrp.position.set(-18, 0, 412);
           showBanner('"WHY AM I CRYING...?"', 'You woke from a long dream under the tree. Return home to Shiganshina!', 3.8);
         }
       } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 10) {
         advanceChapter();
       }
     } else if (ch.id === 2) {
-      // Chapter 2: Fall of Wall Maria (Year 845) — Basement Key & Escape North!
       if (chapterStep === 0) {
         keyPropMesh.rotation.y += dt * 2.5;
         if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 7.5) {
           chapterStep = 1;
           keyPropMesh.visible = false;
           audio.fanfare(); score += 500;
-          spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 342));
+          spawnTitan('colossal', 0, 452, new THREE.Vector3(0, 0, 452));
           applyTimeOfDay('crimson'); shakeMag = 1.25;
-          activeObjPos.set(0, 0, 248);
-          objBeaconGrp.position.set(0, 0, 248);
-          showBanner('⚠️ THE COLOSSAL TITAN APPEARED!', 'Wall Maria is breached! Run NORTH to the Evacuation Gate!', 4.2);
+          activeObjPos.set(0, 0, 372);
+          objBeaconGrp.position.set(0, 0, 372);
+          showBanner('⚠️ THE 60M COLOSSAL TITAN APPEARED!', 'Wall Maria is breached! Run NORTH to the Evacuation Gate!', 4.2);
         }
-      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 12) {
+      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 14) {
         advanceChapter();
       }
     } else if (ch.id === 3) {
-      // Chapter 3: 104th Cadets — 4 Aerial ODM Rings + 3 Dummies
       let nextRingPos = null;
       for (const r of trainingRings) {
         if (r.collected) continue;
@@ -1875,15 +1865,13 @@
       }
       if (chapterKills >= chapterTargetKills || !alive) advanceChapter();
     } else if (ch.id === 7) {
-      // Chapter 7: Beyond the Walls — Reach The Ocean Shoreline!
-      activeObjPos.set(0, 0, 434);
-      objBeaconGrp.position.set(0, 0, 434);
-      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 8 && player.pos.z > 320) advanceChapter();
+      activeObjPos.set(0, 0, 722);
+      objBeaconGrp.position.set(0, 0, 722);
+      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 14 && player.pos.z > 500) advanceChapter();
     } else if (ch.id === 10) {
-      // Chapter 10: The Tree on the Hill — Eren's Final Rest (Year 854)
       activeObjPos.copy(HILL_TREE_POS);
       objBeaconGrp.position.set(HILL_TREE_POS.x, 0, HILL_TREE_POS.z);
-      if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 11) {
+      if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 12) {
         showBanner('"SEE YOU LATER, EREN..."', 'Beneath the tree on Shiganshina\'s hill, Eren\'s journey ends in peace.', 4.0);
         advanceChapter();
       }
@@ -1919,12 +1907,12 @@
     }
   }
 
-  // Title Showcase: ICONIC 1:1 MOVIE SCALE — 1.70m Eren soaring over 10m Shiganshina roofs toward 50m Wall Maria & 60m Colossal Titan peering OVER the wall!
+  // Title Showcase: ICONIC 1:1 MOVIE SCALE — 1.70m Eren soaring over 9m Shiganshina roofs toward 50m Wall Maria & 60m Colossal Titan peering OVER the wall!
   function setupTitleShowcase() {
     clearAllTitans();
-    spawnTitan('colossal', 0, 319, new THREE.Vector3(0, 0, 319)); // Right against 50m Wall Maria so its 60m head looms 10m OVER the top!
-    spawnTitan('pure', -14, 286, new THREE.Vector3(0, 0, 290));
-    spawnTitan('pure', 15, 296, new THREE.Vector3(0, 0, 290));
+    spawnTitan('colossal', 0, 449, new THREE.Vector3(0, 0, 449)); // 60m Colossal Titan leaning right against 50m Wall Maria, peering 10 full meters OVER the crest!
+    spawnTitan('pure', -13, 412, new THREE.Vector3(0, 0, 414));
+    spawnTitan('pure', 14, 422, new THREE.Vector3(0, 0, 414));
     player.canODM = true; player.hasCloak = true; player.ageStage = 'teen'; syncErenGearVisuals();
   }
   setupTitleShowcase();
@@ -2001,7 +1989,7 @@
   function fireHook(side) {
     if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
     if (!player.canODM) {
-      showBanner('ODM GEAR LOCKED (BEGINNER)', 'Complete Chapter 1 to earn your ODM Gear in the 104th Cadets!', 2.2);
+      showBanner('ODM GEAR LOCKED (BEGINNER)', 'Complete Chapters 1–2 to earn your ODM Gear in the 104th Cadets!', 2.2);
       return;
     }
     let fired = false;
@@ -2057,14 +2045,15 @@
   function triggerTitanTransform() {
     if (mode !== 'story' && mode !== 'freeroam') return;
     if (!player.canTitan) {
-      showBanner('ATTACK TITAN LOCKED', 'Your Titan power awakens in Chapter 3 (Battle of Trost)!', 2.4);
+      showBanner('ATTACK TITAN LOCKED', 'Your 15m Attack Titan awakens in Chapter 4 (Battle of Trost)!', 2.4);
       return;
     }
     if (player.isTitan) {
       player.isTitan = false;
       attackTitan.visible = false;
-      player.pos.y = Math.max(player.pos.y + 13.5, 14);
-      player.vel.set(0, 14, 0);
+      const ejectH = player.founding ? 96 : 14;
+      player.pos.y = Math.max(player.pos.y + ejectH, ejectH);
+      player.vel.set(0, player.founding ? 18 : 14, 0);
       player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, -6, 0)), 22, 6, 7.5, 8, 0xf4f1ec, 2.2);
       audio.reload();
@@ -2085,6 +2074,7 @@
 
     lightningGrp.visible = true;
     lightningGrp.position.copy(player.pos);
+    lightningGrp.scale.setScalar(player.founding ? 2.6 : 1.0);
     lightningT = 0.65;
     boltLight.intensity = 18;
     shockRing.scale.setScalar(1);
@@ -2092,10 +2082,13 @@
     setTimeout(() => { elLightningFlash.style.opacity = '0'; }, 320);
 
     audio.lightningTransform();
-    shakeMag = 1.45;
-    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 6, 0)), 30, 9, 8.5, 9, 0xfff3d4, 2.4);
-    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 8, 0)), 34, 0xffe45e);
-    showBanner('⚡ TATAKAE! ATTACK TITAN UNLEASHED!', 'L-Click Hardened Punch • Space Shockwave Stomp • F Eject');
+    shakeMag = player.founding ? 2.2 : 1.45;
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 24 : 6, 0)), 30, player.founding ? 24 : 9, player.founding ? 18 : 8.5, 9, 0xfff3d4, 2.4);
+    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 30 : 8, 0)), 34, 0xffe45e);
+    showBanner(
+      player.founding ? '👑 110M FOUNDING TITAN UNLEASHED!' : '⚡ TATAKAE! 15M ATTACK TITAN UNLEASHED!',
+      player.warHammer ? 'L-Click Hardened Punch • Space Crystal Spikes • F Eject' : 'L-Click Hardened Punch • Space Shockwave Stomp • F Eject'
+    );
   }
 
   function triggerTitanPunch() {
@@ -2113,15 +2106,15 @@
   function triggerTitanStomp() {
     if (player.stompCd > 0) return;
     player.stompCd = player.founding ? 1.5 : 2.4;
-    audio.stomp(0.5); audio.roar(); shakeMag = 1.15;
-    lightningGrp.visible = true; lightningGrp.position.copy(player.pos); lightningT = 0.35;
+    audio.stomp(0.5); audio.roar(); shakeMag = player.founding ? 1.85 : 1.15;
+    lightningGrp.visible = true; lightningGrp.position.copy(player.pos); lightningGrp.scale.setScalar(player.founding ? 2.4 : 1.0); lightningT = 0.35;
     boltLight.intensity = 7; shockRing.scale.setScalar(1.2);
-    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 22, 12, 6.5, 5, 0xe8dfd2, 1.6);
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 22, player.founding ? 28 : 12, player.founding ? 14 : 6.5, 5, 0xe8dfd2, 1.6);
     if (player.warHammer) {
       spawnCrystalSpikes(player.pos);
       showBanner('💎 WAR HAMMER CRYSTAL SPIKES!', 'Jagged hardened crystal pillars erupt from the earth!');
     }
-    const radius = player.warHammer ? 36 : 28;
+    const radius = player.founding ? 88 : (player.warHammer ? 36 : 28);
     for (const t of titans) {
       if (t.dying) continue;
       if (t.root.position.distanceTo(player.pos) < radius) {
@@ -2283,13 +2276,13 @@
   // =========================================================================
   function getZoneName(x, z) {
     const r = Math.hypot(x, z);
-    if (r >= ISLAND_R - 14) return 'THE OCEAN SHORE';
+    if (r >= ISLAND_R - 18) return 'THE OCEAN SHORE';
     if (r < R_SINA) return 'MITRAS (WALL SINA)';
-    if (x > 80 && x < 165 && z > -90 && z < 0) return '104TH CADET GROUNDS';
-    if (Math.abs(x) < 68 && z > 150 && z < 235) return 'TROST DISTRICT';
-    if (Math.abs(x) < 70 && z > 255 && z < 350) return 'SHIGANSHINA';
-    if (x < -125 && z > 10 && z < 220) return 'GIANT TREE FOREST';
-    if (x > 165 && z > 30 && z < 150) return 'UTGARD RUINS';
+    if (x > 130 && x < 230 && z > -120 && z < -10) return '104TH CADET GROUNDS';
+    if (Math.abs(x) < 75 && z > 220 && z < 310) return 'TROST DISTRICT';
+    if (Math.abs(x) < 82 && z > 370 && z < 475) return 'SHIGANSHINA';
+    if (x < -190 && z > 10 && z < 310) return '80M GIANT FOREST';
+    if (x > 260 && z > 50 && z < 200) return 'UTGARD RUINS';
     if (r < R_ROSE) return 'WALL ROSE TERRITORY';
     if (r < R_MARIA) return 'WALL MARIA PLAINS';
     return 'BEYOND THE WALLS';
@@ -2297,21 +2290,14 @@
 
   function drawMinimap() {
     const w = mmCanvas.width, h = mmCanvas.height, cx = w * 0.5, cy = h * 0.5;
-    const sc = (w * 0.45) / (ISLAND_R + 20);
+    const sc = (w * 0.45) / (ISLAND_R + 24);
     mmCtx.clearRect(0, 0, w, h);
-
-    // Surrounding Ocean
-    mmCtx.fillStyle = '#0c354d';
-    mmCtx.fillRect(0, 0, w, h);
-
-    // Paradis Island Landmass
+    mmCtx.fillStyle = '#0c354d'; mmCtx.fillRect(0, 0, w, h);
     mmCtx.fillStyle = '#2d4a26';
     mmCtx.beginPath(); mmCtx.arc(cx, cy, ISLAND_R * sc, 0, Math.PI * 2); mmCtx.fill();
     mmCtx.strokeStyle = '#d4bc88'; mmCtx.lineWidth = 2.5; mmCtx.stroke();
-
-    // Forest of Giant Trees emerald patch (West/Southwest)
     mmCtx.fillStyle = '#183d1c';
-    mmCtx.beginPath(); mmCtx.arc(cx - 205 * sc, cy + 100 * sc, 58 * sc, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.beginPath(); mmCtx.arc(cx - 310 * sc, cy + 155 * sc, 85 * sc, 0, Math.PI * 2); mmCtx.fill();
 
     // 3 Concentric Walls: Maria, Rose, Sina
     [R_MARIA, R_ROSE, R_SINA].forEach((r, idx) => {
@@ -2388,8 +2374,9 @@
       if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
       if (moveDir.lengthSq() > 0) moveDir.normalize();
 
-      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * 26, Math.min(1, dt * 8));
-      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * 26, Math.min(1, dt * 8));
+      const titanSpd = player.founding ? 46 : 26;
+      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * titanSpd, Math.min(1, dt * 8));
+      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * titanSpd, Math.min(1, dt * 8));
       player.pos.addScaledVector(player.vel, dt);
       player.pos.y = 0; player.onGround = true;
 
@@ -2399,17 +2386,19 @@
 
       // Hardened Crystal Punch Hit Detection!
       if (player.punchT > 0) {
-        const fistOrigin = player.pos.clone().add(new THREE.Vector3(0, 10, 0)).addScaledVector(fwd, 5.5);
+        const fistOrigin = player.pos.clone().add(new THREE.Vector3(0, player.founding ? 38 : 10, 0)).addScaledVector(fwd, player.founding ? 26 : 5.5);
+        const reachBase = player.founding ? 42 : 10.5;
         for (const t of titans) {
           if (t.dying || player.punchHitIds.has(t.id)) continue;
-          if (t.root.position.distanceTo(fistOrigin) < 10.5 + t.scale * 3.5) {
+          const tMid = t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.5, 0));
+          if (tMid.distanceTo(fistOrigin) < reachBase + t.scale * 4.0) {
             player.punchHitIds.add(t.id);
-            const dmg = t.type === 'colossal' ? (player.hardened ? 190 : 120) : 999;
+            const dmg = t.type === 'colossal' ? (player.founding ? 280 : (player.hardened ? 190 : 120)) : 999;
             t.hp -= dmg; t.staggerT = 3.2;
             spawnSparks(fistOrigin, 26, 0x7dd3fc);
-            spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.5, 0)), 14, 4, 5.5, 8, 0xe8f4ff, 1.4);
+            spawnSteam(tMid, 14, 4, 5.5, 8, 0xe8f4ff, 1.4);
             audio.napeKill(); hitstopT = 0.12; shakeMag = Math.max(shakeMag, 0.95);
-            t.root.position.addScaledVector(fwd, 9);
+            t.root.position.addScaledVector(fwd, player.founding ? 22 : 9);
             if (t.hp <= 0) {
               t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
               const pts = (t.type === 'colossal' ? 3500 : 1400) * Math.min(5, combo);
@@ -2741,14 +2730,14 @@
     if (mode === 'title') {
       const ang = elapsed * 0.12;
       scout.visible = true;
-      scout.position.set(-4.8 + Math.sin(elapsed * 0.6) * 1.1, 24.5 + Math.sin(elapsed * 1.2) * 0.4, 244);
+      scout.position.set(-5.6 + Math.sin(elapsed * 0.6) * 1.1, 31.5 + Math.sin(elapsed * 1.2) * 0.4, 368);
       scout.rotation.set(-0.22, Math.PI - 0.16, 0.16);
       cloakPivot.rotation.x = -0.82 + Math.sin(elapsed * 9) * 0.1;
-      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(-25, 11.5, 274));
-      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(24, 26, 288));
-      camera.fov = 66; camera.updateProjectionMatrix();
-      camera.position.set(-9.5 + Math.sin(ang) * 2.0, 26.5, 232 + Math.cos(ang) * 1.5);
-      camera.lookAt(0, 37, 319); // Iconic Season 1 shot: 60m Colossal Titan's head & steaming shoulders towering OVER 50m Wall Maria!
+      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(-23, 27, 404));
+      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(24, 48, 434));
+      camera.fov = 64; camera.updateProjectionMatrix();
+      camera.position.set(-10.5 + Math.sin(ang) * 2.0, 36.5, 355 + Math.cos(ang) * 1.5);
+      camera.lookAt(0, 44, 450); // Iconic 1:1 movie shot: 60m Colossal Titan's full skull & glowing eyes peering 10m OVER 50m Wall Maria above tiny 9m houses!
       return;
     }
 
@@ -2764,16 +2753,16 @@
     player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14), Math.min(1, dt * 7));
 
     if (camMode === '3rd') {
-      const dist = player.isTitan ? (player.founding ? 58 : 21) : (4.8 + Math.min(3.2, spd * 0.055));
-      const hOff = player.isTitan ? (player.founding ? 44 : 15) : (player.ageStage === 'child' ? 1.65 : 2.05);
-      const lookH = player.isTitan ? (player.founding ? 34 : 11.5) : 1.55;
+      const dist = player.isTitan ? (player.founding ? 124 : 21) : (4.8 + Math.min(3.2, spd * 0.055));
+      const hOff = player.isTitan ? (player.founding ? 96 : 15) : (player.ageStage === 'child' ? 1.65 : 2.05);
+      const lookH = player.isTitan ? (player.founding ? 74 : 11.5) : 1.55;
       const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
       targetPos.y = Math.max(1.0, targetPos.y);
       camera.position.lerp(targetPos, Math.min(1, dt * 16));
       camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -22));
       camera.rotateZ(player.camRoll);
     } else {
-      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? (player.founding ? 44 : 14) : (player.ageStage === 'child' ? 1.15 : 1.58), 0));
+      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? (player.founding ? 102 : 14) : (player.ageStage === 'child' ? 1.15 : 1.58), 0));
       camera.quaternion.copy(lookQuat);
       camera.rotateZ(player.camRoll);
     }
@@ -2834,8 +2823,9 @@
 
     // HUD Text & Gauges
     const ch = CHAPTERS[curChapterIdx];
-    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'FOUNDING EREN' : ch.rank;
-    document.getElementById('hudForm').textContent = player.isTitan ? (player.founding ? '👑 FOUNDING TITAN' : '⚡ ATTACK TITAN') : (player.canODM ? 'SCOUT ODM' : 'ON FOOT');
+    const erenHeightLbl = player.isTitan ? (player.founding ? '110M FOUNDING TITAN' : '15.0M ATTACK TITAN') : (player.ageStage === 'child' ? '1.30M ON FOOT' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT'));
+    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'EREN (1.83M)' : ch.rank;
+    document.getElementById('hudForm').textContent = erenHeightLbl;
     document.getElementById('hudZone').textContent = getZoneName(player.pos.x, player.pos.z);
     document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREE ROAM' : `${ch.id} / 10`;
     document.getElementById('hudTitansLeft').textContent = String(titans.filter(t => !t.dying).length);
@@ -2896,7 +2886,7 @@
         document.getElementById('objDesc').textContent = 'Season 4 Eren! Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Titans!';
         document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 9) {
-        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 48m Founding Titan & clash beside 60m Colossal Wall Titans!';
+        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 110m Founding Titan towering over 60m Colossal Wall Titans!';
         document.getElementById('objProgress').textContent = `Vanguard Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else {
         document.getElementById('objDesc').textContent = 'All Titans are gone. Return peacefully to the Great Oak Tree on Shiganshina\'s Hill.';
@@ -2954,11 +2944,11 @@
     loadChapter(0); elLockPrompt.classList.add('hidden');
   } else if (coverMode === 'rumbling') {
     loadChapter(8); elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 0, 344); player.yaw = Math.PI;
+    player.pos.set(0, 0, 495); player.yaw = Math.PI;
     triggerTitanTransform();
     triggerTitanStomp();
   } else if (coverMode === 'ending') {
     loadChapter(9); elLockPrompt.classList.add('hidden');
-    player.pos.set(-40, 0, 260); player.yaw = 0.72;
+    player.pos.set(-50, 0, 384); player.yaw = 0.72;
   }
 })();
