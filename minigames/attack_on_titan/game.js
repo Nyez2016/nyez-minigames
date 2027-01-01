@@ -506,51 +506,51 @@
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.25, 1150);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 1650);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xffc178, 3.1);
-  sunLight.position.set(95, 68, 72);
+  sunLight.position.set(110, 88, 85);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
   sunLight.shadow.mapSize.height = 2048;
   sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 380;
-  sunLight.shadow.camera.left = -135;
-  sunLight.shadow.camera.right = 135;
-  sunLight.shadow.camera.top = 135;
-  sunLight.shadow.camera.bottom = -135;
+  sunLight.shadow.camera.far = 520;
+  sunLight.shadow.camera.left = -180;
+  sunLight.shadow.camera.right = 180;
+  sunLight.shadow.camera.top = 180;
+  sunLight.shadow.camera.bottom = -180;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
   const skyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(950, 32, 20),
+    new THREE.SphereGeometry(1380, 32, 20),
     new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
   );
   scene.add(skyMesh);
 
-  let sunOffset = new THREE.Vector3(95, 68, 72);
+  let sunOffset = new THREE.Vector3(110, 88, 85);
   const TOD_PRESETS = {
     golden: {
       top: '#172c52', mid: '#637ea6', horizon: '#eb9b54', sunCol: '#ffdf9e',
-      fogCol: 0xb68b67, fogDensity: 0.0018,
-      sunHex: 0xffc178, sunInt: 3.1, sunPos: [95, 64, 72],
+      fogCol: 0xb68b67, fogDensity: 0.0014,
+      sunHex: 0xffc178, sunInt: 3.1, sunPos: [110, 84, 85],
       hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.46, exp: 1.05,
     },
     overcast: {
       top: '#1f2937', mid: '#4b5563', horizon: '#8894a2', sunCol: '#d6e2f0',
-      fogCol: 0x677280, fogDensity: 0.0026,
-      sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [60, 110, 45],
+      fogCol: 0x677280, fogDensity: 0.0021,
+      sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [75, 130, 55],
       hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.65, exp: 0.98,
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.0022,
-      sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-110, 48, 85],
+      fogCol: 0x7c2f1f, fogDensity: 0.0017,
+      sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-125, 62, 95],
       hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
     },
   };
@@ -741,12 +741,12 @@
     wallColliders.push({ radius, halfThick: thick * 0.5 + 0.8, height, gateAngles, gateHalfArc: segArc * 0.52 });
   }
 
-  // Gate at South (i=0 -> ang=0 -> z=+R), East (PI/2), North (PI), West (3*PI/2)
-  buildConcentricWall(R_SINA, 38, 10, 24, [0, 6, 12, 18]);
-  buildConcentricWall(R_ROSE, 44, 12, 32, [0, 8, 16, 24]);
+  // Gate at South (i=0 -> ang=0 -> z=+R), East, North, West — ALL 3 CANON WALLS ARE 50.0 METERS TALL!
+  buildConcentricWall(R_SINA, 50, 12, 24, [0, 6, 12, 18]);
+  buildConcentricWall(R_ROSE, 50, 13, 32, [0, 8, 16, 24]);
   buildConcentricWall(R_MARIA, 50, 14, 40, [0, 10, 20, 30]);
 
-  // --- HELPER: SHIGANSHINA / TROST / MITRAS HOUSES ---
+  // --- HELPER: REAL 1:1 CANON MEDIEVAL HOUSES (8m-11m walls + 3m-4m terracotta roofs = dwarfed 5x by 50m Wall Maria!) ---
   function createHouse(x, z, w, d, h, style = 'normal') {
     const grp = new THREE.Group();
     grp.position.set(x, 0, z);
@@ -758,7 +758,7 @@
     body.castShadow = true; body.receiveShadow = true;
     grp.add(body); grappleMeshes.push(body);
 
-    const roofH = Math.min(8.2, Math.max(4.0, Math.min(w, d) * 0.52));
+    const roofH = Math.min(4.8, Math.max(2.6, Math.min(w, d) * 0.34));
     const rMat = style === 'royal' ? new THREE.MeshStandardMaterial({ color: 0x2d4e78, roughness: 0.55 }) : (Math.random() < 0.78 ? roofMat : darkRoofMat);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.54, roofH, 4), rMat);
     roof.rotation.y = Math.PI * 0.25;
@@ -767,82 +767,80 @@
     grp.add(roof); grappleMeshes.push(roof);
 
     scene.add(grp);
-    registerBoxCollider(x, z, w, d, h + roofH * 0.32);
+    registerBoxCollider(x, z, w, d, h + roofH * 0.34);
   }
 
-  // 1. MITRAS ROYAL CAPITAL (Center of Wall Sina — x,z near 0,0)
-  const palace = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 24), marbleMat);
-  palace.position.set(0, 11, -18); palace.castShadow = true; palace.receiveShadow = true;
+  // 1. MITRAS ROYAL CAPITAL (Center of Wall Sina — real 1:1 proportions)
+  const palace = new THREE.Mesh(new THREE.BoxGeometry(28, 18, 24), marbleMat);
+  palace.position.set(0, 9, -18); palace.castShadow = true; palace.receiveShadow = true;
   scene.add(palace); grappleMeshes.push(palace);
-  registerBoxCollider(0, -18, 28, 24, 24);
-  const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(10, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
-  palaceDome.position.set(0, 22, -18); palaceDome.castShadow = true;
+  registerBoxCollider(0, -18, 28, 24, 19);
+  const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
+  palaceDome.position.set(0, 18, -18); palaceDome.castShadow = true;
   scene.add(palaceDome);
-  [[-36, -24, 15, 14, 16], [36, -24, 15, 14, 16], [-38, 16, 16, 14, 15], [38, 16, 16, 14, 15], [-24, 44, 14, 14, 14], [24, 44, 14, 14, 14]]
+  [[-36, -24, 12, 11, 10], [36, -24, 12, 11, 10], [-38, 16, 13, 11, 9.5], [38, 16, 13, 11, 9.5], [-24, 44, 12, 11, 9], [24, 44, 12, 11, 9]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'royal'));
 
-  // 2. TROST DISTRICT (Wall Rose South — z in [156..225])
+  // 2. TROST DISTRICT (Wall Rose South — authentic 8m-11m 2-3 story houses dwarfed by 50m Wall Rose & 15m Titans!)
   [
-    [-30, 162, 15, 13, 17], [-52, 166, 16, 15, 19], [30, 162, 15, 14, 18], [52, 166, 16, 15, 16],
-    [-30, 192, 14, 14, 20], [-52, 196, 17, 15, 17], [30, 192, 15, 14, 19], [52, 196, 16, 15, 21],
-    [-32, 220, 15, 14, 16], [32, 220, 15, 14, 18],
+    [-26, 162, 12, 10, 9], [-46, 166, 13, 11, 10.5], [26, 162, 12, 11, 9.5], [46, 166, 13, 11, 8.5],
+    [-26, 190, 11, 11, 11], [-46, 194, 13, 11, 9], [26, 190, 12, 11, 10], [46, 194, 13, 11, 11.5],
+    [-28, 218, 12, 11, 8.5], [28, 218, 12, 11, 9.5],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-  // 3. SHIGANSHINA DISTRICT (Wall Maria South — z in [262..344]) — EREN'S HOME!
-  createHouse(-28, 294, 15, 13, 14, 'yeager'); // The Yeager Family Home!
+  // 3. SHIGANSHINA DISTRICT (Wall Maria South — authentic 8m-11m medieval houses dwarfed 5x by 50m Wall Maria & 60m Colossal!)
+  createHouse(-25, 294, 11, 10, 8.2, 'yeager'); // The Yeager Family Home (2-story ~11m with roof!)
   [
-    [-50, 270, 16, 14, 17], [-28, 268, 14, 13, 16], [28, 268, 15, 14, 18], [50, 270, 16, 14, 16],
-    [-50, 296, 16, 15, 20], [50, 296, 16, 15, 19],
-    [-30, 326, 15, 14, 17], [-52, 328, 16, 15, 18], [30, 326, 15, 14, 19], [52, 328, 16, 15, 17],
+    [-46, 270, 12, 11, 9.2], [-25, 268, 11, 10, 8.6], [25, 268, 12, 11, 10.2], [46, 270, 12, 11, 8.8],
+    [-46, 296, 13, 11, 10.8], [46, 296, 13, 11, 10.0],
+    [-26, 324, 12, 11, 9.0], [-48, 326, 13, 11, 9.8], [26, 324, 12, 11, 10.5], [48, 326, 13, 11, 9.2],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
-  // Shiganshina Bell Tower (x=26, z=290)
-  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(9, 32, 9), wallMat);
-  bellBase.position.set(26, 16, 290); bellBase.castShadow = true; bellBase.receiveShadow = true;
+  // Shiganshina Bell Tower (x=24, z=288 — realistic 24m stone tower + 7m spire = 31m, below 50m Wall Maria!)
+  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(7.2, 24, 7.2), wallMat);
+  bellBase.position.set(24, 12, 288); bellBase.castShadow = true; bellBase.receiveShadow = true;
   scene.add(bellBase); grappleMeshes.push(bellBase);
-  const bellSpire = new THREE.Mesh(new THREE.ConeGeometry(6.8, 14, 4), roofMat);
-  bellSpire.rotation.y = Math.PI * 0.25; bellSpire.position.set(26, 39, 290); bellSpire.castShadow = true;
+  const bellSpire = new THREE.Mesh(new THREE.ConeGeometry(5.5, 8.5, 4), roofMat);
+  bellSpire.rotation.y = Math.PI * 0.25; bellSpire.position.set(24, 28.2, 288); bellSpire.castShadow = true;
   scene.add(bellSpire); grappleMeshes.push(bellSpire);
-  registerBoxCollider(26, 290, 9, 9, 34);
+  registerBoxCollider(24, 288, 7.2, 7.2, 25.5);
 
-  // 4. 104TH CADET TRAINING GROUNDS (x=120, z=-45) — Wooden ODM Towers & Barracks!
+  // 4. 104TH CADET TRAINING GROUNDS (x=120, z=-45)
   [
-    [94, -68, 14, 12, 12], [146, -68, 14, 12, 12], [94, -22, 14, 12, 12],
+    [94, -68, 12, 10, 8], [146, -68, 12, 10, 8], [94, -22, 12, 10, 8],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
-  // 4 Tall Wooden ODM Grapple Scaffolding Towers!
+  // 4 Tall Wooden ODM Grapple Scaffolding Towers (20m tall)
   [[104, -56], [136, -56], [104, -32], [136, -32]].forEach(([tx, tz]) => {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(5.5, 24, 5.5), woodMat);
-    tower.position.set(tx, 12, tz); tower.castShadow = true; tower.receiveShadow = true;
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 20, 4.5), woodMat);
+    tower.position.set(tx, 10, tz); tower.castShadow = true; tower.receiveShadow = true;
     scene.add(tower); grappleMeshes.push(tower);
-    registerBoxCollider(tx, tz, 5.5, 5.5, 24.2);
+    registerBoxCollider(tx, tz, 4.5, 4.5, 20.2);
   });
 
-  // 5. THE FOREST OF GIANT TREES (West/Southwest Quadrant between Wall Rose & Wall Maria: x in [-265..-135], z in [15..205])
-  // 38 Towering 65-Meter Ancient Redwoods — ALL GRAPPLEABLE FOR TREETOP ODM FLYING!
+  // 5. THE FOREST OF GIANT TREES — CANON 80-METER ANCIENT REDWOODS (30m TALLER THAN 50M WALL MARIA!!)
   const giantTreeCoords = [];
   for (let i = 0; i < 38; i++) {
-    const ang = 4.72 + (i / 38) * 0.95; // sin(ang) in [-1.0..-0.57] (-X West), cos(ang) in [0.01..0.82] (+Z South)
+    const ang = 4.72 + (i / 38) * 0.95;
     const rad = 205 + ((i * 37) % 88);
     const tx = Math.sin(ang) * rad;
     const tz = Math.cos(ang) * rad;
     giantTreeCoords.push([tx, tz]);
-    const h = 58 + (i % 5) * 6;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, h, 8), barkMat);
+    const h = 76 + (i % 5) * 3; // Exact Canon 76m–88m Giant Trees!
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 4.6, h, 8), barkMat);
     trunk.position.set(tx, h * 0.5, tz);
     trunk.castShadow = true; trunk.receiveShadow = true;
     scene.add(trunk); grappleMeshes.push(trunk);
 
-    // Massive high-altitude redwood canopy & grapple branches!
-    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(12 + (i % 3) * 3, 1), redwoodLeafMat);
-    canopy.scale.set(1.2, 0.72, 1.2);
-    canopy.position.set(tx, h + 3, tz);
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(15 + (i % 3) * 3.5, 1), redwoodLeafMat);
+    canopy.scale.set(1.25, 0.72, 1.25);
+    canopy.position.set(tx, h + 4, tz);
     canopy.castShadow = true;
     scene.add(canopy); grappleMeshes.push(canopy);
 
-    // Add grapple anchors up high on every giant tree trunk so you can swing 40m above ground!
-    worldAnchors.push(new THREE.Vector3(tx, 34, tz));
-    worldAnchors.push(new THREE.Vector3(tx, 48, tz));
-    buildings.push({ minX: tx - 3.2, maxX: tx + 3.2, minZ: tz - 3.2, maxZ: tz + 3.2, roofY: h });
+    // High-altitude treetop ODM grapple anchors up to 68m!
+    worldAnchors.push(new THREE.Vector3(tx, 36, tz));
+    worldAnchors.push(new THREE.Vector3(tx, 58, tz));
+    buildings.push({ minX: tx - 4.2, maxX: tx + 4.2, minZ: tz - 4.2, maxZ: tz + 4.2, roofY: h });
   }
 
   // 6. UTGARD CASTLE RUINS (East Plains: x=228, z=85)
@@ -1020,8 +1018,13 @@
     const isBoss = type === 'colossal';
     const isAbnormal = type === 'abnormal';
     const isDummy = type === 'dummy';
-    const scale = isBoss ? 2.65 : (isDummy ? 0.9 : (isAbnormal ? 0.96 : (0.98 + Math.random() * 0.28)));
-    const baseHeight = 13.5 * scale;
+    // EXACT 1:1 CANON MOVIE HEIGHTS (Rig base height = 14.24 units -> scale = meters / 14.24!)
+    // Colossal Titan = 60.0m (peeks 10 full meters OVER 50m Wall Maria!)
+    // Pure Titans = 7m, 10m, 12m, 15m canon class sizes! Abnormal = 10m-14m! Dummies = 13m!
+    const pureClasses = [7, 10, 12, 15];
+    const targetMeters = isBoss ? 60.0 : (isDummy ? 13.0 : (isAbnormal ? (10.5 + Math.random() * 3.5) : pureClasses[Math.floor(Math.random() * pureClasses.length)]));
+    const scale = targetMeters / 14.24;
+    const baseHeight = targetMeters;
 
     const root = new THREE.Group();
     root.position.set(x, 0, z);
@@ -1109,7 +1112,7 @@
     const titan = {
       id: Math.random().toString(36).slice(2),
       type,
-      name: isDummy ? 'TRAINING DUMMY' : isBoss ? 'COLOSSAL TITAN' : isAbnormal ? 'ABNORMAL TITAN' : `${Math.round(baseHeight)}M TITAN`,
+      name: isDummy ? '13M TRAINING DUMMY' : isBoss ? '60M COLOSSAL TITAN' : isAbnormal ? `${Math.round(baseHeight)}M ABNORMAL` : `${Math.round(baseHeight)}M TITAN`,
       root, pelvis, torso, head, napeMesh, leftArm, rightArm, leftLeg, rightLeg,
       scale, height: baseHeight,
       hp: isBoss ? 340 : 100, maxHp: isBoss ? 340 : 100,
@@ -1243,7 +1246,7 @@
   const atEyeMat = new THREE.MeshBasicMaterial({ color: 0x22ff99 });
   const atHardMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.85, roughness: 0.18, metalness: 0.35 });
 
-  const AT_S = 1.12;
+  const AT_S = 15.0 / 14.24; // EXACT 15.0-METER CANON ATTACK TITAN!
   const atPelvis = new THREE.Group(); atPelvis.position.y = 6.2 * AT_S; attackTitan.add(atPelvis);
   const atHip = new THREE.Mesh(new THREE.SphereGeometry(1.32 * AT_S, 14, 12), atSkinMat);
   atHip.scale.set(1.08, 0.85, 0.82); atHip.castShadow = true; atPelvis.add(atHip);
@@ -1591,8 +1594,8 @@
   }
 
   function syncErenGearVisuals() {
-    // Dynamic Aging 3D Eren Yeager Model: Child (0.78) -> Teen Scout (0.98) -> Season 4 Black Coat Adult (1.07)!
-    const sc = player.ageStage === 'child' ? 0.78 : (player.ageStage === 's4' ? 1.07 : 0.98);
+    // EXACT 1:1 CANON EREN YEAGER HEIGHTS (Base scout rig = 2.085 units -> 1.30m Child, 1.70m Teen, 1.83m Season 4!)
+    const sc = player.ageStage === 'child' ? (1.30 / 2.085) : (player.ageStage === 's4' ? (1.83 / 2.085) : (1.70 / 2.085));
     scout.scale.setScalar(sc);
     scTorso.visible = player.ageStage === 'teen';
     s4CoatGroup.visible = player.ageStage === 's4';
@@ -1600,9 +1603,9 @@
     odmGearGroup.visible = player.canODM;
     cloakPivot.visible = player.hasCloak;
     basementKey.visible = true;
-    // Founding Titan Bone Spine & Scale (22m towering during The Rumbling!)
+    // Canon 15m Attack Titan (1.0x) vs 48m Towering Founding Titan during The Rumbling (3.2x)!
     foundingSpineGrp.visible = player.founding;
-    attackTitan.scale.setScalar(player.founding ? 1.42 : 1.0);
+    attackTitan.scale.setScalar(player.founding ? 3.2 : 1.0);
 
     document.getElementById('gasCard').classList.toggle('locked', !player.canODM);
     document.getElementById('bladeCard').classList.toggle('locked', !player.canBlade);
@@ -1916,13 +1919,13 @@
     }
   }
 
-  // Title Showcase: Iconic view over Shiganshina & Wall Maria
+  // Title Showcase: ICONIC 1:1 MOVIE SCALE — 1.70m Eren soaring over 10m Shiganshina roofs toward 50m Wall Maria & 60m Colossal Titan peering OVER the wall!
   function setupTitleShowcase() {
     clearAllTitans();
-    spawnTitan('colossal', 0, 344, new THREE.Vector3(0, 0, 344));
-    spawnTitan('pure', -16, 308, new THREE.Vector3(0, 0, 310));
-    spawnTitan('pure', 18, 318, new THREE.Vector3(0, 0, 310));
-    player.canODM = true; player.hasCloak = true; syncErenGearVisuals();
+    spawnTitan('colossal', 0, 319, new THREE.Vector3(0, 0, 319)); // Right against 50m Wall Maria so its 60m head looms 10m OVER the top!
+    spawnTitan('pure', -14, 286, new THREE.Vector3(0, 0, 290));
+    spawnTitan('pure', 15, 296, new THREE.Vector3(0, 0, 290));
+    player.canODM = true; player.hasCloak = true; player.ageStage = 'teen'; syncErenGearVisuals();
   }
   setupTitleShowcase();
 
@@ -1930,7 +1933,7 @@
   // 9. MOVIE-STYLE TWIN ODM GRAPPLE TARGETING & SLINGSHOT FLING ENGINE
   // =========================================================================
   const raycaster = new THREE.Raycaster();
-  const MAX_HOOK_DIST = 175;
+  const MAX_HOOK_DIST = 225; // Long enough to grapple 50m Wall Maria, 60m Colossal shoulders, & 80m Giant Redwoods!
 
   function findHookTarget(sideBias = 0) {
     if (!player.canODM || player.isTitan) return null;
@@ -2245,15 +2248,22 @@
     document.getElementById('btnMute').textContent = m ? '🔇' : '🔊';
   }
 
-  document.getElementById('btnStartStory').onclick = () => loadChapter(0);
-  document.getElementById('btnFreeRoam').onclick = startFreeRoamIsland;
-  document.getElementById('btnChapters').onclick = toggleChapterModal;
-  document.getElementById('btnResumePlay').onclick = toggleChapterModal;
-  document.getElementById('btnSwitchFreeRoam').onclick = startFreeRoamIsland;
-  document.getElementById('btnContinueFree').onclick = startFreeRoamIsland;
-  document.getElementById('btnReplayStory').onclick = () => loadChapter(0);
-  document.getElementById('btnCam').onclick = toggleCam;
-  document.getElementById('btnMute').onclick = toggleMute;
+  function bindBtn(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', fn);
+  }
+  bindBtn('btnStartStory', () => loadChapter(0));
+  bindBtn('btnDeploy', () => loadChapter(0));
+  bindBtn('btnFreeRoam', startFreeRoamIsland);
+  bindBtn('btnFreeSwing', startFreeRoamIsland);
+  bindBtn('btnChapters', toggleChapterModal);
+  bindBtn('btnResumePlay', toggleChapterModal);
+  bindBtn('btnSwitchFreeRoam', startFreeRoamIsland);
+  bindBtn('btnContinueFree', startFreeRoamIsland);
+  bindBtn('btnReplayStory', () => loadChapter(0));
+  bindBtn('btnRetry', () => loadChapter(0));
+  bindBtn('btnCam', toggleCam);
+  bindBtn('btnMute', toggleMute);
   document.querySelectorAll('.tod-btn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.tod-btn').forEach(b => b.classList.remove('active'));
@@ -2729,16 +2739,16 @@
     sunLight.position.set(snapX + sunOffset.x, sunOffset.y, snapZ + sunOffset.z);
 
     if (mode === 'title') {
-      const ang = elapsed * 0.14;
+      const ang = elapsed * 0.12;
       scout.visible = true;
-      scout.position.set(-5.5 + Math.sin(elapsed * 0.6) * 1.8, 19.2 + Math.sin(elapsed * 1.2) * 0.5, 276);
-      scout.rotation.set(-0.24, Math.PI - 0.18, 0.16);
+      scout.position.set(-4.8 + Math.sin(elapsed * 0.6) * 1.1, 24.5 + Math.sin(elapsed * 1.2) * 0.4, 244);
+      scout.rotation.set(-0.22, Math.PI - 0.16, 0.16);
       cloakPivot.rotation.x = -0.82 + Math.sin(elapsed * 9) * 0.1;
-      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(-26, 20, 302));
-      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.38, scout.position.y + 0.92, scout.position.z), new THREE.Vector3(26, 28, 294));
-      camera.fov = 58; camera.updateProjectionMatrix();
-      camera.position.set(-10.5 + Math.sin(ang) * 2.5, 20.5, 265 + Math.cos(ang) * 1.5);
-      camera.lookAt(1.5, 19, 336);
+      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(-25, 11.5, 274));
+      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(24, 26, 288));
+      camera.fov = 66; camera.updateProjectionMatrix();
+      camera.position.set(-9.5 + Math.sin(ang) * 2.0, 26.5, 232 + Math.cos(ang) * 1.5);
+      camera.lookAt(0, 37, 319); // Iconic Season 1 shot: 60m Colossal Titan's head & steaming shoulders towering OVER 50m Wall Maria!
       return;
     }
 
@@ -2754,16 +2764,16 @@
     player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14), Math.min(1, dt * 7));
 
     if (camMode === '3rd') {
-      const dist = player.isTitan ? 19.5 : (5.4 + Math.min(3.2, spd * 0.055));
-      const hOff = player.isTitan ? 14.5 : 2.25;
-      const lookH = player.isTitan ? 11.2 : 1.8;
+      const dist = player.isTitan ? (player.founding ? 58 : 21) : (4.8 + Math.min(3.2, spd * 0.055));
+      const hOff = player.isTitan ? (player.founding ? 44 : 15) : (player.ageStage === 'child' ? 1.65 : 2.05);
+      const lookH = player.isTitan ? (player.founding ? 34 : 11.5) : 1.55;
       const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
-      targetPos.y = Math.max(1.2, targetPos.y);
+      targetPos.y = Math.max(1.0, targetPos.y);
       camera.position.lerp(targetPos, Math.min(1, dt * 16));
-      camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -20));
+      camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -22));
       camera.rotateZ(player.camRoll);
     } else {
-      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? 13.8 : 1.75, 0));
+      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? (player.founding ? 44 : 14) : (player.ageStage === 'child' ? 1.15 : 1.58), 0));
       camera.quaternion.copy(lookQuat);
       camera.rotateZ(player.camRoll);
     }
@@ -2874,10 +2884,10 @@
         document.getElementById('objDesc').textContent = 'Defend Trost! Slay invading Titans with ODM Gear or press F to unleash the Attack Titan!';
         document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 5) {
-        document.getElementById('objDesc').textContent = 'Swing through the 65m Giant Redwood Forest & hunt the Abnormal Titan ambush!';
+        document.getElementById('objDesc').textContent = 'Swing through the 80m Giant Redwood Forest & hunt the Abnormal Titan ambush!';
         document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 6) {
-        document.getElementById('objDesc').textContent = 'Battle the 35m Colossal Titan Boss & its vanguard to reclaim Shiganshina!';
+        document.getElementById('objDesc').textContent = 'Battle the 60m Colossal Titan Boss & its vanguard to reclaim Shiganshina!';
         document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 7) {
         document.getElementById('objDesc').textContent = 'Fling off 50m Wall Maria South across the open plains and reach The Ocean Shoreline!';
@@ -2886,7 +2896,7 @@
         document.getElementById('objDesc').textContent = 'Season 4 Eren! Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Titans!';
         document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 9) {
-        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 22m Founding Titan & defeat the final Colossal Titan vanguard!';
+        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 48m Founding Titan & clash beside 60m Colossal Wall Titans!';
         document.getElementById('objProgress').textContent = `Vanguard Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else {
         document.getElementById('objDesc').textContent = 'All Titans are gone. Return peacefully to the Great Oak Tree on Shiganshina\'s Hill.';
