@@ -7,6 +7,20 @@
 
   const GAMES = [
     {
+      id: 'attack_on_titan',
+      title: 'Attack on Titan 3D',
+      folder: 'minigames/attack_on_titan',
+      thumb: 'thumbnails/attack_on_titan.jpg',
+      is3D: true,
+      featured: true,
+      categories: ['3d', 'action', 'sim'],
+      genre: '3D Realistic Action',
+      rating: '99%',
+      tagline: 'Soar across sunlit Shiganshina rooftops with ODM grapple cables & gas thrusters to sever towering Colossal Titans at the nape.',
+      description: 'Defend the 50-meter stone gates of Wall Maria in photorealistic PBR 3D. Fire twin steel ODM grapple hooks onto half-timbered rooftops or straight onto Titans, ignite pressurized gas boosters at 150 km/h, unleash Levi-style spin slashes with slow-motion nape kills, and switch between Golden Hour, Storm Front, and Crimson Breach lighting.',
+      controls: 'Q/E or Right-Click ODM Grapple • Hold Space Gas Boost • Left-Click Nape Slash • WASD Move • R Swap Blades • C Camera',
+    },
+    {
       id: 'flight_simulator',
       title: 'Skyline Flight Sim 3D',
       folder: 'minigames/flight_simulator',
@@ -1609,7 +1623,7 @@
     gamesGrid.innerHTML = '';
 
     const catTitles = {
-      all: 'Discover All 100 Experiences',
+      all: `Discover All ${GAMES.length} Experiences`,
       roblox: 'Viral Roblox-Style Hits (24 Games)',
       '3d': '3D Worlds',
       sim: 'Simulators & Tycoon',

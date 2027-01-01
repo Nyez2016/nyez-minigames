@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TITAN FALL 3D — Wall Maria ODM Defense | NYEZ MINIGAMES</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="aotCanvas"></canvas>
+
+    <!-- Speed lines & atmospheric screen feedback -->
+    <div id="speedLines" class="speed-lines"></div>
+    <div id="damageFlash" class="damage-flash"></div>
+    <div id="slashFlash" class="slash-flash"></div>
+
+    <!-- Top Tactical Survey Corps HUD -->
+    <header id="hudTop" class="hud-top hidden">
+      <div class="hud-pill brand-pill">
+        <span class="wings-badge">⚔</span>
+        <strong>WALL MARIA DEFENSE</strong>
+        <span class="sep">|</span>
+        <span id="hudWave" class="mono accent">WAVE 1</span>
+      </div>
+
+      <div class="hud-pill wall-pill">
+        <span class="lbl">WALL GATE</span>
+        <div class="wall-bar-track"><div id="wallBarFill" class="wall-bar-fill"></div></div>
+        <span id="hudWallPct" class="mono">100%</span>
+        <span class="sep">|</span>
+        <span class="lbl">TITANS</span>
+        <span id="hudTitansLeft" class="mono danger">0</span>
+        <span class="sep">|</span>
+        <span class="lbl">SCORE</span>
+        <span id="hudScore" class="mono gold">0</span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="tod-group" role="group" aria-label="Lighting Mood">
+          <button class="tod-btn active" data-tod="golden" title="Golden Hour">🌅</button>
+          <button class="tod-btn" data-tod="overcast" title="Storm Front">⛈️</button>
+          <button class="tod-btn" data-tod="crimson" title="Crimson Breach">🔥</button>
+        </div>
+        <button id="btnCam" class="hud-btn" title="Switch Camera (C)">🎥 3rd</button>
+        <button id="btnMute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+        <a href="../../index.html" class="hud-btn" title="Back to NYEZ HUB">🏠</a>
+      </div>
+    </header>
+
+    <!-- Center Dynamic ODM Reticle & Grapple Indicators -->
+    <div id="crosshairWrap" class="crosshair-wrap hidden">
+      <div id="crosshair" class="crosshair">
+        <div class="ch-arc left" id="hookLeftInd"></div>
+        <div class="ch-arc right" id="hookRightInd"></div>
+        <div class="ch-dot"></div>
+        <div class="ch-ring"></div>
+      </div>
+      <div id="targetInfo" class="target-info hidden">
+        <span id="targetName">15M TITAN</span>
+        <span id="targetDist" class="mono">42m</span>
+      </div>
+    </div>
+
+    <!-- Projected Nape Lock-On Diamond (moves in 2D over nearest Titan nape) -->
+    <div id="napeMarker" class="nape-marker hidden">
+      <div class="nape-diamond"></div>
+      <span id="napeDist" class="mono">NAPE 28m</span>
+    </div>
+
+    <!-- Killfeed / Cinematic Combo Banner -->
+    <div id="killBanner" class="kill-banner hidden">
+      <div id="killMain" class="kill-main">NAPE SEVERED!</div>
+      <div id="killSub" class="kill-sub">+1,000 PTS • x2 COMBO</div>
+    </div>
+
+    <!-- Bottom ODM Gear Instruments -->
+    <div id="hudBottom" class="hud-bottom hidden">
+      <div class="odm-card">
+        <div class="odm-head">
+          <span>ODM GAS PRESSURE</span>
+          <strong id="hudGasVal" class="mono">100%</strong>
+        </div>
+        <div class="bar-track"><div id="barGas" class="bar-fill gas-fill"></div></div>
+        <div class="odm-sub" id="gasHint">HOLD SPACE TO BOOST • SUPPLY CRATES REFILL</div>
+      </div>
+
+      <div class="speed-card">
+        <div class="speed-num mono" id="hudSpeed">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div id="hudCombo" class="combo-badge hidden">x2</div>
+      </div>
+
+      <div class="odm-card">
+        <div class="odm-head">
+          <span>ULTRAHARD BLADES <small id="hudBladeSets" class="mono">(×4)</small></span>
+          <strong id="hudBladeVal" class="mono">100%</strong>
+        </div>
+        <div class="bar-track"><div id="barBlade" class="bar-fill blade-fill"></div></div>
+        <div class="odm-sub">L-CLICK SLASH • PRESS <kbd>R</kbd> SWAP BLADES</div>
+      </div>
+
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>R-Click</kbd> ODM Grapple</span>
+        <span><kbd>Space</kbd> Gas Boost</span>
+        <span><kbd>L-Click</kbd> Nape Slash</span>
+        <span><kbd>R</kbd> Blades</span>
+        <span><kbd>C</kbd> Cam</span>
+      </div>
+    </div>
+
+    <!-- Pointer Lock Resume Bar -->
+    <div id="lockPrompt" class="lock-prompt hidden">
+      <span>🎯 Click anywhere on screen to lock mouse aim &amp; swing with ODM Gear</span>
+    </div>
+
+    <!-- Title / Deployment Briefing Overlay -->
+    <section id="titleOverlay" class="overlay">
+      <div class="modal-card">
+        <div class="eyebrow">SURVEY CORPS • SHIGANSHINA DISTRICT</div>
+        <h1>ATTACK ON <span>TITAN 3D</span></h1>
+        <p class="lead">
+          Defend the 50-meter gates of Wall Maria in photorealistic 3D. Launch steel ODM grapple cables across terracotta rooftops, fire gas thrusters at 140 km/h, and sever towering Titans at the nape before they breach the wall.
+        </p>
+
+        <div class="best-row">
+          <span>🏆 High Score: <strong id="bestScoreText" class="mono">0</strong></span>
+          <span>⚔ Best Wave: <strong id="bestWaveText" class="mono">0</strong></span>
+        </div>
+
+        <div class="mode-btns">
+          <button id="btnDeploy" class="btn-primary">⚔ DEPLOY TO WALL MARIA</button>
+          <button id="btnFreeSwing" class="btn-secondary">🪽 Free ODM Patrol</button>
+        </div>
+
+        <div class="ctrl-grid">
+          <div><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Right-Click</kbd> Fire ODM Grapple Hooks</div>
+          <div><kbd>Hold Space</kbd> Pressurized Gas Boost &amp; Reel In</div>
+          <div><kbd>Left-Click</kbd> Twin-Blade Spin Slash (Aim for Nape!)</div>
+          <div><kbd>WASD</kbd> Run/Air-Steer &bull; <kbd>R</kbd> Swap Blades &bull; <kbd>C</kbd> Camera</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Wall Breached Overlay -->
+    <section id="endOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="eyebrow" id="endEyebrow">OPERATION REPORT</div>
+        <h2 id="endTitle">WALL MARIA BREACHED</h2>
+        <p id="endSummary" class="lead">The Titans broke through Shiganshina's outer gate.</p>
+        <div class="complete-stats">
+          <div class="cstat"><span>TITANS SLAIN</span><strong id="finalKills" class="mono">0</strong></div>
+          <div class="cstat"><span>FINAL SCORE</span><strong id="finalScore" class="mono">0</strong></div>
+          <div class="cstat"><span>WAVE REACHED</span><strong id="finalWave" class="mono">1</strong></div>
+        </div>
+        <div class="mode-btns">
+          <button id="btnRetry" class="btn-primary">⚔ Redeploy Scout</button>
+          <a href="../../index.html" class="btn-secondary" style="text-decoration:none;display:grid;place-items:center;">🏠 Return to Hub</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="../arcade_shared/vendor/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
