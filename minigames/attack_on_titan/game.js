@@ -2252,6 +2252,8 @@
     { name: 'SHIGANSHINA SCOUT HQ', x: 14, z: 472, padX: 5.5, padZ: 472, rotY: -Math.PI * 0.5 },
     { name: 'TROST SCOUT HQ',       x: 14, z: 286, padX: 5.5, padZ: 286, rotY: -Math.PI * 0.5 },
     { name: 'MITRAS CENTRAL HQ',    x: 22, z: 12,  padX: 13.5, padZ: 12, rotY: -Math.PI * 0.5 },
+    { name: 'PARADIS HARBOR HQ',    x: 18, z: 706, padX: 9.5, padZ: 706, rotY: -Math.PI * 0.5 },
+    { name: 'MARLEY FORWARD HQ',    x: 34, z: 1280, padX: 25.5, padZ: 1280, rotY: -Math.PI * 0.5 },
   ];
   const scoutHQNodes = [];
   const hqRoofMat = new THREE.MeshStandardMaterial({ color: 0x164a38, roughness: 0.72, metalness: 0.15 });
@@ -2755,9 +2757,10 @@
     if (player.hp <= 0) {
       player.hp = 100;
       player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
-      player.pos.set(0, 14, 466); player.vel.set(0, 0, 0);
+      player.pos.set(-2, 0, 472); player.vel.set(0, 0, 0);
+      hqLeftSinceClaim = true;
       spawnSteam(player.pos.clone(), 16, 4, 5, 5, 0xfff8eb, 1.8);
-      showBanner('⚡ SHIFTER REGENERATION!', 'Eren recovered at Shiganshina HQ — Back in the fight!', 3.0);
+      showBanner('🏛️ RETURNED TO SHIGANSHINA SCOUT HQ!', 'Step onto the green HQ Armory Pad to restock your gear!', 3.2);
     } else {
       showBanner(bannerTitle, `${bannerSub} (-${dmg} HP)`, 1.9);
     }
@@ -2770,7 +2773,7 @@
       return;
     }
     if (player.spears <= 0) {
-      showBanner('OUT OF THUNDER SPEARS!', 'Return to Scout HQ or press R to restock!', 2.0);
+      showBanner('OUT OF THUNDER SPEARS!', 'Go back to Scout HQ Armory (green HQ icon) to restock Thunder Spears!', 2.4);
       return;
     }
     player.spears--;
@@ -3224,9 +3227,11 @@
   scShirt.position.y = 1.24; scShirt.castShadow = true; scout.add(scShirt);
   const scTorso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.56, 0.38), jacketMat);
   scTorso.position.y = 1.34; scTorso.castShadow = true; scout.add(scTorso);
+  const scStraps = [];
   [-0.18, 0.18].forEach(sx => {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.41), strapMat);
     strap.position.set(sx, 1.24, 0); scout.add(strap);
+    scStraps.push(strap);
   });
   const basementKey = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.22, 8), keyGoldMat);
   basementKey.position.set(0, 1.32, -0.2); scout.add(basementKey);
@@ -3710,6 +3715,26 @@
     syncErenGearVisuals();
   }
 
+  function claimScoutHQArmory(manual = false) {
+    if (hqTier < 5 && (hqLeftSinceClaim || hqTier === 0)) {
+      hqLeftSinceClaim = false;
+      hqTier++;
+      applyHQGearForTier(true);
+      audio.fanfare(); audio.reload();
+      spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 26, 0x34d399);
+      spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 10, 3, 4, 3, 0xa7f3d0, 1.2);
+      const info = HQ_TIERS[hqTier];
+      const nextHint = hqTier < 5 ? ` Go out (>20m) & come back to HQ for Tier ${hqTier + 1}/5: ${info.nextDesc}!` : ' All 5 HQ Tiers unlocked — come back to HQ anytime to refill all gear!';
+      showBanner(`🏛️ SCOUT HQ GEAR TIER ${hqTier} / 5: ${info.title}!`, `${info.unlocks}${nextHint}`, 5.2);
+    } else if (hqTier >= 1 && (hqLeftSinceClaim || manual || player.hp < 100 || player.gas < 99 || player.bladeSets < 4 || player.bladeDur < 100 || (player.canSpears && player.spears < 6))) {
+      hqLeftSinceClaim = false;
+      applyHQGearForTier(true);
+      audio.reload();
+      spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 16, 0x34d399);
+      showBanner('🏛️ SCOUT HQ FULL RESUPPLY!', 'Got fresh gear from HQ: 100% HP • 100% ODM Gas • 4 Blade Sets • Full Spears & Shift!', 3.2);
+    }
+  }
+
   function updateScoutHQs(elapsed) {
     if (mode !== 'freeroam' && mode !== 'story') return;
     let nearest = null;
@@ -3720,28 +3745,13 @@
       const d = Math.hypot(player.pos.x - hq.padX, player.pos.z - hq.padZ);
       if (d < bestD) { bestD = d; nearest = hq; }
     }
-    nearbyHQ = bestD < 13 ? nearest : null;
+    nearbyHQ = bestD < 13.5 ? nearest : null;
 
-    // Once you head out from HQ (> 26m away), coming BACK to HQ will grant your next Armory Tier + Full Resupply!
-    if (bestD > 26) hqLeftSinceClaim = true;
+    // Once you head out from HQ (> 20m away), coming BACK to ANY Scout HQ automatically gives your next gear tier + full restock!
+    if (bestD > 20) hqLeftSinceClaim = true;
 
-    if (mode === 'freeroam' && bestD < 10.5 && hqLeftSinceClaim) {
-      hqLeftSinceClaim = false;
-      if (hqTier < 5) {
-        hqTier++;
-        applyHQGearForTier(true);
-        audio.fanfare(); audio.reload();
-        spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 26, 0x34d399);
-        spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 10, 3, 4, 3, 0xa7f3d0, 1.2);
-        const info = HQ_TIERS[hqTier];
-        const nextHint = hqTier < 5 ? ` Head out & return to HQ for Tier ${hqTier + 1}/5: ${info.nextDesc}!` : ' All 5 HQ Tiers unlocked — return anytime for full resupply!';
-        showBanner(`🏛️ SCOUT HQ GEAR TIER ${hqTier} / 5: ${info.title}!`, `${info.unlocks}${nextHint}`, 5.2);
-      } else {
-        applyHQGearForTier(true);
-        audio.reload();
-        spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 16, 0x34d399);
-        showBanner('🏛️ SCOUT HQ FULL RESUPPLY!', '100% HP • 100% ODM Gas • 4 Blade Sets • 6 Thunder Spears • 100% Titan Shift!', 3.0);
-      }
+    if (bestD < 11.5 && hqLeftSinceClaim) {
+      claimScoutHQArmory(false);
     }
   }
 
@@ -3772,7 +3782,7 @@
   // --- 10 INTERACTIVE 3D IN-WORLD FREESTYLE MISSION BEACONS ACROSS PARADIS ISLAND! ---
   const MISSION_SPOTS = [
     { idx: 0, x: -62, z: 386, label: 'M1: CHILDHOOD DREAM' },
-    { idx: 1, x: -16, z: 468, label: 'M2: FALL OF WALL MARIA' },
+    { idx: 1, x: -24, z: 460, label: 'M2: FALL OF WALL MARIA' },
     { idx: 2, x: 175, z: -65, label: 'M3: 104TH CADET TRAINING' },
     { idx: 3, x: 0, z: 286, label: 'M4: TROST 14M BOULDER' },
     { idx: 4, x: -310, z: 155, label: 'M5: FEMALE TITAN FOREST' },
@@ -3806,7 +3816,7 @@
   function updateMissionBeacons(elapsed) {
     const showInWorld = mode === 'freeroam';
     nearbyMissionIdx = -1;
-    let bestD = 18;
+    let bestD = 10.5;
     for (let i = 0; i < missionMarkers.length; i++) {
       const mm = missionMarkers[i];
       mm.grp.visible = showInWorld;
@@ -3820,9 +3830,11 @@
         const ch = CHAPTERS[nearbyMissionIdx];
         elMissionPrompt.classList.remove('hidden');
         elMissionPromptText.innerHTML = `📋 Press <kbd>V</kbd> to Start Mission ${ch.id}: ${ch.title}`;
-      } else if (showInWorld && nearbyHQ && !hqLeftSinceClaim && hqTier < 5) {
+      } else if ((showInWorld || mode === 'story') && nearbyHQ) {
         elMissionPrompt.classList.remove('hidden');
-        elMissionPromptText.innerHTML = `🏛️ AT ${nearbyHQ.name} (Tier ${hqTier}/5) — Head out &amp; return to HQ for: ${HQ_TIERS[hqTier].nextDesc}!`;
+        elMissionPromptText.innerHTML = hqTier < 5
+          ? `🏛️ AT ${nearbyHQ.name} (Tier ${hqTier}/5) — Go out (>20m) &amp; return to HQ for: ${HQ_TIERS[hqTier].nextDesc} • <kbd>B</kbd> Refill`
+          : `🏛️ AT ${nearbyHQ.name} — Press <kbd>B</kbd> anytime to Refill All Gear &amp; HP!`;
       } else {
         elMissionPrompt.classList.add('hidden');
       }
@@ -3882,13 +3894,15 @@
     // EXACT 1:1 CANON EREN YEAGER HEIGHTS (Base scout rig = 2.085 units -> 1.30m Child, 1.70m Teen, 1.83m Season 4!)
     const sc = player.ageStage === 'child' ? (1.30 / 2.085) : (player.ageStage === 's4' ? (1.83 / 2.085) : (1.70 / 2.085));
     scout.scale.setScalar(sc);
-    scTorso.visible = player.ageStage === 'teen';
-    s4CoatGroup.visible = player.ageStage === 's4';
+    // Start completely bare/civilian until you visit Scout HQ for your uniform & ODM gear!
+    const hasUniform = player.canODM || player.hasCloak;
+    scTorso.visible = player.ageStage === 'teen' && hasUniform;
+    scStraps.forEach(st => { st.visible = hasUniform; });
+    s4CoatGroup.visible = player.ageStage === 's4' && hasUniform;
     s4HairGroup.visible = player.ageStage === 's4';
     odmGearGroup.visible = player.canODM;
     cloakPivot.visible = player.hasCloak;
-    basementKey.visible = true;
-    // 15.0m Attack Titan stays 1.0x; Chapter 9 uses the dedicated 110m Skeletal Ribcage Founding Titan rig!
+    basementKey.visible = hasUniform;
     foundingSpineGrp.visible = false;
     attackTitan.scale.setScalar(1.0);
 
@@ -3923,23 +3937,10 @@
       player.pitch = -0.05;
     }
     player.vel.set(0, 0, 0);
-    // Keep earned HQ gear + grant any canon gear needed for this specific Mission!
+    // Keep your EXACT earned HQ gear & ammo! (Only Mission 9 lends Founding Titan for The Rumbling if needed — go back to Scout HQ to get/restock everything else!)
     applyHQGearForTier(false);
-    if (ch.canODM) player.canODM = true;
-    if (ch.canBlade) player.canBlade = true;
-    if (ch.canTitan) player.canTitan = true;
-    if (ch.proODM) { player.proODM = true; player.canSpears = true; player.canHorse = true; player.canFlares = true; }
-    if (ch.hardened) player.hardened = true;
-    if (ch.warHammer) player.warHammer = true;
-    if (ch.founding) { player.founding = true; player.canFounding = true; }
-    player.hasCloak = ch.hasCloak || player.hasCloak;
+    if (ch.founding) { player.canTitan = true; player.founding = true; player.canFounding = true; player.shiftGauge = 100; }
     player.ageStage = ch.ageStage;
-    player.hp = 100;
-    player.gas = player.canODM ? 100 : 0;
-    player.bladeDur = player.canBlade ? 100 : 0;
-    player.bladeSets = player.canBlade ? 4 : 0;
-    player.spears = player.canSpears ? 6 : 0;
-    player.shiftGauge = player.canTitan ? 100 : 0;
     syncErenGearVisuals();
 
     applyTimeOfDay(ch.tod);
@@ -4518,12 +4519,9 @@
       const ejectH = player.founding ? 96 : 14;
       player.pos.y = Math.max(player.pos.y + ejectH, ejectH);
       player.vel.set(0, player.founding ? 18 : 14, 0);
-      if (player.canODM) player.gas = 100;
-      if (player.canBlade) { player.bladeDur = 100; player.bladeSets = 4; }
-      if (player.canSpears) player.spears = 6;
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, -6, 0)), 22, 6, 7.5, 8, 0xf4f1ec, 2.2);
       audio.reload();
-      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas & Ultrahard Blades Restored!');
+      showBanner('EREN EJECTED FROM NAPE!', 'Return to Scout HQ Armory whenever you need more Gas, Blades, or Spears!');
       return;
     }
     if (player.shiftGauge < 100) {
@@ -4611,7 +4609,7 @@
     if (player.slashCd > 0) return;
     if (player.bladeDur <= 0) {
       if (player.bladeSets > 0) reloadBlades();
-      else { showBanner('BLADES BROKEN!', 'Fly to a green Supply Crate to restock!'); return; }
+      else { showBanner('BLADES BROKEN!', 'Go back to Scout HQ Armory (green HQ icon) to get fresh Blades!'); return; }
     }
     player.slashT = 0.28; player.slashCd = 0.34; player.slashHitIds.clear();
     player.bladeDur = Math.max(0, player.bladeDur - 9);
@@ -4631,10 +4629,14 @@
 
   function reloadBlades() {
     if (!player.canBlade) return;
-    if (player.bladeSets > 0) { player.bladeSets--; player.bladeDur = 100; }
-    if (player.canSpears) player.spears = Math.min(6, player.spears + 2);
+    if (player.bladeSets <= 0) {
+      showBanner('OUT OF SPARE BLADES!', 'Go back to Scout HQ Armory (green HQ icon) to restock Blades & Spears!', 2.4);
+      return;
+    }
+    player.bladeSets--;
+    player.bladeDur = 100;
     audio.reload();
-    showBanner('FRESH BLADES EQUIPPED', player.canSpears ? `${player.bladeSets} blade sets • ${player.spears} Thunder Spears` : `${player.bladeSets} blade sets left`);
+    showBanner('SWAPPED TO FRESH BLADE SET', `${player.bladeSets} spare sets left • Return to Scout HQ to restock!`);
   }
 
   function toggleHorse() {
@@ -4677,6 +4679,7 @@
     if (e.code === 'KeyT' && !e.repeat) fireThunderSpear();
     if (e.code === 'KeyH' && !e.repeat) toggleHorse();
     if (e.code === 'KeyV' && !e.repeat && mode === 'freeroam' && nearbyMissionIdx >= 0) loadChapter(nearbyMissionIdx, false);
+    if (e.code === 'KeyB' && !e.repeat && nearbyHQ) claimScoutHQArmory(true);
     if (e.code === 'Digit1' && !e.repeat) fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
     if (e.code === 'Digit2' && !e.repeat) fireSignalFlare(0xff3b3b, 'RED TITAN ALERT');
     if (e.code === 'KeyX' && !e.repeat) fireWallCannon();
@@ -5294,14 +5297,11 @@
 
     resolveSolidWorldCollisions(player.pos, player.vel, prevY, 0.72, false);
 
-    // Supply Crate Refills (Refills ONLY unlocked gear!)
-    if (player.canODM) {
-      for (const sp of supplyStations) {
-        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100 || (player.canSpears && player.spears < 6))) {
-          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.hp = 100;
-          if (player.canSpears) player.spears = 6;
-          audio.reload(); showBanner('FIELD SUPPLY CRATE RESUPPLIED!', player.canSpears ? 'Gas 100% • 4 Blade Sets • 6 Thunder Spears • Full HP' : 'Gas 100% • 4 Blade Sets • Full HP');
-        }
+    // Field First-Aid Crates (Small HP recovery only — ALL Gear, Gas, Blades & Thunder Spears come from returning to Scout HQ!)
+    for (const sp of supplyStations) {
+      if (player.pos.distanceTo(sp) < 4.5 && player.hp < 95) {
+        player.hp = Math.min(100, player.hp + 35);
+        audio.reload(); showBanner('FIRST-AID BANDAGES (+35 HP)', 'Return to Scout HQ Armory for ODM Gas, Blades & Thunder Spears!');
       }
     }
 
