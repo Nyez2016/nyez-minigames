@@ -79,6 +79,16 @@ html, body {
   transition: opacity 0.14s ease;
 }
 
+.lightning-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 250, 210, 0.96) 0%, rgba(245, 185, 66, 0.85) 38%, rgba(34, 211, 138, 0.35) 75%, transparent 100%);
+  transition: opacity 0.28s ease-out;
+}
+
 /* TOP HUD */
 .hud-top {
   position: absolute;
@@ -121,6 +131,7 @@ html, body {
 .sep { opacity: 0.28; }
 .lbl { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
 .accent { color: var(--steel); font-weight: 900; }
+.emerald { color: var(--emerald); font-weight: 900; }
 .gold { color: var(--gold); font-weight: 900; }
 .danger { color: var(--crimson); font-weight: 900; }
 
@@ -376,6 +387,17 @@ html, body {
 }
 .gas-fill { background: linear-gradient(90deg, #0284c7, #67e8f9); }
 .blade-fill { background: linear-gradient(90deg, #cbd5e1, #ffffff, #38bdf8); }
+.shift-fill { background: linear-gradient(90deg, #10b981, #f5b942, #fde047); }
+
+.titan-card { width: 226px; transition: border-color 0.2s, box-shadow 0.2s; }
+.titan-card.ready {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 22px rgba(245, 185, 66, 0.45), 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.titan-card.active-titan {
+  border-color: rgba(34, 211, 138, 0.92);
+  box-shadow: 0 0 26px rgba(34, 211, 138, 0.55), 0 12px 30px rgba(0, 0, 0, 0.5);
+}
 
 .speed-card {
   min-width: 108px;

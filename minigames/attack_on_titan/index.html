@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TITAN FALL 3D — Wall Maria ODM Defense | NYEZ MINIGAMES</title>
+  <title>ATTACK ON TITAN 3D — Play as Eren Yeager | NYEZ MINIGAMES</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,12 +14,15 @@
     <div id="speedLines" class="speed-lines"></div>
     <div id="damageFlash" class="damage-flash"></div>
     <div id="slashFlash" class="slash-flash"></div>
+    <div id="lightningFlash" class="lightning-flash"></div>
 
     <!-- Top Tactical Survey Corps HUD -->
     <header id="hudTop" class="hud-top hidden">
       <div class="hud-pill brand-pill">
-        <span class="wings-badge">⚔</span>
-        <strong>WALL MARIA DEFENSE</strong>
+        <span class="wings-badge">⚡</span>
+        <strong>EREN YEAGER</strong>
+        <span class="sep">|</span>
+        <span id="hudForm" class="mono emerald">SCOUT ODM</span>
         <span class="sep">|</span>
         <span id="hudWave" class="mono accent">WAVE 1</span>
       </div>
@@ -91,6 +94,15 @@
         <div id="hudCombo" class="combo-badge hidden">x2</div>
       </div>
 
+      <div class="odm-card titan-card" id="titanShiftCard">
+        <div class="odm-head">
+          <span>⚡ ATTACK TITAN SHIFT</span>
+          <strong id="hudShiftVal" class="mono">100%</strong>
+        </div>
+        <div class="bar-track"><div id="barShift" class="bar-fill shift-fill"></div></div>
+        <div class="odm-sub" id="shiftHint">PRESS <kbd>F</kbd> TO TRANSFORM!</div>
+      </div>
+
       <div class="odm-card">
         <div class="odm-head">
           <span>ULTRAHARD BLADES <small id="hudBladeSets" class="mono">(×4)</small></span>
@@ -103,8 +115,9 @@
       <div class="controls-strip">
         <span><kbd>WASD</kbd> Move</span>
         <span><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>R-Click</kbd> ODM Grapple</span>
-        <span><kbd>Space</kbd> Gas Boost</span>
-        <span><kbd>L-Click</kbd> Nape Slash</span>
+        <span><kbd>Space</kbd> Gas Boost / Titan Stomp</span>
+        <span><kbd>L-Click</kbd> Nape Slash / Titan Punch</span>
+        <span><kbd>F</kbd> Transform (Attack Titan!)</span>
         <span><kbd>R</kbd> Blades</span>
         <span><kbd>C</kbd> Cam</span>
       </div>
@@ -118,10 +131,10 @@
     <!-- Title / Deployment Briefing Overlay -->
     <section id="titleOverlay" class="overlay">
       <div class="modal-card">
-        <div class="eyebrow">SURVEY CORPS • SHIGANSHINA DISTRICT</div>
+        <div class="eyebrow">PLAY AS EREN YEAGER • SHIGANSHINA DISTRICT</div>
         <h1>ATTACK ON <span>TITAN 3D</span></h1>
         <p class="lead">
-          Defend the 50-meter gates of Wall Maria in photorealistic 3D. Launch steel ODM grapple cables across terracotta rooftops, fire gas thrusters at 140 km/h, and sever towering Titans at the nape before they breach the wall.
+          Step into the boots of <strong>Eren Yeager</strong> to defend Wall Maria. Swing between Shiganshina's rooftops with twin ODM grapple cables, sever Titan napes at 150 km/h, or press <strong>F</strong> to call down golden lightning and transform into the <strong>15-meter Attack Titan</strong>!
         </p>
 
         <div class="best-row">
@@ -130,15 +143,15 @@
         </div>
 
         <div class="mode-btns">
-          <button id="btnDeploy" class="btn-primary">⚔ DEPLOY TO WALL MARIA</button>
-          <button id="btnFreeSwing" class="btn-secondary">🪽 Free ODM Patrol</button>
+          <button id="btnDeploy" class="btn-primary">⚡ DEPLOY AS EREN YEAGER</button>
+          <button id="btnFreeSwing" class="btn-secondary">🪽 Free ODM &amp; Titan Patrol</button>
         </div>
 
         <div class="ctrl-grid">
-          <div><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Right-Click</kbd> Fire ODM Grapple Hooks</div>
-          <div><kbd>Hold Space</kbd> Pressurized Gas Boost &amp; Reel In</div>
-          <div><kbd>Left-Click</kbd> Twin-Blade Spin Slash (Aim for Nape!)</div>
-          <div><kbd>WASD</kbd> Run/Air-Steer &bull; <kbd>R</kbd> Swap Blades &bull; <kbd>C</kbd> Camera</div>
+          <div><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Right-Click</kbd> ODM Grapple Hooks</div>
+          <div><kbd>Hold Space</kbd> ODM Gas Boost / Titan Stomp</div>
+          <div><kbd>Left-Click</kbd> Nape Spin-Slash / Hardened Punch</div>
+          <div><kbd>F</kbd> Transform into Attack Titan! &bull; <kbd>R</kbd> Blades &bull; <kbd>C</kbd> Cam</div>
         </div>
       </div>
     </section>

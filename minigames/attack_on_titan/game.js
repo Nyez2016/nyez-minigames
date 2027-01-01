@@ -200,6 +200,65 @@
         o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.15);
       });
     }
+
+    lightningTransform() {
+      this.init();
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Blinding electric crackle + thunderous sub-bass drop + Attack Titan roar!
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(4200, now);
+      bp.frequency.exponentialRampToValueAtTime(280, now + 0.9);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.55, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+      n.connect(bp); bp.connect(ng); ng.connect(this.master);
+      n.start(now); n.stop(now + 1.1);
+
+      const sub = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      sub.type = 'sawtooth';
+      sub.frequency.setValueAtTime(110, now);
+      sub.frequency.exponentialRampToValueAtTime(24, now + 1.1);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 180;
+      sg.gain.setValueAtTime(0.52, now);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      sub.connect(lp); lp.connect(sg); sg.connect(this.master);
+      sub.start(now); sub.stop(now + 1.2);
+
+      // Iconic Attack Titan battle roar
+      setTimeout(() => this.roar(), 180);
+    }
+
+    titanPunch() {
+      this.init();
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(190, now);
+      o.frequency.exponentialRampToValueAtTime(34, now + 0.3);
+      g.gain.setValueAtTime(0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      o.connect(g); g.connect(this.master);
+      o.start(now); o.stop(now + 0.35);
+
+      // Crystal hardening chime
+      const c = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      c.type = 'sine';
+      c.frequency.setValueAtTime(1480, now);
+      c.frequency.exponentialRampToValueAtTime(720, now + 0.16);
+      cg.gain.setValueAtTime(0.16, now);
+      cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      c.connect(cg); cg.connect(this.master);
+      c.start(now); c.stop(now + 0.19);
+    }
   }
 
   const audio = new AotAudio();
@@ -1222,28 +1281,60 @@
   }
 
   // =========================================================================
-  // 7. SURVEY CORPS 3D SCOUT CHARACTER & ODM GEAR RIG
+  // 7. EREN YEAGER (HUMAN SCOUT + ODM GEAR) & 15-METER ATTACK TITAN FORM
   // =========================================================================
   const scout = new THREE.Group();
   scene.add(scout);
 
-  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1e4736, roughness: 0.85, side: THREE.DoubleSide });
-  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x7b5838, roughness: 0.82 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d4, roughness: 0.88 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x2c1d13, roughness: 0.72 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8bfa0, roughness: 0.65 });
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1a4735, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.35 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x7b5434, roughness: 0.82, envMapIntensity: 0.3 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x61665e, roughness: 0.88 });
+  const strapMat = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.72 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.88, envMapIntensity: 0.3 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x2b1b11, roughness: 0.72 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xdca988, roughness: 0.65, envMapIntensity: 0.25 });
+  const erenHairMat = new THREE.MeshStandardMaterial({ color: 0x2a1d17, roughness: 0.86, envMapIntensity: 0.2 });
+  const erenEyeMat = new THREE.MeshBasicMaterial({ color: 0x22e39a });
+  const keyGoldMat = new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.25, metalness: 0.9, envMapIntensity: 1.5 });
 
-  // Torso & Legs
-  const scTorso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.76, 0.36), jacketMat);
-  scTorso.position.y = 1.24; scTorso.castShadow = true;
+  // Eren's Torso (Olive-Grey Undershirt + Cropped Survey Corps Leather Jacket + Harness + Basement Key!)
+  const scShirt = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.76, 0.32), shirtMat);
+  scShirt.position.y = 1.24; scShirt.castShadow = true;
+  scout.add(scShirt);
+  const scTorso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.56, 0.38), jacketMat);
+  scTorso.position.y = 1.34; scTorso.castShadow = true;
   scout.add(scTorso);
+  // Leather cross harness straps
+  [-0.18, 0.18].forEach(sx => {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.41), strapMat);
+    strap.position.set(sx, 1.24, 0);
+    scout.add(strap);
+  });
+  // Eren's Iconic Golden Basement Key Necklace!
+  const basementKey = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.22, 8), keyGoldMat);
+  basementKey.position.set(0, 1.32, -0.2);
+  scout.add(basementKey);
 
-  const scHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), skinMat);
-  scHead.position.y = 1.82; scHead.castShadow = true;
+  // Eren's Sculpted Head, Emerald Eyes & Signature Messy Parted Chestnut-Brown Hair!
+  const scHead = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 14), skinMat);
+  scHead.position.y = 1.84; scHead.castShadow = true;
   scout.add(scHead);
-  const scHair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), new THREE.MeshStandardMaterial({ color: 0x1d1816, roughness: 0.85 }));
-  scHair.position.set(0, 1.86, -0.02);
+  [-0.085, 0.085].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), erenEyeMat);
+    eye.position.set(ex, 1.84, -0.22);
+    scout.add(eye);
+  });
+  const scHair = new THREE.Mesh(new THREE.SphereGeometry(0.268, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.64), erenHairMat);
+  scHair.position.set(0, 1.87, 0.02);
   scout.add(scHair);
+  // Eren's iconic parted messy forehead bangs & shaggy back locks
+  [[-0.11, 1.9, -0.22, 0.35], [0.11, 1.9, -0.22, -0.35], [-0.18, 1.78, -0.1, 0.22], [0.18, 1.78, -0.1, -0.22], [0, 1.76, 0.23, 0], [-0.12, 1.76, 0.21, 0.18], [0.12, 1.76, 0.21, -0.18]].forEach(([hx, hy, hz, rz]) => {
+    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), erenHairMat);
+    bang.position.set(hx, hy, hz);
+    bang.rotation.x = Math.PI;
+    bang.rotation.z = rz;
+    scout.add(bang);
+  });
 
   const scLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.86, 8), pantsMat);
   scLegL.position.set(-0.16, 0.45, 0); scLegL.castShadow = true;
@@ -1303,6 +1394,164 @@
   slashRing.position.y = 1.2;
   scout.add(slashRing);
 
+  // --- PLAYABLE 15-METER EREN YEAGER ATTACK TITAN RIG ---
+  const attackTitan = new THREE.Group();
+  attackTitan.visible = false;
+  scene.add(attackTitan);
+
+  const atSkinMat = new THREE.MeshStandardMaterial({
+    map: createTitanSkinTex([186, 136, 108]),
+    bumpMap: skinBumpTex,
+    bumpScale: 0.3,
+    roughness: 0.62,
+    metalness: 0.03,
+    envMapIntensity: 0.28,
+  });
+  const atHairMat = new THREE.MeshStandardMaterial({ color: 0x1b1411, roughness: 0.9, envMapIntensity: 0.16 });
+  const atEyeMat = new THREE.MeshBasicMaterial({ color: 0x22ff99 });
+  const atHardMat = new THREE.MeshStandardMaterial({
+    color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.18, metalness: 0.35,
+  });
+
+  const AT_S = 1.12; // ~15-meter lean muscular Attack Titan!
+  // Note: player faces local -Z (matching Scout forward), so Attack Titan faces local -Z too!
+  const atPelvis = new THREE.Group();
+  atPelvis.position.y = 6.2 * AT_S;
+  attackTitan.add(atPelvis);
+
+  const atHip = new THREE.Mesh(new THREE.SphereGeometry(1.32 * AT_S, 14, 12), atSkinMat);
+  atHip.scale.set(1.08, 0.85, 0.82); atHip.castShadow = true;
+  atPelvis.add(atHip);
+
+  const atTorso = new THREE.Group();
+  atTorso.position.y = 0.75 * AT_S;
+  atPelvis.add(atTorso);
+
+  const atAbs = new THREE.Mesh(new THREE.CylinderGeometry(1.42 * AT_S, 1.06 * AT_S, 2.55 * AT_S, 16), atSkinMat);
+  atAbs.position.y = 1.15 * AT_S; atAbs.scale.set(1.06, 1, 0.78); atAbs.castShadow = true;
+  atTorso.add(atAbs);
+  const atChest = new THREE.Mesh(new THREE.SphereGeometry(1.86 * AT_S, 18, 16), atSkinMat);
+  atChest.scale.set(1.24, 1.08, 0.8); atChest.position.y = 3.15 * AT_S; atChest.castShadow = true;
+  atTorso.add(atChest);
+  [-0.78, 0.78].forEach(px => {
+    const pec = new THREE.Mesh(new THREE.SphereGeometry(0.95 * AT_S, 12, 10), atSkinMat);
+    pec.scale.set(1.06, 0.72, 0.65); pec.position.set(px * AT_S, 3.4 * AT_S, -0.95 * AT_S);
+    atTorso.add(pec);
+  });
+  const atTraps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * AT_S, 1.9 * AT_S, 14), atSkinMat);
+  atTraps.scale.set(1.12, 1, 0.62); atTraps.position.set(0, 4.35 * AT_S, 0.05 * AT_S);
+  atTorso.add(atTraps);
+  const atNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.84 * AT_S, 1.3 * AT_S, 12), atSkinMat);
+  atNeck.position.set(0, 4.95 * AT_S, -0.05 * AT_S); atTorso.add(atNeck);
+
+  // Attack Titan Head (fierce emerald eyes, pointed ears, jagged jaw, shaggy dark mane!)
+  const atHead = new THREE.Group();
+  atHead.position.set(0, 5.95 * AT_S, -0.18 * AT_S);
+  atTorso.add(atHead);
+  const atCranium = new THREE.Mesh(new THREE.SphereGeometry(1.04 * AT_S, 16, 14), atSkinMat);
+  atCranium.scale.set(0.86, 1.08, 0.98); atCranium.position.y = 0.16 * AT_S; atCranium.castShadow = true;
+  atHead.add(atCranium);
+  const atJaw = new THREE.Mesh(new THREE.CylinderGeometry(0.74 * AT_S, 0.52 * AT_S, 0.9 * AT_S, 12), atSkinMat);
+  atJaw.position.set(0, -0.42 * AT_S, -0.18 * AT_S); atHead.add(atJaw);
+  // Pointed Attack Titan ears
+  [-0.95, 0.95].forEach(ex => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2 * AT_S, 0.68 * AT_S, 6), atSkinMat);
+    ear.position.set(ex * AT_S, 0.12 * AT_S, 0.05 * AT_S);
+    ear.rotation.z = ex > 0 ? -1.15 : 1.15;
+    atHead.add(ear);
+  });
+  // Glowing fierce emerald eyes + jagged exposed fang grin (facing -Z)
+  [-0.32, 0.32].forEach(ex => {
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(0.22 * AT_S, 10, 10), darkSocketMat);
+    sock.position.set(ex * AT_S, 0.14 * AT_S, -0.88 * AT_S); atHead.add(sock);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095 * AT_S, 8, 8), atEyeMat);
+    eye.position.set(ex * AT_S, 0.14 * AT_S, -1.03 * AT_S); atHead.add(eye);
+  });
+  const atMouth = new THREE.Mesh(new THREE.BoxGeometry(1.06 * AT_S, 0.32 * AT_S, 0.4 * AT_S), darkSocketMat);
+  atMouth.position.set(0, -0.46 * AT_S, -0.84 * AT_S); atHead.add(atMouth);
+  for (let ti = -3; ti <= 3; ti++) {
+    const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * AT_S, 0.14 * AT_S, 0.14 * AT_S), teethMat);
+    tUp.position.set(ti * 0.14 * AT_S, -0.36 * AT_S, -1.0 * AT_S); atHead.add(tUp);
+  }
+  // Shaggy wild dark Attack Titan hair mane
+  const atHairCap = new THREE.Mesh(new THREE.SphereGeometry(1.12 * AT_S, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.64), atHairMat);
+  atHairCap.position.set(0, 0.22 * AT_S, 0.08 * AT_S); atHairCap.scale.set(0.95, 1.08, 1.08);
+  atHead.add(atHairCap);
+  for (let hi = 0; hi < 10; hi++) {
+    const ang = (hi / 10) * Math.PI * 2;
+    const lock = new THREE.Mesh(new THREE.ConeGeometry(0.32 * AT_S, 1.65 * AT_S, 6), atHairMat);
+    lock.position.set(Math.sin(ang) * 0.9 * AT_S, -0.25 * AT_S, Math.cos(ang) * 0.9 * AT_S);
+    lock.rotation.x = Math.PI + (Math.cos(ang) > 0 ? 0.25 : -0.1);
+    atHead.add(lock);
+  }
+
+  // Attack Titan Muscular Arms with Crystal-Hardened Fists!
+  const atFists = [];
+  function buildAtArm(side) {
+    const sh = new THREE.Group();
+    sh.position.set(side * 2.1 * AT_S, 3.85 * AT_S, 0);
+    atTorso.add(sh);
+    const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.84 * AT_S, 12, 12), atSkinMat);
+    sh.add(deltoid);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.46 * AT_S, 3.1 * AT_S, 12), atSkinMat);
+    upper.position.y = -1.55 * AT_S; upper.castShadow = true; sh.add(upper);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.48 * AT_S, 0.36 * AT_S, 3.0 * AT_S, 12), atSkinMat);
+    fore.position.set(0, -4.35 * AT_S, -0.35 * AT_S); fore.rotation.x = 0.25; fore.castShadow = true; sh.add(fore);
+    const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.74 * AT_S, 0), atSkinMat.clone());
+    fist.position.set(0, -5.85 * AT_S, -0.7 * AT_S); fist.castShadow = true;
+    sh.add(fist);
+    atFists.push(fist);
+    return sh;
+  }
+  const atArmL = buildAtArm(-1);
+  const atArmR = buildAtArm(1);
+
+  function buildAtLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.88 * AT_S, 0, 0);
+    atPelvis.add(hip);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * AT_S, 0.56 * AT_S, 3.35 * AT_S, 14), atSkinMat);
+    thigh.position.y = -1.65 * AT_S; thigh.castShadow = true; hip.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * AT_S, 0.38 * AT_S, 3.1 * AT_S, 14), atSkinMat);
+    shin.position.y = -4.7 * AT_S; shin.castShadow = true; hip.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.9 * AT_S, 0.5 * AT_S, 1.9 * AT_S), atSkinMat);
+    foot.position.set(0, -6.0 * AT_S, -0.4 * AT_S); foot.castShadow = true; hip.add(foot);
+    return hip;
+  }
+  const atLegL = buildAtLeg(-1);
+  const atLegR = buildAtLeg(1);
+
+  // Golden Lightning Bolt Transformation FX & Shockwave Ring!
+  const lightningGrp = new THREE.Group();
+  lightningGrp.visible = false;
+  scene.add(lightningGrp);
+  const boltMat = new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xfffce8, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+  let prevX = 0, prevZ = 0;
+  for (let i = 0; i < 8; i++) {
+    const nextX = i === 7 ? 0 : (i % 2 === 0 ? 1 : -1) * (1.2 + Math.random() * 1.4);
+    const nextZ = i === 7 ? 0 : (Math.random() - 0.5) * 1.6;
+    const pA = new THREE.Vector3(prevX, i * 13, prevZ);
+    const pB = new THREE.Vector3(nextX, (i + 1) * 13, nextZ);
+    const mid = pA.clone().add(pB).multiplyScalar(0.5);
+    const len = pA.distanceTo(pB);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pB.clone().sub(pA).normalize());
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, len, 8), boltMat);
+    glow.position.copy(mid); glow.quaternion.copy(q); lightningGrp.add(glow);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, len, 6), boltCoreMat);
+    core.position.copy(mid); core.quaternion.copy(q); lightningGrp.add(core);
+    prevX = nextX; prevZ = nextZ;
+  }
+  const shockRingMat = new THREE.MeshBasicMaterial({ color: 0xffdf70, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const shockRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 4.2, 32), shockRingMat);
+  shockRing.rotation.x = -Math.PI * 0.5;
+  shockRing.position.y = 0.6;
+  lightningGrp.add(shockRing);
+  const boltLight = new THREE.PointLight(0xffd659, 0, 120);
+  boltLight.position.y = 14;
+  lightningGrp.add(boltLight);
+  let lightningT = 0;
+
   // ODM Grapple Steel Cables (Left & Right dynamic Line objects)
   function makeCableLine() {
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -1333,6 +1582,16 @@
     invulnT: 0,
     hookL: null, // { point: Vector3, titan: titan|null, localOff: Vector3 }
     hookR: null,
+    // Eren Yeager — Attack Titan Shifter State!
+    isTitan: false,
+    shiftGauge: 100, // Starts at 100% READY so player can transform with F anytime!
+    punchT: 0,
+    punchCd: 0,
+    punchSide: 1,
+    punchHitIds: new Set(),
+    stompCd: 0,
+    titanPhase: 0,
+    titanStepCd: 0,
   };
 
   let mode = 'title'; // 'title' | 'defense' | 'free' | 'over'
@@ -1374,6 +1633,7 @@
   const elSpeedLines = document.getElementById('speedLines');
   const elDamageFlash = document.getElementById('damageFlash');
   const elSlashFlash = document.getElementById('slashFlash');
+  const elLightningFlash = document.getElementById('lightningFlash');
   const elLockPrompt = document.getElementById('lockPrompt');
   const elTitleOverlay = document.getElementById('titleOverlay');
   const elEndOverlay = document.getElementById('endOverlay');
@@ -1429,6 +1689,9 @@
     player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
     player.hookL = null; player.hookR = null;
     player.slashT = 0; player.slashCd = 0; player.invulnT = 0;
+    player.isTitan = false; player.shiftGauge = 100; player.punchT = 0; player.punchCd = 0; player.stompCd = 0;
+    attackTitan.visible = false;
+    lightningGrp.visible = false; lightningT = 0;
 
     elTitleOverlay.classList.add('hidden');
     elEndOverlay.classList.add('hidden');
@@ -1439,11 +1702,11 @@
     if (mode === 'defense') {
       queueWave(1);
     } else {
-      // Free patrol: spawn 3 scenic Titans to practice swinging & cutting!
+      // Free patrol: spawn 3 scenic Titans to practice swinging & Attack Titan shifting!
       spawnTitan('pure', -12, 34);
       spawnTitan('abnormal', 14, 62);
       spawnTitan('colossal', 0, 92);
-      showBanner('FREE ODM PATROL', 'Practice swinging across Shiganshina & severing Titan napes!');
+      showBanner('EREN YEAGER — FREE PATROL', 'Swing on ODM Gear or press F to unleash the Attack Titan!');
     }
     try { canvas.requestPointerLock(); } catch {}
   }
@@ -1537,7 +1800,7 @@
   }
 
   function fireHook(side) {
-    if (mode !== 'defense' && mode !== 'free') return;
+    if ((mode !== 'defense' && mode !== 'free') || player.isTitan) return;
     const hit = findHookTarget();
     if (!hit) return;
     if (side === 'L' || side === 'BOTH') player.hookL = { ...hit, point: hit.point.clone() };
@@ -1550,8 +1813,113 @@
     if (player.onGround) { player.pos.y += 0.4; player.vel.y = Math.max(player.vel.y, 9); player.onGround = false; }
   }
 
+  function triggerTitanTransform() {
+    if (mode !== 'defense' && mode !== 'free') return;
+    if (player.isTitan) {
+      // Eject Eren cleanly out of the Attack Titan's steaming nape back to Human ODM form!
+      player.isTitan = false;
+      attackTitan.visible = false;
+      player.pos.y = Math.max(player.pos.y + 13.5, 14);
+      player.vel.set(0, 14, 0);
+      player.gas = 100; player.bladeDur = 100; player.bladeSets = 4;
+      spawnSteam(player.pos.clone().add(new THREE.Vector3(0, -6, 0)), 22, 6, 7.5, 8, 0xf4f1ec, 2.2);
+      audio.reload();
+      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas & Ultrahard Blades Fully Restored!');
+      return;
+    }
+
+    if (player.shiftGauge < 100) {
+      showBanner(`ATTACK TITAN ${Math.floor(player.shiftGauge)}%`, 'Slay Titans or fight to charge your Transformation!');
+      return;
+    }
+
+    // CALL DOWN THE GOLDEN LIGHTNING & TRANSFORM INTO THE 15M ATTACK TITAN!
+    player.isTitan = true;
+    player.hookL = null; player.hookR = null;
+    player.pos.y = 0;
+    player.vel.set(0, 0, 0);
+    attackTitan.visible = true;
+    attackTitan.position.copy(player.pos);
+    attackTitan.rotation.y = player.yaw;
+
+    // Blinding Golden Lightning Strike FX!
+    lightningGrp.visible = true;
+    lightningGrp.position.copy(player.pos);
+    lightningT = 0.65;
+    boltLight.intensity = 18;
+    shockRing.scale.setScalar(1);
+    elLightningFlash.style.opacity = '0.96';
+    setTimeout(() => { elLightningFlash.style.opacity = '0'; }, 320);
+
+    audio.lightningTransform();
+    shakeMag = 1.45;
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 6, 0)), 32, 9, 8.5, 9, 0xfff3d4, 2.4);
+    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 8, 0)), 36, 0xffe45e);
+    showBanner('⚡ TATAKAE! ATTACK TITAN UNLEASHED!', 'L-Click Hardened Punch • Space Shockwave Stomp • F Eject');
+
+    // Blast shockwave pushes back nearby enemy Titans immediately!
+    for (const t of titans) {
+      if (t.dying) continue;
+      const d = t.root.position.distanceTo(player.pos);
+      if (d < 28) {
+        t.staggerT = 3.5;
+        const away = t.root.position.clone().sub(player.pos).setY(0).normalize();
+        t.root.position.addScaledVector(away, 8);
+      }
+    }
+  }
+
+  function triggerTitanPunch() {
+    if (player.punchCd > 0) return;
+    player.punchT = 0.34;
+    player.punchCd = 0.42;
+    player.punchSide *= -1;
+    player.punchHitIds.clear();
+    audio.titanPunch();
+    const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    player.vel.addScaledVector(fwd, 18);
+    shakeMag = Math.max(shakeMag, 0.35);
+    // Glow hardened crystal knuckles!
+    const fist = player.punchSide < 0 ? atFists[0] : atFists[1];
+    fist.material = atHardMat;
+    setTimeout(() => { fist.material = atSkinMat; }, 340);
+  }
+
+  function triggerTitanStomp() {
+    if (player.stompCd > 0) return;
+    player.stompCd = 2.6;
+    audio.stomp(0.5);
+    audio.roar();
+    shakeMag = 1.1;
+    lightningGrp.visible = true;
+    lightningGrp.position.copy(player.pos);
+    lightningT = 0.32;
+    boltLight.intensity = 6;
+    shockRing.scale.setScalar(1.2);
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 24, 12, 6.5, 5, 0xe8dfd2, 1.7);
+
+    let hitCnt = 0;
+    for (const t of titans) {
+      if (t.dying) continue;
+      const d = t.root.position.distanceTo(player.pos);
+      if (d < 26) {
+        hitCnt++;
+        t.staggerT = 4.5;
+        t.hp -= 80;
+        spawnSparks(t.root.position.clone().add(new THREE.Vector3(0, 6, 0)), 16, 0x7dd3fc);
+        if (t.hp <= 0) {
+          t.dying = true; t.deathT = 0;
+          kills++; combo++; comboTimer = 7.5;
+          score += 1200 * Math.min(5, combo);
+        }
+      }
+    }
+    if (hitCnt > 0) showBanner('TITAN GROUND-POUND!', `Shockwave crushed ${hitCnt} Titan${hitCnt > 1 ? 's' : ''}!`);
+  }
+
   function triggerSlash() {
     if (mode !== 'defense' && mode !== 'free') return;
+    if (player.isTitan) { triggerTitanPunch(); return; }
     if (player.slashCd > 0) return;
     if (player.bladeDur <= 0) {
       if (player.bladeSets > 0) reloadBlades();
@@ -1605,12 +1973,17 @@
 
     if (e.code === 'KeyQ' && !e.repeat) fireHook('L');
     if (e.code === 'KeyE' && !e.repeat) fireHook('R');
-    if (e.code === 'KeyR' && !e.repeat) reloadBlades();
+    if (e.code === 'KeyF' && !e.repeat) triggerTitanTransform();
+    if (e.code === 'KeyR' && !e.repeat && !player.isTitan) reloadBlades();
     if (e.code === 'KeyC' && !e.repeat) toggleCam();
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
-    if (e.code === 'Space' && player.onGround && !e.repeat) {
-      player.vel.y = 14.5;
-      player.onGround = false;
+    if (e.code === 'Space' && !e.repeat) {
+      if (player.isTitan) {
+        triggerTitanStomp();
+      } else if (player.onGround) {
+        player.vel.y = 14.5;
+        player.onGround = false;
+      }
     }
   });
 
@@ -1695,6 +2068,132 @@
     if (player.slashCd > 0) player.slashCd -= dt;
     if (player.slashT > 0) player.slashT -= dt;
     if (player.invulnT > 0) player.invulnT -= dt;
+    if (player.punchCd > 0) player.punchCd -= dt;
+    if (player.punchT > 0) player.punchT -= dt;
+    if (player.stompCd > 0) player.stompCd -= dt;
+
+    // Update Lightning Bolt & Expanding Shockwave FX
+    if (lightningT > 0) {
+      lightningT -= dt;
+      shockRing.scale.addScalar(dt * 26);
+      shockRingMat.opacity = Math.max(0, lightningT * 1.4);
+      boltLight.intensity = Math.max(0, lightningT * 28);
+      lightningGrp.rotation.y += dt * 14;
+      if (lightningT <= 0) lightningGrp.visible = false;
+    }
+
+    // --- PLAYABLE 15-METER EREN YEAGER ATTACK TITAN MODE ---
+    if (player.isTitan) {
+      audio.setGasBoost(0);
+      player.shiftGauge = Math.max(0, player.shiftGauge - dt * 5.0); // 20 seconds of full Attack Titan rampage!
+      if (player.shiftGauge <= 0) {
+        triggerTitanTransform();
+        return;
+      }
+
+      const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+      const moveDir = new THREE.Vector3();
+      if (keys['KeyW'] || keys['ArrowUp']) moveDir.add(fwd);
+      if (keys['KeyS'] || keys['ArrowDown']) moveDir.sub(fwd);
+      if (keys['KeyD'] || keys['ArrowRight']) moveDir.add(right);
+      if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
+      if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+      const tSpd = 24.5;
+      player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * tSpd, Math.min(1, dt * 8));
+      player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * tSpd, Math.min(1, dt * 8));
+      player.vel.y = 0;
+      player.pos.addScaledVector(player.vel, dt);
+      player.pos.x = THREE.MathUtils.clamp(player.pos.x, -21.5, 21.5);
+      player.pos.z = THREE.MathUtils.clamp(player.pos.z, -84, 104);
+      player.pos.y = 0;
+      player.onGround = true;
+
+      // Hardened Crystal Knuckle Punch Hit Detection!
+      if (player.punchT > 0) {
+        const fistOrigin = player.pos.clone().add(new THREE.Vector3(0, 10, 0)).addScaledVector(fwd, 5.5);
+        for (const t of titans) {
+          if (t.dying || player.punchHitIds.has(t.id)) continue;
+          const d = t.root.position.distanceTo(fistOrigin);
+          if (d < 9.5 + t.scale * 3.5) {
+            player.punchHitIds.add(t.id);
+            const dmg = t.type === 'colossal' ? 140 : 999;
+            t.hp -= dmg;
+            t.staggerT = 3.0;
+            spawnSparks(fistOrigin, 28, 0x7dd3fc);
+            spawnSteam(t.root.position.clone().add(new THREE.Vector3(0, t.height * 0.5, 0)), 14, 4, 5.5, 8, 0xe8f4ff, 1.4);
+            audio.napeKill();
+            hitstopT = 0.12;
+            shakeMag = Math.max(shakeMag, 0.95);
+            // Send enemy Titan flying back!
+            t.root.position.addScaledVector(fwd, 9);
+
+            if (t.hp <= 0) {
+              t.dying = true; t.deathT = 0;
+              kills++; combo++; comboTimer = 7.5;
+              const pts = (t.type === 'colossal' ? 3500 : 1400) * Math.min(5, combo);
+              score += pts;
+              showBanner('HARDENED HAYMAKER KO!!', `+${pts.toLocaleString()} PTS • "I'LL DESTROY THEM ALL!"`);
+            } else {
+              showBanner('HARDENED PUNCH CRUSH!', `Colossal HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}%`);
+            }
+          }
+        }
+      }
+
+      // Animate 15m Attack Titan Rig
+      scout.visible = false;
+      cableLineL.visible = false; cableLineR.visible = false;
+      attackTitan.visible = camMode === '3rd';
+      attackTitan.position.copy(player.pos);
+      attackTitan.rotation.y = player.yaw;
+
+      const moving = moveDir.lengthSq() > 0.05;
+      if (moving) {
+        player.titanPhase += dt * 7.2;
+        const s = Math.sin(player.titanPhase);
+        atLegL.rotation.x = s * 0.65;
+        atLegR.rotation.x = -s * 0.65;
+        atPelvis.position.y = 6.2 * AT_S + Math.abs(Math.cos(player.titanPhase)) * 0.55;
+        player.titanStepCd -= dt;
+        if (Math.abs(s) > 0.9 && player.titanStepCd <= 0) {
+          player.titanStepCd = 0.36;
+          audio.stomp(0.24);
+          shakeMag = Math.max(shakeMag, 0.16);
+        }
+      } else {
+        atLegL.rotation.x = THREE.MathUtils.lerp(atLegL.rotation.x, 0, dt * 8);
+        atLegR.rotation.x = THREE.MathUtils.lerp(atLegR.rotation.x, 0, dt * 8);
+        atPelvis.position.y = 6.2 * AT_S + Math.sin(elapsed * 2.5) * 0.12;
+      }
+
+      // Fighting Boxing Stance & Haymaker Punch Swing!
+      if (player.punchT > 0) {
+        const pp = Math.sin((1 - player.punchT / 0.34) * Math.PI);
+        if (player.punchSide < 0) {
+          atArmL.rotation.x = 1.65 * pp + 0.4;
+          atArmR.rotation.x = 0.4;
+          atTorso.rotation.y = -0.55 * pp;
+        } else {
+          atArmR.rotation.x = 1.65 * pp + 0.4;
+          atArmL.rotation.x = 0.4;
+          atTorso.rotation.y = 0.55 * pp;
+        }
+      } else {
+        atArmL.rotation.x = 0.65 + (moving ? -Math.sin(player.titanPhase) * 0.45 : 0);
+        atArmR.rotation.x = 0.72 + (moving ? Math.sin(player.titanPhase) * 0.45 : 0);
+        atTorso.rotation.y = THREE.MathUtils.lerp(atTorso.rotation.y, 0, dt * 10);
+      }
+      // Hot Attack Titan steam wisps off shoulders
+      if (Math.random() < 0.25) {
+        spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 12.2, 0)), 1, 2.5, 3.4, 5, 0xf8fafc, 1.1);
+      }
+      return;
+    }
+
+    // Passive Attack Titan shift recharge while fighting as human Eren
+    player.shiftGauge = Math.min(100, player.shiftGauge + dt * 2.2);
 
     // Update attached moving Titan hook anchors
     [player.hookL, player.hookR].forEach(h => {
@@ -1840,13 +2339,15 @@
           if (t.hp <= 0) {
             t.dying = true; t.deathT = 0;
             kills++; combo++; comboTimer = 7.5;
+            player.shiftGauge = Math.min(100, player.shiftGauge + 28);
             const pts = ((t.type === 'colossal' ? 3000 : t.type === 'abnormal' ? 1500 : 1000) + speedBonus) * Math.min(5, combo);
             score += pts;
-            showBanner(t.type === 'colossal' ? 'COLOSSAL NAPE SEVERED!!' : 'NAPE SEVERED!', `+${pts.toLocaleString()} PTS • ${combo > 1 ? `x${combo} COMBO • ` : ''}${Math.round(spd * 3.6)} KM/H`);
+            showBanner(t.type === 'colossal' ? 'COLOSSAL NAPE SEVERED!!' : 'EREN — NAPE SEVERED!', `+${pts.toLocaleString()} PTS • ${combo > 1 ? `x${combo} COMBO • ` : ''}${Math.round(spd * 3.6)} KM/H`);
             // Pop off hooks & bounce upward dramatically!
             player.hookL = null; player.hookR = null;
             player.vel.y = Math.max(player.vel.y, 14);
           } else {
+            player.shiftGauge = Math.min(100, player.shiftGauge + 12);
             showBanner('DEEP NAPE STRIKE!', `Colossal HP: ${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}% — Strike Again!`);
           }
           continue;
@@ -2035,7 +2536,7 @@
         }
 
         // Titan Grab / Swipe Threat if player lingers right in front of its mouth/hands!
-        if (player.invulnT <= 0 && player.slashT <= 0 && distToPlayer < 4.5 * t.scale && Math.abs(player.pos.y - t.height * 0.55) < 4.5 * t.scale) {
+        if (!player.isTitan && player.invulnT <= 0 && player.slashT <= 0 && distToPlayer < 4.5 * t.scale && Math.abs(player.pos.y - t.height * 0.55) < 4.5 * t.scale) {
           // Check if player is in FRONT of Titan (not behind nape!)
           const toP = player.pos.clone().sub(t.root.position).normalize();
           const tFwd = new THREE.Vector3(Math.sin(t.root.rotation.y), 0, Math.cos(t.root.rotation.y));
@@ -2117,14 +2618,16 @@
     const camUp = new THREE.Vector3(0, 1, 0);
 
     if (camMode === '3rd') {
-      const dist = 5.4 + Math.min(2.2, spd * 0.045);
-      const targetPos = player.pos.clone().add(new THREE.Vector3(0, 2.25, 0)).addScaledVector(camBack, dist);
+      const dist = player.isTitan ? 19.5 : (5.4 + Math.min(2.2, spd * 0.045));
+      const hOff = player.isTitan ? 14.5 : 2.25;
+      const lookH = player.isTitan ? 11.2 : 1.8;
+      const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
       targetPos.y = Math.max(1.2, targetPos.y);
-      camera.position.lerp(targetPos, Math.min(1, dt * 18));
-      const lookAtPt = player.pos.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(camBack, -18);
+      camera.position.lerp(targetPos, Math.min(1, dt * 16));
+      const lookAtPt = player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -20);
       camera.lookAt(lookAtPt);
     } else {
-      camera.position.copy(player.pos).add(new THREE.Vector3(0, 1.75, 0));
+      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? 13.8 : 1.75, 0));
       camera.quaternion.copy(lookQuat);
     }
 
@@ -2177,6 +2680,7 @@
     }
 
     // Update HUD Gauges
+    document.getElementById('hudForm').textContent = player.isTitan ? '⚡ ATTACK TITAN' : 'SCOUT ODM';
     document.getElementById('hudWave').textContent = mode === 'free' ? 'FREE PATROL' : `WAVE ${wave}`;
     document.getElementById('hudWallPct').textContent = `${Math.round(wallHp)}%`;
     document.getElementById('wallBarFill').style.width = `${wallHp}%`;
@@ -2188,6 +2692,17 @@
     document.getElementById('barBlade').style.width = `${player.bladeDur}%`;
     document.getElementById('hudBladeSets').textContent = `(×${player.bladeSets})`;
     document.getElementById('hudSpeed').textContent = String(Math.round(spd * 3.6));
+
+    // Eren Yeager Attack Titan Shift Gauge
+    const shiftPct = Math.round(player.shiftGauge);
+    document.getElementById('hudShiftVal').textContent = player.isTitan ? `${Math.ceil(player.shiftGauge / 5)}s` : `${shiftPct}%`;
+    document.getElementById('barShift').style.width = `${shiftPct}%`;
+    const shiftCard = document.getElementById('titanShiftCard');
+    shiftCard.classList.toggle('ready', !player.isTitan && shiftPct >= 100);
+    shiftCard.classList.toggle('active-titan', player.isTitan);
+    document.getElementById('shiftHint').innerHTML = player.isTitan
+      ? 'L-CLICK HARDENED PUNCH • <kbd>F</kbd> EJECT'
+      : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE SHIFT');
 
     const elCombo = document.getElementById('hudCombo');
     if (comboTimer > 0) {
@@ -2238,8 +2753,15 @@
   }
   requestAnimationFrame(animate);
 
-  // Optional clean thumbnail capture mode (?cover=1 hides title modal for pure 3D WebGL cover art!)
-  if (new URLSearchParams(window.location.search).get('cover') === '1') {
+  // Optional clean thumbnail capture mode (?cover=1 hides title modal, ?cover=titan showcases Eren's Attack Titan!)
+  const coverMode = new URLSearchParams(window.location.search).get('cover');
+  if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
+  } else if (coverMode === 'titan') {
+    startGame('free');
+    elLockPrompt.classList.add('hidden');
+    player.pos.set(0, 0, -14);
+    player.yaw = Math.PI;
+    triggerTitanTransform();
   }
 })();
