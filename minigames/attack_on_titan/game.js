@@ -1760,16 +1760,17 @@
     // CANON UNHARDENING: SHATTER EVERY SINGLE 50-METER WALL (WALL MARIA, WALL ROSE, WALL SINA + ALL 12 DISTRICTS!)
     breakAllWallsForRumbling();
 
-    const pushWallTitan = (wx, wz, ry, laneX, emergeStart, sc) => {
+    const pushWallTitan = (wx, wz, ry, laneX, delay, sc) => {
       if (wallLegionData.length >= MAX_WALL_LEGION) return;
       const idx = wallLegionData.length;
       wallLegionData.push({
-        x: wx, y: THREE.MathUtils.lerp(-14, 0, emergeStart), z: wz,
-        ry, laneX, emergeT: emergeStart,
+        x: wx, y: -14, z: wz,
+        homeX: wx, homeZ: wz, homeRy: ry,
+        ry, laneX, emergeT: 0, delay,
         phase: (idx * 0.6180339887) * Math.PI * 2,
         sc,
       });
-      // Subtle organic crimson muscle tone variation across all 2,600+ Wall Titans!
+      // Subtle organic crimson muscle tone variation across the entire Wall Titan army!
       const h = 0.012 + ((idx * 17) % 100) * 0.00024;
       const s = 0.62 + ((idx * 29) % 100) * 0.0016;
       const l = 0.35 + ((idx * 43) % 100) * 0.0015;
@@ -1779,50 +1780,40 @@
       wtLegRInst.setColorAt(idx, _wtColor);
     };
 
-    // 1. PACKED SHOULDER-TO-SHOULDER WALL TITANS EMERGING DIRECTLY OUT OF ALL 3 SHATTERED WALLS + 12 DISTRICTS!
+    // 100% CANON: EVERY SINGLE WALL TITAN STARTS LITERALLY INSIDE WALL SINA, WALL ROSE, WALL MARIA + ALL 12 DISTRICTS!
+    // Packed shoulder-to-shoulder in 3 continuous pouring waves right along the shattered 50m walls — ZERO pre-spawned in open fields or sea!
     const wallRings = [
-      { radius: R_SINA, dRad: D_SINA, count: 68, dCount: 6 },
-      { radius: R_ROSE, dRad: D_ROSE, count: 118, dCount: 8 },
-      { radius: R_MARIA, dRad: D_MARIA, count: 184, dCount: 10 },
+      { radius: R_SINA,  dRad: D_SINA,  perWave: 84,  dPerWave: 7  },
+      { radius: R_ROSE,  dRad: D_ROSE,  perWave: 148, dPerWave: 11 },
+      { radius: R_MARIA, dRad: D_MARIA, perWave: 236, dPerWave: 15 },
     ];
-    wallRings.forEach((ring) => {
-      for (let i = 0; i < ring.count; i++) {
-        const ang = (i / ring.count) * Math.PI * 2;
-        const wx = Math.sin(ang) * ring.radius;
-        const wz = Math.cos(ang) * ring.radius;
-        const laneX = THREE.MathUtils.clamp(wx * 1.18, -1450, 1450);
-        pushWallTitan(wx, wz, ang, laneX, 0.05, 0.94 + ((i * 19) % 15) * 0.01);
-        if (i % 14 === 0) spawnSteam(new THREE.Vector3(wx, 28, wz), 1, 14, 18, 10, 0xfff5e8, 2.8);
-      }
-      // Also emerge Wall Titans straight out of the 4 protruding semi-circular Districts on each Wall!
-      [[0, ring.radius, 0, Math.PI], [ring.radius, 0, -Math.PI * 0.5, Math.PI * 0.5], [0, -ring.radius, Math.PI, Math.PI * 2], [-ring.radius, 0, Math.PI * 0.5, Math.PI * 1.5]].forEach(([ox, oz, a0, a1]) => {
-        for (let k = 0; k < ring.dCount; k++) {
-          const a = a0 + ((k + 0.5) / ring.dCount) * (a1 - a0);
-          const wx = ox + Math.cos(a) * ring.dRad;
-          const wz = oz + Math.sin(a) * ring.dRad;
-          pushWallTitan(wx, wz, Math.atan2(wx, wz), THREE.MathUtils.clamp(wx * 1.15, -1450, 1450), 0.05, 0.95 + (k % 5) * 0.025);
+    for (let wave = 0; wave < 3; wave++) {
+      const waveDelay = wave * 1.9;
+      const radialOff = (wave - 1) * 5.2; // Tightly packed inside the shattered 10m-thick stone walls
+      wallRings.forEach((ring) => {
+        for (let i = 0; i < ring.perWave; i++) {
+          const ang = ((i + wave * 0.33) / ring.perWave) * Math.PI * 2;
+          const rNow = ring.radius + radialOff;
+          const wx = Math.sin(ang) * rNow;
+          const wz = Math.cos(ang) * rNow;
+          // Fan outward wide across Paradis & the Ocean once they leave the broken walls (keeping a clear center lane for Eren's 1 km Founding Titan)
+          let laneX = THREE.MathUtils.clamp(wx * 2.45 + (wave - 1) * 24, -1480, 1480);
+          if (Math.abs(laneX) < 42) laneX = laneX < 0 ? -46 : 46;
+          pushWallTitan(wx, wz, ang, laneX, waveDelay, 0.94 + ((i * 19 + wave * 7) % 15) * 0.01);
+          if (wave === 0 && i % 18 === 0) spawnSteam(new THREE.Vector3(wx, 28, wz), 1, 14, 18, 10, 0xfff5e8, 2.8);
         }
+        // Emerge Wall Titans straight out of ALL 4 protruding semi-circular Districts on each Wall!
+        [[0, ring.radius, 0, Math.PI], [ring.radius, 0, -Math.PI * 0.5, Math.PI * 0.5], [0, -ring.radius, Math.PI, Math.PI * 2], [-ring.radius, 0, Math.PI * 0.5, Math.PI * 1.5]].forEach(([ox, oz, a0, a1]) => {
+          for (let k = 0; k < ring.dPerWave; k++) {
+            const a = a0 + ((k + 0.5 + wave * 0.25) / ring.dPerWave) * (a1 - a0);
+            const wx = ox + Math.cos(a) * (ring.dRad + radialOff * 0.6);
+            const wz = oz + Math.sin(a) * (ring.dRad + radialOff * 0.6);
+            let laneX = THREE.MathUtils.clamp(wx * 2.3, -1480, 1480);
+            if (Math.abs(laneX) < 42) laneX = laneX < 0 ? -46 : 46;
+            pushWallTitan(wx, wz, Math.atan2(wx, wz), laneX, waveDelay, 0.95 + (k % 5) * 0.025);
+          }
+        });
       });
-    });
-
-    // 2. ENDLESS HORIZON-SPANNING SHOULDER-TO-SHOULDER RUMBLING PHALANX RANKS (1,200+ MORE 3D WALL TITANS!)
-    // Creates the unmistakable ocean of 585,000 Wall Titans stretching 3 km wide across Paradis Island & the Steaming Ocean!
-    const numRows = 25;
-    const colsPerRow = 50;
-    for (let r = 0; r < numRows && wallLegionData.length < MAX_WALL_LEGION; r++) {
-      const zRow = -540 + r * 66; // -540m (North) -> +1044m (Crossing Ocean into Marley!)
-      for (let c = 0; c < colsPerRow && wallLegionData.length < MAX_WALL_LEGION; c++) {
-        const u = (c + ((r % 2) * 0.5)) / colsPerRow - 0.5; // -0.5 .. +0.5
-        const wx = u * 3100 + Math.sin(r * 3.1 + c * 1.7) * 9;
-        const wz = zRow + Math.cos(c * 2.3 + r * 1.9) * 10;
-        // Leave a dramatic central boulevard for Eren's 1.0 km Skeletal Founding Titan spine so he strides right down the center!
-        if (Math.abs(wx) < 42 && wz > -20 && wz < 760) continue;
-        // Avoid double-stacking right on top of the 3 wall ring circles
-        const distC = Math.hypot(wx, wz);
-        if (Math.abs(distC - R_SINA) < 18 || Math.abs(distC - R_ROSE) < 18 || Math.abs(distC - R_MARIA) < 18) continue;
-        const emergeStart = wz > 520 ? 0.85 : 0.35 + Math.random() * 0.45;
-        pushWallTitan(wx, wz, (Math.random() - 0.5) * 0.22, wx, emergeStart, 0.92 + ((r * 13 + c * 7) % 18) * 0.01);
-      }
     }
 
     wallLegionCount = wallLegionData.length;
@@ -1832,22 +1823,17 @@
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
     });
 
-    // 3. 130 TOWERING BILLOWING RUMBLING STEAM BANK PLUMES RISING OVER THE ENTIRE HORDE!
+    // 130 TOWERING RUMBLING STEAM BANK PLUMES — ALL ERUPTING DIRECTLY FROM THE 3 SHATTERED WALL RINGS!
     for (let i = 0; i < MAX_RUMBLING_STEAM; i++) {
-      let sx, sz;
-      if (i < 48) {
-        // Dense steam ring erupting out of all 3 shattered Walls!
-        const rad = i < 12 ? R_SINA : (i < 28 ? R_ROSE : R_MARIA);
-        const a = (i / 18) * Math.PI * 2;
-        sx = Math.sin(a) * rad + (Math.random() - 0.5) * 40;
-        sz = Math.cos(a) * rad + (Math.random() - 0.5) * 40;
-      } else {
-        sx = (Math.random() - 0.5) * 3200;
-        sz = -520 + Math.random() * 1700;
-      }
+      const rad = i < 28 ? R_SINA : (i < 72 ? R_ROSE : R_MARIA);
+      const a = (i / (i < 28 ? 28 : (i < 72 ? 44 : 58))) * Math.PI * 2;
+      const sx = Math.sin(a) * rad + (Math.random() - 0.5) * 28;
+      const sz = Math.cos(a) * rad + (Math.random() - 0.5) * 28;
       rumblingSteamData.push({
         x: sx,
-        baseY: 36 + Math.random() * 62,
+        homeX: sx,
+        homeZ: sz,
+        baseY: 36 + Math.random() * 58,
         z: sz,
         rad: 22 + Math.random() * 24,
         speed: 8 + Math.random() * 14,
@@ -1857,18 +1843,18 @@
     rumblingSteamInst.count = MAX_RUMBLING_STEAM;
     rumblingSteamInst.visible = true;
 
-    // 4. SHOW 360° HORIZON-TO-HORIZON PANORAMIC 585,000-TITAN CURTAINS!
+    // 360° Horizon Legion Curtains start at opacity 0 (when Titans are still inside the walls) and fade in as the horde marches across Paradis & the Ocean!
     rumblingHorizonGrp.visible = true;
-    horizonRings.forEach(hr => { hr.mesh.scale.setScalar(1); hr.mesh.position.y = hr.baseY; hr.mesh.material.opacity = hr.baseOp; });
+    horizonRings.forEach(hr => { hr.mesh.scale.setScalar(1); hr.mesh.position.y = hr.baseY; hr.mesh.material.opacity = 0; });
 
-    // Perform an immediate matrix sync so the very first rendered frame shows all 2,600+ Wall Titans & Steam!
+    // Perform an immediate matrix sync so the very first rendered frame shows all Wall Titans breaking right out of the 3 walls!
     updateRumblingHorde(0.016, 0);
 
     const wrap = document.getElementById('rumblingBarWrap');
     if (wrap) wrap.classList.remove('hidden');
     audio.lightningTransform(); audio.roar();
     shakeMag = 3.0;
-    showBanner('🔥 ALL 3 WALLS SHATTERED — 585,000 WALL TITANS UNLEASHED!!', 'Wall Maria, Rose & Sina collapsed! An endless sea of 585,000 Colossal Wall Titans marches behind Eren\'s 1 km Founding Titan!', 5.6);
+    showBanner('🔥 ALL 3 WALLS SHATTERED — 585,000 WALL TITANS EMERGE!', 'Every Wall Titan bursts straight out of Wall Maria, Rose & Sina before marching South behind Eren\'s 1 km Founding Titan!', 5.6);
   }
 
   function dissolveRumblingHorde() {
@@ -1923,15 +1909,23 @@
     for (let i = 0; i < wallLegionCount; i++) {
       const wt = wallLegionData[i];
       let legSwing = 0;
-      if (wt.emergeT < 1) {
-        wt.emergeT = Math.min(1, wt.emergeT + dt * 0.55);
+      let s = wt.sc;
+      if (wt.delay > 0) {
+        // Staggered inner-wall wave still sealed inside the shattered wall foundations until its wave breaks out!
+        wt.delay -= dt;
+        s = 0.001;
+      } else if (wt.emergeT < 1) {
+        wt.emergeT = Math.min(1, wt.emergeT + dt * 0.65);
         wt.y = THREE.MathUtils.lerp(-14, 0, wt.emergeT);
       } else if (marchSpd > 0) {
         wt.z += marchSpd * dt;
-        // Endless wave recycling: Titans reaching the far southern edge cycle smoothly back from the northern horizon!
-        if (wt.z > 1340 && Math.abs(wt.x) > 360) wt.z -= 1880;
-        else if (wt.z > 1315) wt.z = 1315;
-        if (wt.x !== wt.laneX) wt.x += (wt.laneX - wt.x) * Math.min(1, dt * 0.16);
+        // Endless pouring tide: once an outer-flank Wall Titan crosses far South, another Wall Titan steps straight out of the shattered Wall behind it!
+        if (wt.z > 1340 && Math.abs(wt.x) > 360) {
+          wt.x = wt.homeX; wt.z = wt.homeZ; wt.ry = wt.homeRy; wt.y = -10; wt.emergeT = 0.15;
+        } else if (wt.z > 1315) {
+          wt.z = 1315;
+        }
+        if (wt.x !== wt.laneX) wt.x += (wt.laneX - wt.x) * Math.min(1, dt * 0.14);
         // Smoothly rotate to march South (+Z -> rotY = 0)
         let rDiff = -wt.ry;
         while (rDiff > Math.PI) rDiff -= Math.PI * 2;
@@ -1944,9 +1938,8 @@
         const targetY = (inSea ? -14 : 0) + Math.abs(stride) * 1.6;
         wt.y += (targetY - wt.y) * Math.min(1, dt * 3.5);
       }
-      if (Math.abs(wt.x) < 340 && wt.z > maxFrontZ) maxFrontZ = wt.z;
+      if (wt.delay <= 0 && Math.abs(wt.x) < 340 && wt.z > maxFrontZ) maxFrontZ = wt.z;
 
-      const s = wt.sc;
       writeWTTransform(bodyArr, i, wt.x, wt.y, wt.z, wt.ry, s, s, 0, 0);
       writeWTTransform(ribsArr, i, wt.x, wt.y, wt.z, wt.ry, s, s, 0, 0);
       writeWTTransform(legLArr, i, wt.x, wt.y + hipYBase * s, wt.z, wt.ry, s, s, legSwing, -hipX);
@@ -1955,13 +1948,13 @@
     wtBodyInst.instanceMatrix.needsUpdate = wtRibsInst.instanceMatrix.needsUpdate = true;
     wtLegLInst.instanceMatrix.needsUpdate = wtLegRInst.instanceMatrix.needsUpdate = true;
 
-    // Animate 360 Giant Towering Rumbling Steam Bank Plumes!
+    // Animate 130 Giant Towering Rumbling Steam Bank Plumes billowing outward from the 3 shattered Walls!
     const stArr = rumblingSteamInst.instanceMatrix.array;
     for (let i = 0; i < MAX_RUMBLING_STEAM; i++) {
       const sd = rumblingSteamData[i];
       if (marchSpd > 0) {
         sd.z += marchSpd * 0.65 * dt;
-        if (sd.z > 1320) sd.z -= 1850;
+        if (sd.z > 1320) { sd.x = sd.homeX; sd.z = sd.homeZ; }
       }
       const cycle = ((elapsed * 0.22 + sd.phase) % 1.0);
       const py = sd.baseY + cycle * 65;
@@ -1975,8 +1968,11 @@
     rumblingSteamInst.instanceMatrix.needsUpdate = true;
     rumblingSteamMat.opacity = 0.21;
 
-    // Keep the 360° panoramic horizon Wall Titan curtains smoothly centered around the player for infinite scale!
+    // Smoothly fade in the 360° panoramic horizon Wall Titan curtains ONLY as the horde marches outward past Wall Maria (z > 540 -> 960)!
+    const horizonSpread = THREE.MathUtils.clamp((maxFrontZ - 540) / 420, 0, 1);
+    rumblingHorizonGrp.visible = horizonSpread > 0.01;
     rumblingHorizonGrp.position.set(player.pos.x * 0.55, 0, player.pos.z * 0.55);
+    horizonRings.forEach(hr => { hr.mesh.material.opacity = hr.baseOp * horizonSpread; });
     horizonTex.offset.x = (elapsed * 0.008) % 1;
 
     // Check real-time trampling of Marleyan Allied Battleships & Coastal City Blocks -> 0% to 80% Humanity Destroyed!
@@ -1990,6 +1986,7 @@
         if (!hit) {
           for (let wi = 0; wi < wallLegionCount; wi += 2) {
             const wt = wallLegionData[wi];
+            if (wt.delay > 0) continue;
             if (Math.abs(wt.x - mt.x) < 42 && Math.abs(wt.z - mt.z) < 42) { hit = true; break; }
           }
         }
@@ -2081,6 +2078,74 @@
     supplyRings.push(ring);
     scene.add(g);
     registerBoxCollider(pos.x, pos.z, 2.6, 1.8, 1.45, false); // Solid supply crate!
+  });
+
+  // --- SCOUT REGIMENT HQ ARMORY OUTPOSTS (Start with NOTHING -> Return to HQ to unlock & restock all gear!) ---
+  const SCOUT_HQS = [
+    { name: 'SHIGANSHINA SCOUT HQ', x: 14, z: 472, padX: 5.5, padZ: 472, rotY: -Math.PI * 0.5 },
+    { name: 'TROST SCOUT HQ',       x: 14, z: 286, padX: 5.5, padZ: 286, rotY: -Math.PI * 0.5 },
+    { name: 'MITRAS CENTRAL HQ',    x: 22, z: 12,  padX: 13.5, padZ: 12, rotY: -Math.PI * 0.5 },
+  ];
+  const scoutHQNodes = [];
+  const hqRoofMat = new THREE.MeshStandardMaterial({ color: 0x164a38, roughness: 0.72, metalness: 0.15 });
+  const hqBannerMat = new THREE.MeshStandardMaterial({ color: 0x1b6b4a, emissive: 0x0b2e1f, roughness: 0.7, side: THREE.DoubleSide });
+  const hqBeamMat = new THREE.MeshBasicMaterial({ color: 0x22d38a, transparent: true, opacity: 0.24, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hqPadMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 });
+
+  SCOUT_HQS.forEach(hq => {
+    const grp = new THREE.Group();
+    grp.position.set(hq.x, 0, hq.z);
+    grp.rotation.y = hq.rotY;
+
+    // Main stone-and-timber Scout Regiment HQ Hall
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 8.2, 10.4), wallMat);
+    hall.position.y = 4.1; hall.castShadow = true; hall.receiveShadow = true;
+    grp.add(hall); grappleMeshes.push(hall);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.7, 10.8), woodMat);
+    trim.position.y = 8.2; grp.add(trim);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.9, 4.4, 4), hqRoofMat);
+    roof.rotation.y = Math.PI * 0.25; roof.position.y = 10.4; roof.castShadow = true;
+    grp.add(roof); grappleMeshes.push(roof);
+
+    // Grand Arched Entrance Doorway (faces +Z in local space -> West in world space!)
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.4, 0.6), woodMat);
+    doorFrame.position.set(0, 2.2, 5.25); grp.add(doorFrame);
+    const doorInner = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 0.7), ironMat);
+    doorInner.position.set(0, 1.8, 5.28); grp.add(doorInner);
+
+    // Twin Survey Corps "Wings of Freedom" Green Banners & Flagpoles flanking the HQ door!
+    [-3.6, 3.6].forEach(bx => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 11.5, 6), ironMat);
+      pole.position.set(bx, 5.75, 5.6); grp.add(pole);
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.8), hqBannerMat);
+      banner.position.set(bx, 8.8, 5.72); grp.add(banner);
+      // White-blue Wings of Freedom emblem stripe
+      const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.2), marbleMat);
+      crest.position.set(bx, 9.0, 5.75); grp.add(crest);
+    });
+
+    // Armory Supply Rack & Gas Tanks outside the HQ entrance
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 1.2), crateMat);
+    rack.position.set(-2.9, 0.7, 6.2); grp.add(rack);
+    const tanks = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 8), steelMat);
+    tanks.position.set(2.9, 0.8, 6.2); grp.add(tanks);
+
+    scene.add(grp);
+    registerBoxCollider(hq.x, hq.z, 10.6, 10.0, 12.6, true);
+
+    // Glowing Emerald-Cyan HQ Armory Supply Pad & Tall Sky-Beacon right in front of HQ!
+    const padGrp = new THREE.Group();
+    padGrp.position.set(hq.padX, 0, hq.padZ);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 2.2, 68, 10, 1, true), hqBeamMat);
+    beam.position.y = 34; padGrp.add(beam);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.28, 8, 28), hqPadMat);
+    ring.rotation.x = Math.PI * 0.5; ring.position.y = 0.45; padGrp.add(ring);
+    const sign = makeNameplateSprite(`🏛️ ${hq.name}`, '#34d399');
+    sign.scale.set(7.6, 1.65, 1);
+    sign.position.set(0, 13.8, 0);
+    padGrp.add(sign);
+    scene.add(padGrp);
+    scoutHQNodes.push({ ...hq, padGrp, ring });
   });
 
   // 3D Glowing Story Objective Sky-Beacon (Guides you smoothly anywhere on Paradis Island!)
@@ -2533,8 +2598,12 @@
 
   function fireThunderSpear() {
     if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
+    if (!player.canSpears) {
+      showBanner('THUNDER SPEARS LOCKED', 'Return to Scout HQ Armory (Tier 3/5) to unlock Thunder Spears!', 2.4);
+      return;
+    }
     if (player.spears <= 0) {
-      showBanner('OUT OF THUNDER SPEARS!', 'Press R or visit a green Supply Crate to restock!', 2.0);
+      showBanner('OUT OF THUNDER SPEARS!', 'Return to Scout HQ or press R to restock!', 2.0);
       return;
     }
     player.spears--;
@@ -2568,6 +2637,10 @@
 
   function fireSignalFlare(colorHex, label) {
     if (mode !== 'story' && mode !== 'freeroam') return;
+    if (!player.canFlares) {
+      showBanner('SIGNAL FLARES LOCKED', 'Return to Scout HQ Armory (Tier 2/5) to unlock Signal Flares!', 2.4);
+      return;
+    }
     audio.hookFire();
     const startPos = player.pos.clone().add(new THREE.Vector3(0, player.isTitan ? 16 : 2.2, 0));
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), colorHex === 0x22ff88 ? flareMatGreen : flareMatRed);
@@ -3410,17 +3483,100 @@
     stompCd: 0,
     titanPhase: 0,
     titanStepCd: 0,
-    // Freestyle Movie Gear Unlocks!
-    canODM: true,
-    canBlade: true,
-    canTitan: true,
-    proODM: true,
-    hardened: true,
-    warHammer: true,
+    // Progressive Scout HQ Armory Unlocks (Start with NOTHING -> Return to HQ to unlock each tier!)
+    canODM: false,
+    canBlade: false,
+    canSpears: false,
+    canHorse: false,
+    canFlares: false,
+    canTitan: false,
+    canFounding: false,
+    proODM: false,
+    hardened: false,
+    warHammer: false,
     founding: false,
-    hasCloak: true,
-    ageStage: 's4',
+    hasCloak: false,
+    ageStage: 'teen',
   };
+
+  // --- SCOUT HQ PROGRESSION (Start with NOTHING, unlock a new tier every time you go back to HQ!) ---
+  let hqTier = 0; // 0 = Nothing | 1 = ODM+Blades | 2 = Cloak+Horse+Flares | 3 = Thunder Spears+Pro ODM | 4 = 15m Attack Titan | 5 = 1.0 km Founding Titan
+  let hqLeftSinceClaim = true;
+  let nearbyHQ = null;
+  const HQ_TIERS = [
+    { tier: 0, title: 'UNARMED RECRUIT', nextDesc: 'Twin ODM Gear + Ultrahard Blades' },
+    { tier: 1, title: '104TH CADET GEAR', unlocks: 'Twin ODM Grapple Gear (Shift/R-Click) + Ultrahard Blades (L-Click)!', nextDesc: 'Survey Corps Cloak + Warhorse (H) + Flares (1/2)' },
+    { tier: 2, title: 'SURVEY CORPS SCOUT', unlocks: 'Green Survey Corps Cloak + Warhorse (H) + Signal Flares (1/2)!', nextDesc: 'Thunder Spears (T) + Pro ODM Thrusters' },
+    { tier: 3, title: 'HEAVY ANTI-TITAN ARMORY', unlocks: '6 Explosive Thunder Spears (T) + Pro ODM Thrusters!', nextDesc: '15m Attack Titan (F) + War Hammer Spikes (Space)' },
+    { tier: 4, title: 'ATTACK TITAN SHIFTER', unlocks: '15m Attack Titan (F) + Hardening & War Hammer Crystal Spikes (Space)!', nextDesc: '1.0 km Skeletal Founding Titan (G)' },
+    { tier: 5, title: 'FOUNDING TITAN MASTERY', unlocks: '1.0 km Skeletal Founding Titan (G) + Full Armory Unlocked!', nextDesc: 'Full HP, Gas, Blades, Thunder Spears & Shift Refill' },
+  ];
+
+  function applyHQGearForTier(refill = false) {
+    player.canODM = hqTier >= 1;
+    player.canBlade = hqTier >= 1;
+    player.hasCloak = hqTier >= 2;
+    player.canHorse = hqTier >= 2;
+    player.canFlares = hqTier >= 2;
+    player.canSpears = hqTier >= 3;
+    player.proODM = hqTier >= 3;
+    player.canTitan = hqTier >= 4;
+    player.hardened = hqTier >= 4;
+    player.warHammer = hqTier >= 4;
+    player.canFounding = hqTier >= 5;
+    player.founding = false;
+    player.ageStage = hqTier >= 4 ? 's4' : 'teen';
+
+    if (refill) {
+      player.hp = 100;
+      player.gas = player.canODM ? 100 : 0;
+      player.bladeDur = player.canBlade ? 100 : 0;
+      player.bladeSets = player.canBlade ? 4 : 0;
+      player.spears = player.canSpears ? 6 : 0;
+      player.shiftGauge = player.canTitan ? 100 : 0;
+    } else {
+      if (!player.canODM) player.gas = 0;
+      if (!player.canBlade) { player.bladeDur = 0; player.bladeSets = 0; }
+      if (!player.canSpears) player.spears = 0;
+      if (!player.canTitan) player.shiftGauge = 0;
+    }
+    syncErenGearVisuals();
+  }
+
+  function updateScoutHQs(elapsed) {
+    if (mode !== 'freeroam' && mode !== 'story') return;
+    let nearest = null;
+    let bestD = Infinity;
+    for (let i = 0; i < scoutHQNodes.length; i++) {
+      const hq = scoutHQNodes[i];
+      hq.ring.scale.setScalar(0.92 + Math.sin(elapsed * 3.8 + i) * 0.12);
+      const d = Math.hypot(player.pos.x - hq.padX, player.pos.z - hq.padZ);
+      if (d < bestD) { bestD = d; nearest = hq; }
+    }
+    nearbyHQ = bestD < 13 ? nearest : null;
+
+    // Once you head out from HQ (> 26m away), coming BACK to HQ will grant your next Armory Tier + Full Resupply!
+    if (bestD > 26) hqLeftSinceClaim = true;
+
+    if (mode === 'freeroam' && bestD < 10.5 && hqLeftSinceClaim) {
+      hqLeftSinceClaim = false;
+      if (hqTier < 5) {
+        hqTier++;
+        applyHQGearForTier(true);
+        audio.fanfare(); audio.reload();
+        spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 26, 0x34d399);
+        spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 10, 3, 4, 3, 0xa7f3d0, 1.2);
+        const info = HQ_TIERS[hqTier];
+        const nextHint = hqTier < 5 ? ` Head out & return to HQ for Tier ${hqTier + 1}/5: ${info.nextDesc}!` : ' All 5 HQ Tiers unlocked — return anytime for full resupply!';
+        showBanner(`🏛️ SCOUT HQ GEAR TIER ${hqTier} / 5: ${info.title}!`, `${info.unlocks}${nextHint}`, 5.2);
+      } else {
+        applyHQGearForTier(true);
+        audio.reload();
+        spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 16, 0x34d399);
+        showBanner('🏛️ SCOUT HQ FULL RESUPPLY!', '100% HP • 100% ODM Gas • 4 Blade Sets • 6 Thunder Spears • 100% Titan Shift!', 3.0);
+      }
+    }
+  }
 
   let mode = 'title'; // 'title' | 'story' | 'freeroam' | 'over'
   let camMode = '3rd';
@@ -3497,6 +3653,9 @@
         const ch = CHAPTERS[nearbyMissionIdx];
         elMissionPrompt.classList.remove('hidden');
         elMissionPromptText.innerHTML = `📋 Press <kbd>V</kbd> to Start Mission ${ch.id}: ${ch.title}`;
+      } else if (showInWorld && nearbyHQ && !hqLeftSinceClaim && hqTier < 5) {
+        elMissionPrompt.classList.remove('hidden');
+        elMissionPromptText.innerHTML = `🏛️ AT ${nearbyHQ.name} (Tier ${hqTier}/5) — Head out &amp; return to HQ for: ${HQ_TIERS[hqTier].nextDesc}!`;
       } else {
         elMissionPrompt.classList.add('hidden');
       }
@@ -3597,18 +3756,23 @@
       player.pitch = -0.05;
     }
     player.vel.set(0, 0, 0);
-    player.hp = 100; player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.shiftGauge = 100;
-
-    // MISSIONS LIVE INSIDE FREESTYLE: Keep ALL Movie Gear & Titan Powers unlocked in every mission!
-    player.canODM = true;
-    player.canBlade = true;
-    player.canTitan = true;
-    player.proODM = true;
-    player.hardened = true;
-    player.warHammer = true;
-    player.founding = ch.founding;
-    player.hasCloak = ch.hasCloak;
+    // Keep earned HQ gear + grant any canon gear needed for this specific Mission!
+    applyHQGearForTier(false);
+    if (ch.canODM) player.canODM = true;
+    if (ch.canBlade) player.canBlade = true;
+    if (ch.canTitan) player.canTitan = true;
+    if (ch.proODM) { player.proODM = true; player.canSpears = true; player.canHorse = true; player.canFlares = true; }
+    if (ch.hardened) player.hardened = true;
+    if (ch.warHammer) player.warHammer = true;
+    if (ch.founding) { player.founding = true; player.canFounding = true; }
+    player.hasCloak = ch.hasCloak || player.hasCloak;
     player.ageStage = ch.ageStage;
+    player.hp = 100;
+    player.gas = player.canODM ? 100 : 0;
+    player.bladeDur = player.canBlade ? 100 : 0;
+    player.bladeSets = player.canBlade ? 4 : 0;
+    player.spears = player.canSpears ? 6 : 0;
+    player.shiftGauge = player.canTitan ? 100 : 0;
     syncErenGearVisuals();
 
     applyTimeOfDay(ch.tod);
@@ -3717,21 +3881,21 @@
     freedomBirdGrp.visible = false;
     player.isTitan = false; player.onHorse = false; horseGrp.visible = false;
     attackTitan.visible = false; foundingTitan.visible = false;
-    player.canODM = true; player.canBlade = true; player.canTitan = true;
-    player.proODM = true; player.hardened = true; player.warHammer = true; player.founding = false; player.hasCloak = true;
-    player.ageStage = 's4';
-    player.hp = 100; player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.shiftGauge = 100;
+    // START WITH NOTHING! Walk to Scout HQ Armory right ahead (and return to HQ anytime) to unlock all gear!
+    hqTier = 0;
+    hqLeftSinceClaim = true;
+    applyHQGearForTier(true);
     restStone.visible = false;
-    syncErenGearVisuals();
 
-    player.pos.set(0, 26, 464);
-    player.vel.set(0, 0, 12);
-    player.yaw = Math.PI;
+    player.pos.set(-8, 0, 472);
+    player.vel.set(0, 0, 0);
+    player.yaw = -Math.PI * 0.5;
+    player.pitch = 0.05;
     objBeaconGrp.visible = false;
 
     // ALL 9 CANON TITAN TYPES ROAMING PARADIS ISLAND IN FREESTYLE MODE!
-    spawnTitan('colossal', 0, 518, new THREE.Vector3(0, 0, 512));       // 60m Colossal right outside Shiganshina Outer Wall!
-    spawnTitan('armored', 22, 478, new THREE.Vector3(0, 0, 476));       // 15m Armored Titan inside Shiganshina!
+    spawnTitan('colossal', 0, 522, new THREE.Vector3(0, 0, 514));       // 60m Colossal right outside Shiganshina Outer Wall!
+    spawnTitan('armored', 24, 536, new THREE.Vector3(24, 0, 530));      // 15m Armored Titan outside Shiganshina!
     spawnTitan('beast', -24, 595, new THREE.Vector3(0, 0, 590));        // 17m Beast Titan pitching boulders outside Wall Maria!
     spawnTitan('cart', 46, 580, new THREE.Vector3(46, 0, 580));         // 4m Panzer Cart Titan artillery!
     spawnTitan('female', -310, 165, new THREE.Vector3(-310, 0, 165));   // 14m Female Titan in 80m Giant Forest!
@@ -3749,7 +3913,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner('PARADIS ISLAND — FREESTYLE OPEN WORLD', 'All 9 Titan Types Live • T Thunder Spears • H Warhorse • F Attack • G Founding • Tab Missions!', 4.2);
+    showBanner('🏛️ YOU START WITH NOTHING — HEAD TO SCOUT HQ!', 'Walk straight to the glowing green SCOUT HQ ARMORY ahead! Every time you return to HQ you get new gear!', 5.2);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -3760,9 +3924,10 @@
     keyPropMesh.visible = false;
     pathsTreeGrp.visible = false;
     freedomBirdGrp.visible = false;
+    applyHQGearForTier(false);
     applyTimeOfDay('golden');
     elChapterModal.classList.add('hidden');
-    showBanner('🪽 BACK IN FREESTYLE EXPLORATION', 'Walk to any glowing ★ Mission Beacon (V) or press Tab to accept another Mission!', 3.2);
+    showBanner('🪽 BACK IN FREESTYLE EXPLORATION', 'Return to Scout HQ (green HQ icon) for gear upgrades, or walk to any ★ Mission Beacon (V)!', 3.4);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -3790,12 +3955,12 @@
       return;
     }
 
-    // Seamlessly return to Freestyle Open World right where you are so you can roam OR pick the next Mission!
+    // Seamlessly return to Freestyle Open World right where you are so you can roam OR return to HQ for more gear!
     mode = 'freeroam';
     carryingBoulder = false;
     objBeaconGrp.visible = false;
     keyPropMesh.visible = false;
-    player.ageStage = 's4'; player.hasCloak = true; syncErenGearVisuals();
+    applyHQGearForTier(false);
     const nextCh = CHAPTERS[curChapterIdx + 1];
     showBanner(
       `✅ MISSION ${doneCh.id} CLEARED! (+2,000 PTS)`,
@@ -4115,7 +4280,7 @@
   function fireHook(side) {
     if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
     if (!player.canODM) {
-      showBanner('ODM GEAR LOCKED (BEGINNER)', 'Complete Chapters 1–2 to earn your ODM Gear in the 104th Cadets!', 2.2);
+      showBanner('NO ODM GEAR YET', 'Walk to the glowing green SCOUT HQ ARMORY to equip your ODM Gear!', 2.4);
       return;
     }
     let fired = false;
@@ -4170,8 +4335,12 @@
 
   function triggerTitanTransform(wantFounding = null) {
     if (mode !== 'story' && mode !== 'freeroam') return;
+    if (wantFounding === true && !player.canFounding && !player.founding) {
+      showBanner('1.0 KM FOUNDING TITAN LOCKED', 'Return to Scout HQ Armory (Tier 5/5) to unlock the 1.0 km Founding Titan!', 2.6);
+      return;
+    }
     if (!player.canTitan) {
-      showBanner('ATTACK TITAN LOCKED', 'Switch to Freestyle (Tab) or advance to Mission 4 to shift!', 2.4);
+      showBanner('ATTACK TITAN LOCKED', 'Return to Scout HQ Armory (Tier 4/5) to unlock the 15m Attack Titan!', 2.6);
       return;
     }
     if (player.isTitan) {
@@ -4182,10 +4351,12 @@
       const ejectH = player.founding ? 96 : 14;
       player.pos.y = Math.max(player.pos.y + ejectH, ejectH);
       player.vel.set(0, player.founding ? 18 : 14, 0);
-      player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6;
+      if (player.canODM) player.gas = 100;
+      if (player.canBlade) { player.bladeDur = 100; player.bladeSets = 4; }
+      if (player.canSpears) player.spears = 6;
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, -6, 0)), 22, 6, 7.5, 8, 0xf4f1ec, 2.2);
       audio.reload();
-      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas, Ultrahard Blades & 6 Thunder Spears Restored!');
+      showBanner('EREN EJECTED FROM NAPE!', 'ODM Gas & Ultrahard Blades Restored!');
       return;
     }
     if (player.shiftGauge < 100) {
@@ -4267,7 +4438,7 @@
     if (mode !== 'story' && mode !== 'freeroam') return;
     if (player.isTitan) { triggerTitanPunch(); return; }
     if (!player.canBlade) {
-      showBanner('NO BLADES YET', 'Complete Chapter 1 in Shiganshina to join the 104th Cadets!', 2.0);
+      showBanner('NO BLADES YET', 'Walk to the glowing green SCOUT HQ ARMORY to equip Ultrahard Blades!', 2.4);
       return;
     }
     if (player.slashCd > 0) return;
@@ -4294,13 +4465,17 @@
   function reloadBlades() {
     if (!player.canBlade) return;
     if (player.bladeSets > 0) { player.bladeSets--; player.bladeDur = 100; }
-    player.spears = Math.min(6, player.spears + 2);
+    if (player.canSpears) player.spears = Math.min(6, player.spears + 2);
     audio.reload();
-    showBanner('FRESH BLADES & THUNDER SPEARS', `${player.bladeSets} blade sets • ${player.spears} Thunder Spears`);
+    showBanner('FRESH BLADES EQUIPPED', player.canSpears ? `${player.bladeSets} blade sets • ${player.spears} Thunder Spears` : `${player.bladeSets} blade sets left`);
   }
 
   function toggleHorse() {
     if ((mode !== 'story' && mode !== 'freeroam') || player.isTitan) return;
+    if (!player.canHorse) {
+      showBanner('WARHORSE LOCKED', 'Return to Scout HQ Armory (Tier 2/5) to unlock your Survey Corps Warhorse!', 2.4);
+      return;
+    }
     player.onHorse = !player.onHorse;
     if (player.onHorse) {
       player.hookL = null; player.hookR = null;
@@ -4535,6 +4710,7 @@
       mmCtx.fillStyle = 'rgba(255, 59, 48, 0.85)';
       for (let i = 0; i < wallLegionCount; i += 2) {
         const wt = wallLegionData[i];
+        if (wt.delay > 0) continue;
         const mx = cx + wt.x * sc;
         const mz = cy + wt.z * sc;
         if (mx < 0 || mx > w || mz < 0 || mz > h) continue;
@@ -4577,6 +4753,19 @@
       mmCtx.beginPath();
       mmCtx.arc(cx + activeObjPos.x * sc, cy + activeObjPos.z * sc, 4.5, 0, Math.PI * 2);
       mmCtx.fill();
+    }
+
+    // Bright Emerald SCOUT HQ Armory Outpost Markers on Minimap!
+    for (const hq of scoutHQNodes) {
+      const hx = cx + hq.padX * sc, hz = cy + hq.padZ * sc;
+      mmCtx.fillStyle = '#10b981';
+      mmCtx.fillRect(hx - 4.2, hz - 4.2, 8.4, 8.4);
+      mmCtx.strokeStyle = '#ecfdf5'; mmCtx.lineWidth = 1.2;
+      mmCtx.strokeRect(hx - 4.2, hz - 4.2, 8.4, 8.4);
+      mmCtx.fillStyle = '#ffffff';
+      mmCtx.font = 'bold 7px sans-serif';
+      mmCtx.textAlign = 'center';
+      mmCtx.fillText('HQ', hx, hz - 6);
     }
 
     // Eren Yeager Position & Heading Arrow
@@ -4920,12 +5109,13 @@
 
     resolveSolidWorldCollisions(player.pos, player.vel, prevY, 0.72, false);
 
-    // Supply Crate Refills (Gas, Blades, Thunder Spears & HP!)
+    // Supply Crate Refills (Refills ONLY unlocked gear!)
     if (player.canODM) {
       for (const sp of supplyStations) {
-        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100 || player.spears < 6)) {
-          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.hp = 100;
-          audio.reload(); showBanner('ODM & SPEARS RESUPPLIED!', 'Gas 100% • 4 Blade Sets • 6 Thunder Spears • Full HP');
+        if (player.pos.distanceTo(sp) < 5.5 && (player.gas < 95 || player.bladeSets < 4 || player.bladeDur < 100 || (player.canSpears && player.spears < 6))) {
+          player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.hp = 100;
+          if (player.canSpears) player.spears = 6;
+          audio.reload(); showBanner('FIELD SUPPLY CRATE RESUPPLIED!', player.canSpears ? 'Gas 100% • 4 Blade Sets • 6 Thunder Spears • Full HP' : 'Gas 100% • 4 Blade Sets • Full HP');
         }
       }
     }
@@ -5336,14 +5526,14 @@
 
     document.getElementById('hudGasVal').textContent = player.canODM ? `${Math.round(player.gas)}%` : 'LOCKED';
     document.getElementById('barGas').style.width = player.canODM ? `${player.gas}%` : '0%';
-    document.getElementById('gasHint').textContent = player.canODM ? 'SHIFT / R-CLICK GRAPPLE • SPACE BOOST • H HORSE' : 'SWITCH TO FREESTYLE (TAB) FOR ALL GEAR';
+    document.getElementById('gasHint').textContent = player.canODM ? (player.canHorse ? 'SHIFT / R-CLICK GRAPPLE • SPACE BOOST • H HORSE' : 'SHIFT / R-CLICK GRAPPLE • HQ TIER 2 = HORSE') : 'VISIT SCOUT HQ ARMORY (GREEN BEACON) TO UNLOCK';
 
     document.getElementById('hudBladeVal').textContent = player.canBlade ? `${Math.round(player.bladeDur)}%` : 'LOCKED';
     document.getElementById('barBlade').style.width = player.canBlade ? `${player.bladeDur}%` : '0%';
     document.getElementById('hudBladeSets').textContent = player.canBlade ? `(×${player.bladeSets})` : '';
     const elSpears = document.getElementById('hudSpears');
-    if (elSpears) elSpears.textContent = String(player.spears);
-    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK SLASH • T THUNDER SPEAR • R RELOAD' : 'SWITCH TO FREESTYLE (TAB) FOR ALL GEAR';
+    if (elSpears) elSpears.textContent = player.canSpears ? String(player.spears) : '0';
+    document.getElementById('bladeHint').textContent = player.canBlade ? (player.canSpears ? 'L-CLICK SLASH • T THUNDER SPEAR • R RELOAD' : 'L-CLICK SLASH • R RELOAD • HQ TIER 3 = SPEARS') : 'VISIT SCOUT HQ ARMORY (GREEN BEACON) TO UNLOCK';
 
     const shiftPct = Math.round(player.shiftGauge);
     document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ 1 KM RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
@@ -5352,8 +5542,8 @@
     shiftCard.classList.toggle('ready', player.canTitan && !player.isTitan && shiftPct >= 100);
     shiftCard.classList.toggle('active-titan', player.isTitan);
     document.getElementById('shiftHint').innerHTML = !player.canTitan
-      ? 'SWITCH TO FREESTYLE (TAB) OR MISSION 4'
-      : (player.isTitan ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd>/<kbd>G</kbd> EJECT' : (shiftPct >= 100 ? '⚡ <kbd>F</kbd> 15M ATTACK • <kbd>G</kbd> 1 KM FOUNDING!' : 'SLAY TITANS TO CHARGE'));
+      ? 'RETURN TO SCOUT HQ (TIER 4/5) TO UNLOCK'
+      : (player.isTitan ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd>/<kbd>G</kbd> EJECT' : (shiftPct >= 100 ? (player.canFounding ? '⚡ <kbd>F</kbd> 15M ATTACK • <kbd>G</kbd> 1 KM FOUNDING!' : '⚡ <kbd>F</kbd> 15M ATTACK • HQ TIER 5 = 1 KM FOUNDING') : 'SLAY TITANS TO CHARGE'));
 
     // Story Objective Card (All 10 Chapters: Birth 835 -> Death 854)
     if (mode === 'story') {
@@ -5407,13 +5597,26 @@
         document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
       }
     } else {
-      document.getElementById('objChapterTitle').textContent = `FREESTYLE • ${completedMissions.size} / 10 MISSIONS CLEARED`;
-      document.getElementById('objTitle').textContent = nearbyMissionIdx >= 0 ? `★ ${CHAPTERS[nearbyMissionIdx].title}` : 'Paradis Island Open World';
+      // Find nearest Scout HQ for distance readout!
+      let nearestHQD = Infinity;
+      for (const hq of scoutHQNodes) {
+        const d = Math.hypot(player.pos.x - hq.padX, player.pos.z - hq.padZ);
+        if (d < nearestHQD) nearestHQD = d;
+      }
+      const tierInfo = HQ_TIERS[hqTier];
+      document.getElementById('objChapterTitle').textContent = `SCOUT HQ GEAR TIER ${hqTier} / 5 • ${completedMissions.size}/10 MISSIONS`;
+      document.getElementById('objTitle').textContent = nearbyMissionIdx >= 0
+        ? `★ ${CHAPTERS[nearbyMissionIdx].title}`
+        : (hqTier === 0 ? '🏛️ Go to Scout HQ Armory!' : `🏛️ ${tierInfo.title}`);
       document.getElementById('objDesc').textContent = nearbyMissionIdx >= 0
         ? `Press V right now to accept Mission ${CHAPTERS[nearbyMissionIdx].id} right inside Freestyle!`
-        : 'Walk/swing to any glowing ★ Mission Beacon (V) across Paradis Island or press Tab for Missions & Titans!';
-      document.getElementById('objProgress').textContent = `Titans Slain: ${kills} • Breaches: ${wallBreaches.length}`;
-      document.getElementById('objDist').textContent = getZoneName(player.pos.x, player.pos.z);
+        : (hqTier < 5
+          ? (hqLeftSinceClaim
+            ? `Go back to any green SCOUT HQ (${Math.round(nearestHQD)}m) to unlock: ${tierInfo.nextDesc}!`
+            : `Head out into Paradis Island (>26m from HQ), then return to HQ for: ${tierInfo.nextDesc}!`)
+          : `All 5 HQ Tiers unlocked! Return to Scout HQ (${Math.round(nearestHQD)}m) anytime to refill, or walk to ★ Missions (V)!`);
+      document.getElementById('objProgress').textContent = `HQ Tier: ${hqTier}/5 • Slain: ${kills}`;
+      document.getElementById('objDist').textContent = `HQ ${Math.round(nearestHQD)}m`;
     }
 
     const elCombo = document.getElementById('hudCombo');
@@ -5449,6 +5652,7 @@
       updatePlayer(dt, elapsed);
       updateStoryObjectives(dt);
       updateMissionBeacons(elapsed);
+      updateScoutHQs(elapsed);
     }
     updateNpcs(rawDt, elapsed);
     updateTitans(dt);
@@ -5494,7 +5698,7 @@
     showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the remaining 20%."', 6.0);
   } else if (coverMode === 'freestyle') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    player.pos.set(-10, 0, 462); player.vel.set(0, 0, 0); player.yaw = 0.65; player.pitch = 0.04;
+    player.pos.set(-8, 0, 472); player.vel.set(0, 0, 0); player.yaw = -Math.PI * 0.5; player.pitch = 0.05;
   } else if (coverMode === 'breach') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
     player.pos.set(0, 16, 468); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.04;
