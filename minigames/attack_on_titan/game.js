@@ -506,7 +506,7 @@
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 4200);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 8200);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
@@ -528,7 +528,7 @@
   scene.add(sunLight.target);
 
   const skyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(3600, 32, 20),
+    new THREE.SphereGeometry(7200, 32, 20),
     new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
   );
   scene.add(skyMesh);
@@ -537,19 +537,19 @@
   const TOD_PRESETS = {
     golden: {
       top: '#172c52', mid: '#637ea6', horizon: '#eb9b54', sunCol: '#ffdf9e',
-      fogCol: 0xb68b67, fogDensity: 0.00088,
+      fogCol: 0xb68b67, fogDensity: 0.00032,
       sunHex: 0xffc178, sunInt: 3.1, sunPos: [140, 105, 105],
       hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.46, exp: 1.05,
     },
     overcast: {
       top: '#1f2937', mid: '#4b5563', horizon: '#8894a2', sunCol: '#d6e2f0',
-      fogCol: 0x677280, fogDensity: 0.00135,
+      fogCol: 0x677280, fogDensity: 0.00062,
       sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [95, 150, 75],
       hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.65, exp: 0.98,
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.00046,
+      fogCol: 0x7c2f1f, fogDensity: 0.00028,
       sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-145, 76, 115],
       hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
     },
@@ -639,7 +639,7 @@
   const oceanMat = new THREE.MeshStandardMaterial({
     map: oceanTex, color: 0x1680a6, roughness: 0.18, metalness: 0.32, envMapIntensity: 1.35,
   });
-  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), oceanMat);
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), oceanMat);
   oceanMesh.rotation.x = -Math.PI / 2;
   oceanMesh.position.y = -0.35;
   oceanMesh.receiveShadow = true;
@@ -1425,66 +1425,233 @@
   createWatchtower(365, 386, 18, true);
 
   // =========================================================================
-  // 4C-2. ACROSS THE SOUTHERN SEA: MARLEYAN FLEET, COASTAL CITIES, FORT SALTA & PATHS TREE!
+  // =========================================================================
+  // 4C-2. MASSIVE OUTSIDE WORLD: MARLEYAN CONTINENT (5.4 KM × 2.6 KM),
+  //       PORT ACIRFA, LIBERIO METROPOLIS, FORT SALTA, HIZURU EAST,
+  //       WESTERN CANYON CONTINENT, NORTHERN ARCTIC PEAKS & PATHS TREE!
   // =========================================================================
   const marleyTargets = []; // Destructible ships & city blocks trampled during The Rumbling (0% -> 80%!)
+
+  // 1. MASSIVE MARLEYAN CONTINENT (5,400m wide × 2,600m deep across the Southern Ocean: z = 1,220..3,820!)
   const marleyGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(1180, 560),
-    new THREE.MeshStandardMaterial({ color: 0x8a7d65, roughness: 0.95, envMapIntensity: 0.22 })
+    new THREE.PlaneGeometry(5400, 2600),
+    new THREE.MeshStandardMaterial({ color: 0x8b7e64, roughness: 0.95, envMapIntensity: 0.22 })
   );
   marleyGround.rotation.x = -Math.PI / 2;
-  marleyGround.position.set(0, 0.02, 1255);
+  marleyGround.position.set(0, 0.02, 2520);
   marleyGround.receiveShadow = true;
   scene.add(marleyGround);
 
+  // Lush coastal green plains & terracotta highland biomes across Marley!
+  const marleyCoastalPlains = new THREE.Mesh(
+    new THREE.PlaneGeometry(5200, 720),
+    new THREE.MeshStandardMaterial({ color: 0x5c7244, roughness: 0.94 })
+  );
+  marleyCoastalPlains.rotation.x = -Math.PI / 2;
+  marleyCoastalPlains.position.set(0, 0.05, 1620);
+  scene.add(marleyCoastalPlains);
+
+  const marleyHighlands = new THREE.Mesh(
+    new THREE.PlaneGeometry(5300, 1150),
+    new THREE.MeshStandardMaterial({ color: 0x9e7d58, roughness: 0.95 })
+  );
+  marleyHighlands.rotation.x = -Math.PI / 2;
+  marleyHighlands.position.set(0, 0.06, 3220);
+  scene.add(marleyHighlands);
+
+  // Wide Golden Marleyan Coastline Beach (5.5 km long!)
   const marleyBeach = new THREE.Mesh(
-    new THREE.PlaneGeometry(1220, 50),
-    new THREE.MeshStandardMaterial({ color: 0xd6c090, roughness: 0.92 })
+    new THREE.PlaneGeometry(5550, 115),
+    new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92 })
   );
   marleyBeach.rotation.x = -Math.PI / 2;
-  marleyBeach.position.set(0, -0.06, 975);
+  marleyBeach.position.set(0, -0.04, 1225);
   scene.add(marleyBeach);
 
-  // 10 Global Allied Naval Battleships blocking the Southern Sea (z = 875..935)!
-  const fleetHullGeo = new THREE.BoxGeometry(10, 5.2, 34);
-  const fleetTowerGeo = new THREE.BoxGeometry(6.5, 6.2, 9);
-  for (let fi = 0; fi < 10; fi++) {
-    const fx = -225 + fi * 50;
-    const fz = 875 + (fi % 2) * 38;
+  // Grand Marleyan River cutting from the Southern Mountains through Liberio to the Ocean!
+  const marleyRiver = new THREE.Mesh(
+    new THREE.PlaneGeometry(78, 2550),
+    new THREE.MeshStandardMaterial({ color: 0x1b6d94, roughness: 0.25, metalness: 0.35 })
+  );
+  marleyRiver.rotation.x = -Math.PI / 2;
+  marleyRiver.position.set(-480, 0.09, 2495);
+  scene.add(marleyRiver);
+
+  // 3 Grand Port Acirfa Coastal Harbor Piers jutting into the Southern Ocean!
+  [-620, 0, 620].forEach(px => {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(28, 3.6, 150), woodMat);
+    pier.position.set(px, 1.4, 1155); scene.add(pier);
+  });
+
+  // 22 Global Allied Naval Battleships arrayed in a vast 2.2 km blockade across the Southern Ocean (z = 930..1,110)!
+  const fleetHullGeo = new THREE.BoxGeometry(11, 5.6, 38);
+  const fleetTowerGeo = new THREE.BoxGeometry(7.0, 6.8, 10);
+  const fleetStackGeo = new THREE.CylinderGeometry(1.2, 1.4, 7.5, 7);
+  for (let fi = 0; fi < 22; fi++) {
+    const fx = -1050 + fi * 100;
+    const fz = 945 + (fi % 3) * 52 + Math.abs(fx) * 0.08;
     const ship = new THREE.Group();
     ship.position.set(fx, 0, fz);
-    const hull = new THREE.Mesh(fleetHullGeo, ironMat); hull.position.y = 2.4; hull.castShadow = true; ship.add(hull);
-    const bridge = new THREE.Mesh(fleetTowerGeo, marbleMat); bridge.position.set(0, 7.6, -2); ship.add(bridge);
-    const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 6.8, 8), barnRedMat); stack.position.set(0, 9.2, 4); ship.add(stack);
+    const hull = new THREE.Mesh(fleetHullGeo, ironMat); hull.position.y = 2.6; hull.castShadow = true; ship.add(hull);
+    const bridge = new THREE.Mesh(fleetTowerGeo, marbleMat); bridge.position.set(0, 8.2, -2); ship.add(bridge);
+    const stack = new THREE.Mesh(fleetStackGeo, barnRedMat); stack.position.set(0, 10.0, 5); ship.add(stack);
     scene.add(ship);
-    marleyTargets.push({ kind: 'ship', mesh: ship, x: fx, z: fz, destroyed: false, weight: 2.2 });
+    marleyTargets.push({ kind: 'ship', mesh: ship, x: fx, z: fz, destroyed: false, weight: 1.15 });
   }
 
-  // 36 Destructible Marleyan Coastal City Buildings, Clocktowers & Factories (z = 1015..1240)!
+  // 66 Individually Destructible Marleyan Metropolis Blocks across PORT ACIRFA (z=1310..1720), LIBERIO (z=1820..2480) & MILITARY BASE (z=2620..2940)!
   const mCityMat1 = new THREE.MeshStandardMaterial({ color: 0xb9aa96, roughness: 0.85 });
   const mCityMat2 = new THREE.MeshStandardMaterial({ color: 0x9b8e80, roughness: 0.88 });
-  for (let ci = 0; ci < 36; ci++) {
-    const col = ci % 9;
-    const row = Math.floor(ci / 9);
-    const cx = -240 + col * 60 + ((row % 2) * 18);
-    const cz = 1020 + row * 62;
-    const bw = 14 + (ci % 4) * 4;
-    const bd = 12 + (ci % 3) * 4;
-    const bh = 12 + (ci % 5) * 6;
+  const mCityMat3 = new THREE.MeshStandardMaterial({ color: 0xc8b9a3, roughness: 0.82 });
+  for (let ci = 0; ci < 66; ci++) {
+    const col = ci % 11;
+    const row = Math.floor(ci / 11);
+    const cx = -900 + col * 180 + ((row % 2) * 52);
+    const cz = 1320 + row * 285;
+    const isLiberioCenter = row >= 2 && row <= 3 && Math.abs(cx) < 520;
+    const bw = 24 + (ci % 4) * 7;
+    const bd = 20 + (ci % 3) * 7;
+    const bh = (isLiberioCenter ? 28 : 16) + (ci % 5) * 9;
     const grp = new THREE.Group(); grp.position.set(cx, 0, cz);
-    const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), ci % 2 === 0 ? mCityMat1 : mCityMat2);
-    bMesh.position.y = bh * 0.5; bMesh.castShadow = true; bMesh.receiveShadow = true; grp.add(bMesh);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 1, 2.2, bd + 1), darkRoofMat);
-    roof.position.y = bh + 1.1; grp.add(roof);
+    const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), ci % 3 === 0 ? mCityMat3 : (ci % 2 === 0 ? mCityMat1 : mCityMat2));
+    bMesh.position.y = bh * 0.5; bMesh.receiveShadow = true; grp.add(bMesh);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.5, 2.8, bd + 1.5), darkRoofMat);
+    roof.position.y = bh + 1.4; grp.add(roof);
     scene.add(grp);
-    marleyTargets.push({ kind: 'city', mesh: grp, x: cx, z: cz, destroyed: false, weight: 1.75 });
+    marleyTargets.push({ kind: 'city', mesh: grp, x: cx, z: cz, destroyed: false, weight: 0.92 });
   }
 
-  // Fort Salta Cliff Base (z = 1320 — Site of the Battle of Heaven & Earth at 80%!)
-  const fortPlateau = new THREE.Mesh(new THREE.BoxGeometry(220, 22, 90), rockMat);
-  fortPlateau.position.set(0, 11, 1345); fortPlateau.receiveShadow = true; scene.add(fortPlateau);
-  const fortKeep = new THREE.Mesh(new THREE.BoxGeometry(52, 24, 34), wallMat);
-  fortKeep.position.set(0, 34, 1345); fortKeep.castShadow = true; scene.add(fortKeep);
+  // 280 GPU-Instanced Background Urban Buildings across Port Acirfa, Liberio, Eastern Hizuru & Western Towns (ONLY 1 GPU draw call!)
+  const bgCityGeo = new THREE.BoxGeometry(1, 1, 1);
+  const bgCityMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, emissive: 0x3b332a, emissiveIntensity: 0.28 });
+  const bgCityInst = new THREE.InstancedMesh(bgCityGeo, bgCityMat, 280);
+  bgCityInst.frustumCulled = false;
+  const _cityDummy = new THREE.Object3D();
+  const _cityCol = new THREE.Color();
+  for (let i = 0; i < 280; i++) {
+    let bx, bz, bw, bh, bd;
+    if (i < 180) {
+      // Sprawling Marleyan Coastal Cities, Liberio Suburbs & Interior Industrial Towns
+      const zone = i % 3;
+      bx = (zone === 0 ? -1550 : (zone === 1 ? 0 : 1550)) + (((i * 97) % 100) / 100 - 0.5) * 1350;
+      bz = 1340 + (((i * 53) % 100) / 100) * 1650;
+      bw = 18 + (i % 5) * 6; bd = 16 + (i % 4) * 6; bh = 14 + (i % 7) * 8;
+      _cityCol.setHex(i % 3 === 0 ? 0xc2b29b : (i % 3 === 1 ? 0xa49480 : 0x8e7f6e));
+    } else if (i < 235) {
+      // Eastern Continent: Hizuru Coastal Pagoda Cities & Mid-East Allied Fortresses (x = +1,650..+3,150)
+      bx = 1650 + (((i * 73) % 100) / 100) * 1450;
+      bz = -780 + (((i * 41) % 100) / 100) * 1550;
+      bw = 20 + (i % 4) * 7; bd = 20 + (i % 3) * 6; bh = 16 + (i % 6) * 9;
+      _cityCol.setHex(i % 2 === 0 ? 0xc9a87c : 0x9b5a42);
+    } else {
+      // Western Outer Continent: Canyon Frontier Towns & Coastal Citadels (x = -3,150..-1,650)
+      bx = -3150 + (((i * 67) % 100) / 100) * 1450;
+      bz = -760 + (((i * 37) % 100) / 100) * 1500;
+      bw = 22 + (i % 4) * 6; bd = 18 + (i % 3) * 6; bh = 14 + (i % 5) * 7;
+      _cityCol.setHex(i % 2 === 0 ? 0xb88b68 : 0x8d6e54);
+    }
+    _cityDummy.position.set(bx, bh * 0.5, bz);
+    _cityDummy.scale.set(bw, bh, bd);
+    _cityDummy.rotation.y = (i % 4) * 0.15;
+    _cityDummy.updateMatrix();
+    bgCityInst.setMatrixAt(i, _cityDummy.matrix);
+    bgCityInst.setColorAt(i, _cityCol);
+  }
+  bgCityInst.instanceMatrix.needsUpdate = true;
+  if (bgCityInst.instanceColor) bgCityInst.instanceColor.needsUpdate = true;
+  scene.add(bgCityInst);
+
+  // Liberio Central Monument Spire & Marleyan Airship Hangars (z = 2,180 & z = 2,780)
+  const liberioWall = new THREE.Mesh(new THREE.BoxGeometry(560, 14, 10), wallMat);
+  liberioWall.position.set(0, 7, 1980); scene.add(liberioWall);
+  const liberioTower = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 92, 10), marbleMat);
+  liberioTower.position.set(0, 46, 2180); scene.add(liberioTower);
+  [-180, 180].forEach(hx => {
+    const hangar = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 96, 12, 1, false, 0, Math.PI), ironMat);
+    hangar.rotation.z = Math.PI * 0.5; hangar.rotation.y = Math.PI * 0.5;
+    hangar.position.set(hx, 0, 2790); scene.add(hangar);
+  });
+
+  // Towering FORT SALTA Mountain Citadel (z = 3,180 — Site of the Battle of Heaven & Earth at 80%!)
+  const fortPlateau = new THREE.Mesh(new THREE.BoxGeometry(580, 46, 220), rockMat);
+  fortPlateau.position.set(0, 23, 3210); fortPlateau.receiveShadow = true; scene.add(fortPlateau);
+  const fortKeep = new THREE.Mesh(new THREE.BoxGeometry(118, 48, 68), wallMat);
+  fortKeep.position.set(0, 70, 3210); fortKeep.castShadow = true; scene.add(fortKeep);
+  [-72, 72].forEach(tx => {
+    const fTower = new THREE.Mesh(new THREE.CylinderGeometry(7, 11, 78, 8), ironMat);
+    fTower.position.set(tx, 84, 3190); scene.add(fTower);
+  });
+
+  // 2. EASTERN CONTINENT — HIZURU & MID-EAST ALLIED NATIONS (x = +1,450..+3,650, z = -1,150..+950!)
+  const hizuruGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(2200, 2100),
+    new THREE.MeshStandardMaterial({ color: 0x76824d, roughness: 0.94 })
+  );
+  hizuruGround.rotation.x = -Math.PI / 2;
+  hizuruGround.position.set(2550, 0.02, -100);
+  scene.add(hizuruGround);
+  const hizuruBeach = new THREE.Mesh(new THREE.PlaneGeometry(90, 2180), new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92 }));
+  hizuruBeach.rotation.x = -Math.PI / 2; hizuruBeach.position.set(1450, -0.04, -100); scene.add(hizuruBeach);
+
+  // 3. WESTERN OUTER CONTINENT — WESTERN CLIFFS & CANYON LANDS (x = -3,650..-1,450, z = -1,150..+950!)
+  const westGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(2200, 2100),
+    new THREE.MeshStandardMaterial({ color: 0x9c7853, roughness: 0.95 })
+  );
+  westGround.rotation.x = -Math.PI / 2;
+  westGround.position.set(-2550, 0.02, -100);
+  scene.add(westGround);
+  const westBeach = new THREE.Mesh(new THREE.PlaneGeometry(90, 2180), new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92 }));
+  westBeach.rotation.x = -Math.PI / 2; westBeach.position.set(-1450, -0.04, -100); scene.add(westBeach);
+
+  // 4. NORTHERN GLACIAL CONTINENT — FROZEN SEA & ARCTIC PEAKS (x = -2,200..+2,200, z = -2,750..-1,380!)
+  const northGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(4400, 1400),
+    new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.92 })
+  );
+  northGround.rotation.x = -Math.PI / 2;
+  northGround.position.set(0, 0.04, -2080);
+  scene.add(northGround);
+
+  // Towering Continental Mountain Ranges ringing Marley, Hizuru, Western Canyons & Northern Arctic!
+  const outerPeakGeo = new THREE.ConeGeometry(1, 1, 6);
+  const outerPeakMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, emissive: 0x26211c, emissiveIntensity: 0.22 });
+  const outerPeakInst = new THREE.InstancedMesh(outerPeakGeo, outerPeakMat, 56);
+  outerPeakInst.frustumCulled = false;
+  for (let i = 0; i < 56; i++) {
+    let mx, mz, mr, mh, hex;
+    if (i < 22) {
+      // Southern Marleyan Mountain Spine behind Fort Salta & along the East/West flanks
+      mx = -2400 + i * 230;
+      mz = 3420 + (i % 3) * 140;
+      mr = 180 + (i % 4) * 55; mh = 180 + (i % 5) * 48; hex = 0x6f6254;
+    } else if (i < 34) {
+      // Eastern Hizuru & Mid-East Mountains
+      mx = 2900 + (i % 3) * 220;
+      mz = -950 + (i - 22) * 170;
+      mr = 150 + (i % 3) * 45; mh = 155 + (i % 4) * 45; hex = 0x626b52;
+    } else if (i < 46) {
+      // Western Canyon Mesas & Peaks
+      mx = -2900 - (i % 3) * 220;
+      mz = -950 + (i - 34) * 170;
+      mr = 155 + (i % 3) * 45; mh = 145 + (i % 4) * 42; hex = 0x8b6246;
+    } else {
+      // Northern Arctic Glacial Peaks
+      mx = -1750 + (i - 46) * 380;
+      mz = -1880 - (i % 3) * 220;
+      mr = 210 + (i % 3) * 55; mh = 220 + (i % 4) * 55; hex = 0xe2eef8;
+    }
+    _cityDummy.position.set(mx, mh * 0.45, mz);
+    _cityDummy.scale.set(mr, mh, mr);
+    _cityDummy.rotation.y = i * 0.7;
+    _cityDummy.updateMatrix();
+    outerPeakInst.setMatrixAt(i, _cityDummy.matrix);
+    _cityCol.setHex(hex);
+    outerPeakInst.setColorAt(i, _cityCol);
+  }
+  outerPeakInst.instanceMatrix.needsUpdate = true;
+  if (outerPeakInst.instanceColor) outerPeakInst.instanceColor.needsUpdate = true;
+  scene.add(outerPeakInst);
 
   // --- GLOWING GOLDEN PATHS COORDINATE TREE (The Paths Realm Farewell with Armin!) ---
   const pathsTreeGrp = new THREE.Group();
@@ -1696,8 +1863,8 @@
   const horizonTex = createHorizonLegionTexture();
   const horizonRings = [];
   [
-    { r: 1740, h: 155, op: 0.92, col: 0xffd6c2, y: 65 },
-    { r: 2260, h: 215, op: 0.72, col: 0xffac86, y: 92 },
+    { r: 3450, h: 240, op: 0.90, col: 0xffd6c2, y: 98 },
+    { r: 4450, h: 320, op: 0.70, col: 0xffac86, y: 136 },
   ].forEach((cfg, idx) => {
     const geo = new THREE.CylinderGeometry(cfg.r, cfg.r, cfg.h, 48, 1, true);
     const mat = new THREE.MeshBasicMaterial({
@@ -1796,9 +1963,9 @@
           const rNow = ring.radius + radialOff;
           const wx = Math.sin(ang) * rNow;
           const wz = Math.cos(ang) * rNow;
-          // Fan outward wide across Paradis & the Ocean once they leave the broken walls (keeping a clear center lane for Eren's 1 km Founding Titan)
-          let laneX = THREE.MathUtils.clamp(wx * 2.45 + (wave - 1) * 24, -1480, 1480);
-          if (Math.abs(laneX) < 42) laneX = laneX < 0 ? -46 : 46;
+          // Fan outward wide across Paradis & the massive Marleyan Continent once they leave the broken walls (keeping a clear center lane for Eren's 1 km Founding Titan)
+          let laneX = THREE.MathUtils.clamp(wx * 4.2 + (wave - 1) * 42, -2450, 2450);
+          if (Math.abs(laneX) < 48) laneX = laneX < 0 ? -54 : 54;
           pushWallTitan(wx, wz, ang, laneX, waveDelay, 0.94 + ((i * 19 + wave * 7) % 15) * 0.01);
           if (wave === 0 && i % 18 === 0) spawnSteam(new THREE.Vector3(wx, 28, wz), 1, 14, 18, 10, 0xfff5e8, 2.8);
         }
@@ -1808,8 +1975,8 @@
             const a = a0 + ((k + 0.5 + wave * 0.25) / ring.dPerWave) * (a1 - a0);
             const wx = ox + Math.cos(a) * (ring.dRad + radialOff * 0.6);
             const wz = oz + Math.sin(a) * (ring.dRad + radialOff * 0.6);
-            let laneX = THREE.MathUtils.clamp(wx * 2.3, -1480, 1480);
-            if (Math.abs(laneX) < 42) laneX = laneX < 0 ? -46 : 46;
+            let laneX = THREE.MathUtils.clamp(wx * 3.9, -2450, 2450);
+            if (Math.abs(laneX) < 48) laneX = laneX < 0 ? -54 : 54;
             pushWallTitan(wx, wz, Math.atan2(wx, wz), laneX, waveDelay, 0.95 + (k % 5) * 0.025);
           }
         });
@@ -1900,7 +2067,7 @@
     }
 
     rumblingPhase += dt * 1.85;
-    const marchSpd = rumblingPct < 80 ? 22.0 : 0; // All 585,000 Wall Titans march relentlessly until 80% falls!
+    const marchSpd = rumblingPct < 80 ? 44.0 : 0; // All 585,000 Wall Titans march relentlessly across the Ocean & massive Marleyan Continent until 80% falls!
     if (marchSpd > 0 && Math.sin(rumblingPhase) > 0.94 && Math.random() < 0.32) {
       shakeMag = Math.max(shakeMag, 0.28);
     }
@@ -1919,13 +2086,13 @@
         wt.y = THREE.MathUtils.lerp(-14, 0, wt.emergeT);
       } else if (marchSpd > 0) {
         wt.z += marchSpd * dt;
-        // Endless pouring tide: once an outer-flank Wall Titan crosses far South, another Wall Titan steps straight out of the shattered Wall behind it!
-        if (wt.z > 1340 && Math.abs(wt.x) > 360) {
+        // Endless pouring tide across the massive Marleyan Continent all the way to Fort Salta (z = 3,120m)!
+        if (wt.z > 3220 && Math.abs(wt.x) > 420) {
           wt.x = wt.homeX; wt.z = wt.homeZ; wt.ry = wt.homeRy; wt.y = -10; wt.emergeT = 0.15;
-        } else if (wt.z > 1315) {
-          wt.z = 1315;
+        } else if (wt.z > 3120) {
+          wt.z = 3120;
         }
-        if (wt.x !== wt.laneX) wt.x += (wt.laneX - wt.x) * Math.min(1, dt * 0.14);
+        if (wt.x !== wt.laneX) wt.x += (wt.laneX - wt.x) * Math.min(1, dt * 0.12);
         // Smoothly rotate to march South (+Z -> rotY = 0)
         let rDiff = -wt.ry;
         while (rDiff > Math.PI) rDiff -= Math.PI * 2;
@@ -1934,11 +2101,11 @@
 
         const stride = Math.sin(rumblingPhase + wt.phase);
         legSwing = stride * 0.40;
-        const inSea = wt.z > 760 && wt.z < 965;
+        const inSea = wt.z > 745 && wt.z < 1210;
         const targetY = (inSea ? -14 : 0) + Math.abs(stride) * 1.6;
         wt.y += (targetY - wt.y) * Math.min(1, dt * 3.5);
       }
-      if (wt.delay <= 0 && Math.abs(wt.x) < 340 && wt.z > maxFrontZ) maxFrontZ = wt.z;
+      if (wt.delay <= 0 && Math.abs(wt.x) < 420 && wt.z > maxFrontZ) maxFrontZ = wt.z;
 
       writeWTTransform(bodyArr, i, wt.x, wt.y, wt.z, wt.ry, s, s, 0, 0);
       writeWTTransform(ribsArr, i, wt.x, wt.y, wt.z, wt.ry, s, s, 0, 0);
@@ -1954,7 +2121,7 @@
       const sd = rumblingSteamData[i];
       if (marchSpd > 0) {
         sd.z += marchSpd * 0.65 * dt;
-        if (sd.z > 1320) { sd.x = sd.homeX; sd.z = sd.homeZ; }
+        if (sd.z > 3180) { sd.x = sd.homeX; sd.z = sd.homeZ; }
       }
       const cycle = ((elapsed * 0.22 + sd.phase) % 1.0);
       const py = sd.baseY + cycle * 65;
@@ -1968,8 +2135,8 @@
     rumblingSteamInst.instanceMatrix.needsUpdate = true;
     rumblingSteamMat.opacity = 0.21;
 
-    // Smoothly fade in the 360° panoramic horizon Wall Titan curtains ONLY as the horde marches outward past Wall Maria (z > 540 -> 960)!
-    const horizonSpread = THREE.MathUtils.clamp((maxFrontZ - 540) / 420, 0, 1);
+    // Smoothly fade in the 360° panoramic horizon Wall Titan curtains ONLY as the horde marches outward past Wall Maria (z > 540 -> 1350)!
+    const horizonSpread = THREE.MathUtils.clamp((maxFrontZ - 540) / 810, 0, 1);
     rumblingHorizonGrp.visible = horizonSpread > 0.01;
     rumblingHorizonGrp.position.set(player.pos.x * 0.55, 0, player.pos.z * 0.55);
     horizonRings.forEach(hr => { hr.mesh.material.opacity = hr.baseOp * horizonSpread; });
@@ -1982,12 +2149,12 @@
         const mt = marleyTargets[mi];
         if (mt.destroyed) continue;
         // Trampled by ANY of the 585,000 Wall Titans OR Eren's 1.0 km Skeletal Founding Titan!
-        let hit = (player.isTitan && player.founding && Math.hypot(player.pos.x - mt.x, player.pos.z - mt.z) < 160);
+        let hit = (player.isTitan && player.founding && Math.hypot(player.pos.x - mt.x, player.pos.z - mt.z) < 220);
         if (!hit) {
           for (let wi = 0; wi < wallLegionCount; wi += 2) {
             const wt = wallLegionData[wi];
             if (wt.delay > 0) continue;
-            if (Math.abs(wt.x - mt.x) < 42 && Math.abs(wt.z - mt.z) < 42) { hit = true; break; }
+            if (Math.abs(wt.x - mt.x) < 54 && Math.abs(wt.z - mt.z) < 54) { hit = true; break; }
           }
         }
         if (hit) {
@@ -2001,8 +2168,8 @@
         }
       }
       if (newlyCrushed > 0) { audio.stomp(0.42); shakeMag = Math.max(shakeMag, 0.45); }
-      // Smooth global sweep progression once the front Wall Titans cross onto Marley's Continent (z > 1120)
-      if (maxFrontZ > 1120 && rumblingPct < 80) rumblingPct = Math.min(80, rumblingPct + dt * 3.8);
+      // Smooth global sweep progression once the front Wall Titans cross onto Marley's Continent (z > 1450)
+      if (maxFrontZ > 1450 && rumblingPct < 80) rumblingPct = Math.min(80, rumblingPct + dt * 2.8);
     }
 
     const fillEl = document.getElementById('rumblingFill');
@@ -4103,21 +4270,21 @@
       }
       if (chapterKills >= chapterTargetKills || !alive) advanceChapter();
     } else if (ch.id === 9) {
-      // COMPLETE CANON FINALE CHAIN: Step 0 (0%->80% Humanity Destroyed) -> Step 1 (Battle of Heaven & Earth at Fort Salta) -> Step 2 (The Paths Farewell with Armin) -> Curse of Ymir Broken!
+      // COMPLETE CANON FINALE CHAIN: Step 0 (0%->80% Humanity Destroyed across Massive Marleyan Continent) -> Step 1 (Battle of Heaven & Earth at Fort Salta) -> Step 2 (The Paths Farewell with Armin) -> Curse of Ymir Broken!
       if (chapterStep === 0) {
-        activeObjPos.set(0, 20, 1265);
-        objBeaconGrp.position.set(0, 0, 1265);
+        activeObjPos.set(0, 24, 3060);
+        objBeaconGrp.position.set(0, 0, 3060);
         if (rumblingPct >= 80) {
           chapterStep = 1;
           chapterKills = 0;
           chapterTargetKills = 3;
           // GLOBAL ALLIANCE ARRIVES AT FORT SALTA (Armin Colossal, Reiner Armored, Annie Female, Pieck Cart, Falco Jaw!)
-          const fs = new THREE.Vector3(0, 0, 1260);
-          spawnTitan('colossal', 0, 1280, fs);
-          spawnTitan('armored', -34, 1250, fs);
-          spawnTitan('female', 34, 1250, fs);
-          spawnTitan('jaw', -22, 1235, fs);
-          spawnTitan('cart', 22, 1235, fs);
+          const fs = new THREE.Vector3(0, 0, 3050);
+          spawnTitan('colossal', 0, 3080, fs);
+          spawnTitan('armored', -38, 3045, fs);
+          spawnTitan('female', 38, 3045, fs);
+          spawnTitan('jaw', -24, 3030, fs);
+          spawnTitan('cart', 24, 3030, fs);
           audio.roar(); audio.lightningTransform(); shakeMag = 1.9;
           showBanner('⚔️ 80% OF HUMANITY DESTROYED — BATTLE OF HEAVEN & EARTH!', 'The Global Alliance (Armin, Mikasa, Levi, Reiner, Annie, Pieck & Falco) arrives at Fort Salta!', 5.0);
         }
@@ -4132,17 +4299,17 @@
           chapterStep = 2;
           clearAllTitans();
           player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
-          player.pos.set(0, 0, 1220); player.vel.set(0, 0, 0); player.yaw = Math.PI;
+          player.pos.set(0, 0, 3020); player.vel.set(0, 0, 0); player.yaw = Math.PI;
           applyTimeOfDay('paths');
-          pathsTreeGrp.position.set(0, 0, 1268);
+          pathsTreeGrp.position.set(0, 0, 3080);
           pathsTreeGrp.visible = true;
-          activeObjPos.set(0, 0, 1268);
-          objBeaconGrp.position.set(0, 0, 1268);
+          activeObjPos.set(0, 0, 3080);
+          objBeaconGrp.position.set(0, 0, 3080);
           audio.fanfare();
           showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the rest." Walk to the Coordinate Tree!', 5.5);
         }
       } else if (chapterStep === 2) {
-        if (Math.hypot(player.pos.x - 0, player.pos.z - 1268) < 18) {
+        if (Math.hypot(player.pos.x - 0, player.pos.z - 3080) < 18) {
           chapterStep = 3;
           pathsTreeGrp.visible = false;
           applyTimeOfDay('golden');
@@ -4628,11 +4795,16 @@
   // =========================================================================
   function getZoneName(x, z) {
     if (pathsTreeGrp.visible) return 'THE PATHS REALM';
-    if (z > 1280) return 'FORT SALTA (MARLEY)';
-    if (z > 960) return 'MARLEY COASTAL CITIES';
-    if (z > 780) return 'STEAMING OCEAN CHANNEL';
+    if (z > 3040) return 'FORT SALTA CITADEL (MARLEY)';
+    if (z > 2560) return 'MARLEYAN AIRFIELD HIGHLANDS';
+    if (z > 1800) return 'LIBERIO METROPOLIS (MARLEY)';
+    if (z > 1210) return 'PORT ACIRFA (MARLEY COAST)';
+    if (x > 1420 && z > -1200 && z < 1000) return 'HIZURU & MID-EAST CONTINENT';
+    if (x < -1420 && z > -1200 && z < 1000) return 'WESTERN OUTER CONTINENT';
+    if (z < -1350) return 'NORTHERN ARCTIC CONTINENT';
     const r = Math.hypot(x, z);
     const coastR = getIslandRadius(Math.atan2(x, z));
+    if (r > coastR + 65) return 'OPEN OUTSIDE OCEAN';
     if (Math.abs(x) < 62 && z > 690) return 'PARADIS HARBOR & PIER';
     if (r >= coastR - 20) return 'THE OCEAN SHORE';
     if (r < R_SINA) return 'MITRAS (WALL SINA)';
@@ -4661,10 +4833,38 @@
   }
 
   function drawMinimap() {
-    const w = mmCanvas.width, h = mmCanvas.height, cx = w * 0.5, cy = h * 0.5;
-    const sc = (w * 0.43) / 760;
+    const w = mmCanvas.width, h = mmCanvas.height;
+    const isWorldView = rumblingActive || Math.hypot(player.pos.x, player.pos.z) > 780;
+    const cx = w * 0.5;
+    const cy = isWorldView ? h * 0.38 : h * 0.5;
+    const sc = isWorldView ? (w * 0.46) / 3650 : (w * 0.43) / 760;
+    const mmLabel = document.querySelector('.minimap-lbl');
+    if (mmLabel) mmLabel.textContent = isWorldView ? 'THE OUTSIDE WORLD' : 'PARADIS ISLAND';
     mmCtx.clearRect(0, 0, w, h);
     mmCtx.fillStyle = '#0c354d'; mmCtx.fillRect(0, 0, w, h);
+
+    // In World Map mode, draw ALL 4 MASSIVE OUTSIDE CONTINENTS (Marley South, Hizuru East, Western Canyons, Northern Arctic)!
+    if (isWorldView) {
+      // Massive Marleyan Continent (South)
+      mmCtx.fillStyle = '#8b7e64';
+      mmCtx.fillRect(cx - 2700 * sc, cy + 1220 * sc, 5400 * sc, 2600 * sc);
+      mmCtx.fillStyle = '#5c7244';
+      mmCtx.fillRect(cx - 2600 * sc, cy + 1260 * sc, 5200 * sc, 720 * sc);
+      mmCtx.fillStyle = '#d8c292';
+      mmCtx.fillRect(cx - 2700 * sc, cy + 1190 * sc, 5400 * sc, 65 * sc);
+      // Fort Salta marker
+      mmCtx.fillStyle = '#f59e0b';
+      mmCtx.fillRect(cx - 260 * sc, cy + 3120 * sc, 520 * sc, 160 * sc);
+      // Eastern Hizuru & Mid-East Continent
+      mmCtx.fillStyle = '#76824d';
+      mmCtx.fillRect(cx + 1450 * sc, cy - 1150 * sc, 2200 * sc, 2100 * sc);
+      // Western Outer Continent
+      mmCtx.fillStyle = '#9c7853';
+      mmCtx.fillRect(cx - 3650 * sc, cy - 1150 * sc, 2200 * sc, 2100 * sc);
+      // Northern Arctic Continent
+      mmCtx.fillStyle = '#dbeafe';
+      mmCtx.fillRect(cx - 2200 * sc, cy - 2750 * sc, 4400 * sc, 1380 * sc);
+    }
 
     // Draw AUTHENTIC Upside-Down Madagascar Paradis Island Coastline!
     mmCtx.fillStyle = '#2d4a26';
@@ -4923,7 +5123,7 @@
       if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
       if (moveDir.lengthSq() > 0) moveDir.normalize();
 
-      const titanSpd = player.founding ? 46 : 26;
+      const titanSpd = player.founding ? 96 : 36;
       player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * titanSpd, Math.min(1, dt * 8));
       player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * titanSpd, Math.min(1, dt * 8));
       const prevTitanY = player.pos.y;
@@ -4931,16 +5131,9 @@
       player.pos.y = 0; player.onGround = true;
       resolveSolidWorldCollisions(player.pos, player.vel, prevTitanY, player.founding ? 5.5 : 2.6, player.founding);
 
-      // Keep on Paradis Island OR wading across the Southern Sea onto Marley's Continent during The Rumbling!
-      const inMarleyCorridor = (rumblingActive || player.pos.z > 700) && Math.abs(player.pos.x) < 460 && player.pos.z > 500;
-      if (inMarleyCorridor) {
-        player.pos.x = THREE.MathUtils.clamp(player.pos.x, -440, 440);
-        player.pos.z = Math.min(1340, player.pos.z);
-      } else {
-        const rDist = Math.hypot(player.pos.x, player.pos.z);
-        const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 680) ? ISLAND_R + 58 : ISLAND_R + 20;
-        if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
-      }
+      // FREE EXPLORATION ACROSS THE ENTIRE MASSIVE OUTSIDE WORLD (Paradis + Wide Ocean + 5.4 km Marley + Hizuru + West + Arctic!)
+      player.pos.x = THREE.MathUtils.clamp(player.pos.x, -3520, 3520);
+      player.pos.z = THREE.MathUtils.clamp(player.pos.z, -2620, 3680);
 
       // Hardened Crystal Punch Hit Detection!
       if (player.punchT > 0) {
@@ -5090,19 +5283,11 @@
       }
     }
 
-    // Move & Collide with Authentic Madagascar Paradis Coastline, Pier, Ships, Houses, Trees, Rocks, Hills & All 12 Protruding Wall Bastions!
+    // Move & Collide across Paradis Island AND the ENTIRE MASSIVE OUTSIDE WORLD (7 km × 6.3 km Continents & Ocean!)
     const prevY = player.pos.y;
     player.pos.addScaledVector(player.vel, dt);
-    const inMarleyCorridor = (rumblingActive || pathsTreeGrp.visible || player.pos.z > 780) && Math.abs(player.pos.x) < 460 && player.pos.z > 500;
-    if (inMarleyCorridor) {
-      player.pos.x = THREE.MathUtils.clamp(player.pos.x, -440, 440);
-      player.pos.z = Math.min(1345, player.pos.z);
-    } else {
-      const rDist = Math.hypot(player.pos.x, player.pos.z);
-      const coastLim = getIslandRadius(Math.atan2(player.pos.x, player.pos.z));
-      const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 700) ? coastLim + 62 : coastLim + 18;
-      if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
-    }
+    player.pos.x = THREE.MathUtils.clamp(player.pos.x, -3520, 3520);
+    player.pos.z = THREE.MathUtils.clamp(player.pos.z, -2620, 3680);
 
     player.onGround = false;
     if (player.pos.y <= 0) { player.pos.y = 0; player.vel.y = 0; player.onGround = true; }
@@ -5684,16 +5869,21 @@
     // Show ALL 3 WALLS BROKEN with 60 Wall Titans emerging from Wall Sina, Rose & Maria + Eren's 1.0 KM Skeletal Founding Titan!
     player.pos.set(0, 0, 260); player.yaw = Math.PI - 0.52; player.pitch = -0.18;
     rumblingPct = 12;
+  } else if (coverMode === 'outside') {
+    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
+    hqTier = 5; applyHQGearForTier(true);
+    // High panoramic view over the Southern Ocean, 22 Allied Battleships & the MASSIVE 5.4 km Marleyan Continent (Port Acirfa -> Liberio -> Fort Salta)!
+    player.pos.set(0, 260, 840); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = -0.22;
   } else if (coverMode === 'paths') {
     loadChapter(8); elLockPrompt.classList.add('hidden');
     chapterStep = 2; rumblingPct = 80;
     clearAllTitans();
     player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
-    player.pos.set(0, 0, 1195); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.22;
+    player.pos.set(0, 0, 3020); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.22;
     applyTimeOfDay('paths');
-    pathsTreeGrp.position.set(0, 0, 1268);
+    pathsTreeGrp.position.set(0, 0, 3080);
     pathsTreeGrp.visible = true;
-    activeObjPos.set(0, 0, 1268); objBeaconGrp.position.set(0, 0, 1268);
+    activeObjPos.set(0, 0, 3080); objBeaconGrp.position.set(0, 0, 3080);
     const wrap = document.getElementById('rumblingBarWrap'); if (wrap) wrap.classList.add('hidden');
     showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the remaining 20%."', 6.0);
   } else if (coverMode === 'freestyle') {
