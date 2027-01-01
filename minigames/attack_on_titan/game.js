@@ -2742,7 +2742,9 @@
 
   function damagePlayer(amount, knockVec, bannerTitle = 'TITAN HIT!', bannerSub = 'Dodge with ODM Gear or Space Boost!') {
     if (player.invulnT > 0 || mode === 'title' || mode === 'over') return;
-    const dmg = player.isTitan ? Math.round(amount * 0.35) : amount;
+    // Scout Regiment Armor mitigates incoming damage (0% Civilian -> 30% T1 -> 45% T2 -> 60% T3+!)
+    const armorMult = player.isTitan ? 0.35 : (joinedScouts ? (hqTier >= 3 ? 0.40 : (hqTier >= 2 ? 0.55 : (hqTier >= 1 ? 0.70 : 1.0))) : 1.0);
+    const dmg = Math.max(1, Math.round(amount * armorMult));
     player.hp = Math.max(0, player.hp - dmg);
     player.invulnT = 1.05;
     if (!player.isTitan && knockVec) {
@@ -3256,6 +3258,26 @@
   scBootL.position.set(-0.16, 0.2, 0.02); scout.add(scBootL);
   const scBootR = scBootL.clone(); scBootR.position.x = 0.16; scout.add(scBootR);
 
+  // 3D SCOUT REGIMENT ARMOR (Chestplate Cuirass, Shoulder Pauldrons, Bracers & Waist Guard — ONLY equipped if you JOIN THE SCOUTS!)
+  const scoutArmorGroup = new THREE.Group();
+  scoutArmorGroup.visible = false;
+  scout.add(scoutArmorGroup);
+  const armorSteelMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.36, metalness: 0.78 });
+  const armorTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e4d3a, roughness: 0.55, metalness: 0.35 });
+  const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.43), armorSteelMat);
+  chestPlate.position.set(0, 1.35, 0); scoutArmorGroup.add(chestPlate);
+  const chestEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.45), armorTrimMat);
+  chestEmblem.position.set(0, 1.36, 0); scoutArmorGroup.add(chestEmblem);
+  [-0.40, 0.40].forEach(px => {
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), armorSteelMat);
+    pauldron.scale.set(1.05, 0.75, 1.05);
+    pauldron.position.set(px, 1.56, 0); scoutArmorGroup.add(pauldron);
+    const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.08, 0.28, 8), armorSteelMat);
+    bracer.position.set(px * 1.08, 1.08, -0.08); scoutArmorGroup.add(bracer);
+  });
+  const waistGuard = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.42), armorTrimMat);
+  waistGuard.position.set(0, 0.96, 0); scoutArmorGroup.add(waistGuard);
+
   // Gear group (hidden in Chapter 1 Boyhood, unlocked in Chapter 2 Cadet!)
   const odmGearGroup = new THREE.Group();
   scout.add(odmGearGroup);
@@ -3671,33 +3693,198 @@
     ageStage: 'teen',
   };
 
-  // --- SCOUT HQ PROGRESSION (Start with NOTHING, unlock a new tier every time you go back to HQ!) ---
-  let hqTier = 0; // 0 = Nothing | 1 = ODM+Blades | 2 = Cloak+Horse+Flares | 3 = Thunder Spears+Pro ODM | 4 = 15m Attack Titan | 5 = 1.0 km Founding Titan
+  // --- SCOUT ENLISTMENT & HQ ARMORY PROGRESSION (You can ONLY get Armor & Gear if you JOIN THE SCOUTS!) ---
+  let joinedScouts = false;
+  let hqTier = 0; // 0 = Civilian (No Armor) | 1 = Cadet Armor+ODM+Blades | 2 = Cloak+Horse+Flares | 3 = Heavy Armor+Spears | 4 = Attack Titan | 5 = 1.0 km Founding Titan
   let hqLeftSinceClaim = true;
   let nearbyHQ = null;
+  let hqCivilianWarnCd = 0;
   const HQ_TIERS = [
-    { tier: 0, title: 'UNARMED RECRUIT', nextDesc: 'Twin ODM Gear + Ultrahard Blades' },
-    { tier: 1, title: '104TH CADET GEAR', unlocks: 'Twin ODM Grapple Gear (Shift/R-Click) + Ultrahard Blades (L-Click)!', nextDesc: 'Survey Corps Cloak + Warhorse (H) + Flares (1/2)' },
-    { tier: 2, title: 'SURVEY CORPS SCOUT', unlocks: 'Green Survey Corps Cloak + Warhorse (H) + Signal Flares (1/2)!', nextDesc: 'Thunder Spears (T) + Pro ODM Thrusters' },
-    { tier: 3, title: 'HEAVY ANTI-TITAN ARMORY', unlocks: '6 Explosive Thunder Spears (T) + Pro ODM Thrusters!', nextDesc: '15m Attack Titan (F) + War Hammer Spikes (Space)' },
+    { tier: 0, title: 'CIVILIAN (NO ARMOR)', nextDesc: 'Scout Armor + Twin ODM Gear + Blades' },
+    { tier: 1, title: 'SCOUT ARMOR (TIER 1)', unlocks: 'Scout Steel Armor (30% DEF) + Twin ODM Gear (Shift/R-Click) + Ultrahard Blades (L-Click)!', nextDesc: 'Green Survey Corps Cloak + Warhorse (H) + Flares (1/2)' },
+    { tier: 2, title: 'VETERAN ARMOR (TIER 2)', unlocks: 'Reinforced Scout Armor (45% DEF) + Green Cloak + Warhorse (H) + Signal Flares (1/2)!', nextDesc: 'Heavy Anti-Titan Armor (60% DEF) + Thunder Spears (T)' },
+    { tier: 3, title: 'HEAVY SCOUT ARMOR (TIER 3)', unlocks: 'Heavy Anti-Titan Armor (60% DEF) + 6 Explosive Thunder Spears (T) + Pro ODM!', nextDesc: '15m Attack Titan (F) + War Hammer Crystal Spikes (Space)' },
     { tier: 4, title: 'ATTACK TITAN SHIFTER', unlocks: '15m Attack Titan (F) + Hardening & War Hammer Crystal Spikes (Space)!', nextDesc: '1.0 km Skeletal Founding Titan (G)' },
-    { tier: 5, title: 'FOUNDING TITAN MASTERY', unlocks: '1.0 km Skeletal Founding Titan (G) + Full Armory Unlocked!', nextDesc: 'Full HP, Gas, Blades, Thunder Spears & Shift Refill' },
+    { tier: 5, title: 'FOUNDING TITAN MASTERY', unlocks: '1.0 km Skeletal Founding Titan (G) + Full Scout Armory Mastery!', nextDesc: 'Full HP, Armor, Gas, Blades, Thunder Spears & Shift Refill' },
   ];
 
+  // --- LIVE REALTIME CANON WORLD TIMELINE (All major movie events happen LIVE in real time!) ---
+  let rtTime = 0;
+  let rtStage = 0; // 0..8
+  let rtYear = 'YEAR 845';
+  let rtEventName = 'Peaceful Shiganshina';
+  let rtAirshipFlareCd = 14;
+  let rtAllianceTimer = 0;
+  const RT_SCHEDULE = [
+    { t: 20,  year: 'YEAR 845', title: 'Fall of Wall Maria' },
+    { t: 52,  year: 'YEAR 850', title: 'Battle of Trost Breach' },
+    { t: 86,  year: 'YEAR 850', title: 'Female Titan Ambush' },
+    { t: 120, year: 'YEAR 850', title: 'Beast & Cart Barrage' },
+    { t: 155, year: 'YEAR 854', title: 'Airship & War Hammer Raid' },
+    { t: 195, year: 'YEAR 854', title: 'THE RUMBLING (585,000 Titans!)' },
+  ];
+
+  function triggerRealtimeLightning(x, z, scale = 1.6) {
+    lightningGrp.visible = true;
+    lightningGrp.position.set(x, 0, z);
+    lightningGrp.scale.setScalar(scale);
+    lightningT = 0.72;
+    boltLight.intensity = 16;
+    shockRing.scale.setScalar(1.2);
+    audio.lightningTransform();
+    shakeMag = Math.max(shakeMag, 1.35);
+    spawnSteam(new THREE.Vector3(x, 18, z), 18, 12, 12, 8, 0xfff5e4, 2.2);
+    spawnSparks(new THREE.Vector3(x, 20, z), 24, 0xffe45e);
+  }
+
+  function updateRealtimeWorldEvents(dt, elapsed) {
+    if (mode !== 'freeroam') return;
+    rtTime += dt;
+
+    // Continuous live ambient world activity: Marleyan Airship fires live sky flares over Paradis!
+    rtAirshipFlareCd -= dt;
+    if (rtAirshipFlareCd <= 0) {
+      rtAirshipFlareCd = 18;
+      const ap = airshipGrp.position;
+      spawnSteam(new THREE.Vector3(ap.x, ap.y - 12, ap.z), 4, 8, 6, 4, 0xffd6a5, 1.8);
+    }
+
+    // Roaming 60m Colossal & 15m Armored Titans physically smash intact walls in realtime!
+    for (let i = 0; i < titans.length; i++) {
+      const t = titans[i];
+      if (t.dying || (t.type !== 'colossal' && t.type !== 'armored')) continue;
+      const r = Math.hypot(t.root.position.x, t.root.position.z);
+      if (Math.abs(r - R_MARIA) < 12 || Math.abs(r - R_ROSE) < 12 || Math.abs(r - R_SINA) < 12) {
+        if (!wallBreaches.some(br => Math.hypot(br.x - t.root.position.x, br.z - t.root.position.z) < 28)) {
+          breakWallAt(t.root.position, t.type === 'colossal' ? 32 : 22);
+        }
+      }
+    }
+
+    // STAGE 1 (20s): FALL OF WALL MARIA IN REALTIME!
+    if (rtStage === 0 && rtTime >= RT_SCHEDULE[0].t) {
+      rtStage = 1; rtYear = 'YEAR 845'; rtEventName = 'Fall of Wall Maria';
+      applyTimeOfDay('crimson');
+      triggerRealtimeLightning(0, 514, 2.0);
+      breakWallAt(new THREE.Vector3(0, 0, 508), 34, new THREE.Vector3(0, 0, -1));
+      setTimeout(() => {
+        if (mode !== 'freeroam') return;
+        breakWallAt(new THREE.Vector3(0, 0, 444), 24, new THREE.Vector3(0, 0, -1));
+        spawnTitan('armored', 0, 456, new THREE.Vector3(0, 0, 430));
+        spawnTitan('pure', -16, 492, new THREE.Vector3(-12, 0, 466));
+        spawnTitan('abnormal', 16, 496, new THREE.Vector3(12, 0, 468));
+      }, 4500);
+      showBanner('⚡ REALTIME EVENT (YEAR 845): FALL OF WALL MARIA!', 'The 60m Colossal Titan just breached Shiganshina Outer Wall — Armored & Pure Titans are pouring in!', 5.2);
+    }
+    // STAGE 2 (52s): BATTLE OF TROST BREACH IN REALTIME!
+    else if (rtStage === 1 && rtTime >= RT_SCHEDULE[1].t) {
+      rtStage = 2; rtYear = 'YEAR 850'; rtEventName = 'Battle of Trost Breach';
+      triggerRealtimeLightning(0, 316, 1.8);
+      breakWallAt(new THREE.Vector3(0, 0, 316), 30, new THREE.Vector3(0, 0, -1));
+      trostBoulder.visible = true;
+      spawnTitan('pure', -14, 294, new THREE.Vector3(0, 0, 286));
+      spawnTitan('abnormal', 14, 298, new THREE.Vector3(0, 0, 286));
+      showBanner('⚔️ REALTIME EVENT (YEAR 850): BATTLE OF TROST!', 'Wall Rose\'s Trost Outer Gate just breached in real time! Defend Trost District!', 4.8);
+    }
+    // STAGE 3 (86s): 57TH EXPEDITION — FEMALE TITAN AMBUSH IN REALTIME!
+    else if (rtStage === 2 && rtTime >= RT_SCHEDULE[2].t) {
+      rtStage = 3; rtYear = 'YEAR 850'; rtEventName = 'Female Titan Ambush';
+      applyTimeOfDay('golden');
+      triggerRealtimeLightning(-290, 175, 1.4);
+      spawnTitan('female', -285, 185, new THREE.Vector3(-240, 0, 240));
+      spawnTitan('abnormal', -265, 200, new THREE.Vector3(-220, 0, 240));
+      showBanner('🌲 REALTIME EVENT (YEAR 850): 57TH EXPEDITION AMBUSH!', 'Annie\'s 14m Female Titan just charged out of the 80m Giant Forest in real time!', 4.8);
+    }
+    // STAGE 4 (120s): BEAST TITAN & PANZER CART ARTILLERY BARRAGE IN REALTIME!
+    else if (rtStage === 3 && rtTime >= RT_SCHEDULE[3].t) {
+      rtStage = 4; rtYear = 'YEAR 850'; rtEventName = 'Beast & Cart Barrage';
+      applyTimeOfDay('crimson');
+      triggerRealtimeLightning(-20, 588, 1.5);
+      spawnTitan('beast', -26, 592, new THREE.Vector3(0, 0, 540));
+      spawnTitan('cart', 36, 578, new THREE.Vector3(16, 0, 540));
+      spawnTitan('jaw', 28, 490, new THREE.Vector3(0, 0, 470));
+      showBanner('🪨 REALTIME EVENT (YEAR 850): BEAST & CART ARTILLERY!', 'Zeke\'s 17m Beast Titan & Pieck\'s Panzer Cart opened fire outside Wall Maria!', 4.8);
+    }
+    // STAGE 5 (155s): MARLEYAN AIRSHIP RAID & WAR HAMMER TITAN DROP IN REALTIME!
+    else if (rtStage === 4 && rtTime >= RT_SCHEDULE[4].t) {
+      rtStage = 5; rtYear = 'YEAR 854'; rtEventName = 'Airship & War Hammer Raid';
+      triggerRealtimeLightning(0, 14, 1.7);
+      spawnCrystalSpikes(new THREE.Vector3(0, 0, 14));
+      spawnTitan('warhammer', 0, 18, new THREE.Vector3(0, 0, 14));
+      showBanner('💎 REALTIME EVENT (YEAR 854): WAR HAMMER TITAN RAID!', 'The Marleyan Airship just dropped the 15m War Hammer Titan into Mitras with erupting Crystal Spikes!', 5.0);
+    }
+    // STAGE 6 (195s): THE RUMBLING BEGINS LIVE IN REALTIME (ALL 3 WALLS SHATTER + 585,000 WALL TITANS!)
+    else if (rtStage === 5 && rtTime >= RT_SCHEDULE[5].t) {
+      rtStage = 6; rtYear = 'YEAR 854'; rtEventName = 'THE RUMBLING (0% -> 80%)';
+      if (!rumblingActive) triggerTheRumbling(545);
+    }
+    // STAGE 7 (At 80% Destroyed): BATTLE OF HEAVEN & EARTH AT FORT SALTA IN REALTIME!
+    else if (rtStage === 6 && rumblingActive && rumblingPct >= 80) {
+      rtStage = 7; rtYear = 'YEAR 854'; rtEventName = 'Battle of Heaven & Earth';
+      rtAllianceTimer = 28;
+      const fs = new THREE.Vector3(0, 0, 3050);
+      spawnTitan('colossal', 0, 3080, fs);
+      spawnTitan('armored', -38, 3045, fs);
+      spawnTitan('female', 38, 3045, fs);
+      spawnTitan('jaw', -24, 3030, fs);
+      spawnTitan('cart', 24, 3030, fs);
+      triggerRealtimeLightning(0, 3080, 2.2);
+      showBanner('⚔️ REALTIME FINALE (80%): BATTLE OF HEAVEN & EARTH!', 'The Global Alliance just landed at Fort Salta Citadel (Marley) in real time!', 5.4);
+    }
+    // STAGE 8 (Curse of Ymir Broken in Realtime -> Paths Tree & Freedom Bird!)
+    else if (rtStage === 7) {
+      rtAllianceTimer -= dt;
+      if (rtAllianceTimer <= 0) {
+        rtStage = 8; rtYear = 'YEAR 854'; rtEventName = 'The Paths & Freedom';
+        applyTimeOfDay('paths');
+        pathsTreeGrp.position.set(0, 0, Math.max(460, player.pos.z + 90));
+        pathsTreeGrp.visible = true;
+        dissolveRumblingHorde();
+        freedomBirdGrp.visible = true;
+        setTimeout(() => {
+          if (mode === 'freeroam') { pathsTreeGrp.visible = false; applyTimeOfDay('golden'); }
+        }, 12000);
+      }
+    }
+  }
+
+  function joinTheScouts() {
+    if (joinedScouts) {
+      if (nearbyHQ) claimScoutHQArmory(true);
+      return;
+    }
+    joinedScouts = true;
+    hqLeftSinceClaim = true;
+    audio.fanfare();
+    spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 34, 0x34d399);
+    spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 14, 3.5, 4.5, 3.5, 0xa7f3d0, 1.4);
+    if (hqTier === 0) {
+      hqTier = 1;
+      hqLeftSinceClaim = false;
+      applyHQGearForTier(true);
+    }
+    showBanner(
+      '⚔️ SHINZOU WO SASAGEYO! YOU JOINED THE SCOUT REGIMENT!',
+      'Scout Steel Armor (30% DEF), Uniform, Twin ODM Gear & Ultrahard Blades equipped! Return to HQ after going out (>20m) for upgrades!',
+      5.6
+    );
+  }
+
   function applyHQGearForTier(refill = false) {
-    player.canODM = hqTier >= 1;
-    player.canBlade = hqTier >= 1;
-    player.hasCloak = hqTier >= 2;
-    player.canHorse = hqTier >= 2;
-    player.canFlares = hqTier >= 2;
-    player.canSpears = hqTier >= 3;
-    player.proODM = hqTier >= 3;
-    player.canTitan = hqTier >= 4;
-    player.hardened = hqTier >= 4;
-    player.warHammer = hqTier >= 4;
-    player.canFounding = hqTier >= 5;
+    const activeTier = joinedScouts ? hqTier : 0;
+    player.canODM = activeTier >= 1;
+    player.canBlade = activeTier >= 1;
+    player.hasCloak = activeTier >= 2;
+    player.canHorse = activeTier >= 2;
+    player.canFlares = activeTier >= 2;
+    player.canSpears = activeTier >= 3;
+    player.proODM = activeTier >= 3;
+    player.canTitan = activeTier >= 4;
+    player.hardened = activeTier >= 4;
+    player.warHammer = activeTier >= 4;
+    player.canFounding = activeTier >= 5;
     player.founding = false;
-    player.ageStage = hqTier >= 4 ? 's4' : 'teen';
+    player.ageStage = activeTier >= 4 ? 's4' : 'teen';
 
     if (refill) {
       player.hp = 100;
@@ -3716,6 +3903,10 @@
   }
 
   function claimScoutHQArmory(manual = false) {
+    if (!joinedScouts) {
+      showBanner('🚫 SCOUTS ONLY — CANNOT EQUIP ARMOR!', 'You must JOIN THE SCOUTS first! Press J right here at Scout HQ to enlist!', 3.6);
+      return;
+    }
     if (hqTier < 5 && (hqLeftSinceClaim || hqTier === 0)) {
       hqLeftSinceClaim = false;
       hqTier++;
@@ -3724,19 +3915,20 @@
       spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 26, 0x34d399);
       spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 10, 3, 4, 3, 0xa7f3d0, 1.2);
       const info = HQ_TIERS[hqTier];
-      const nextHint = hqTier < 5 ? ` Go out (>20m) & come back to HQ for Tier ${hqTier + 1}/5: ${info.nextDesc}!` : ' All 5 HQ Tiers unlocked — come back to HQ anytime to refill all gear!';
-      showBanner(`🏛️ SCOUT HQ GEAR TIER ${hqTier} / 5: ${info.title}!`, `${info.unlocks}${nextHint}`, 5.2);
+      const nextHint = hqTier < 5 ? ` Go out (>20m) & come back to HQ for Tier ${hqTier + 1}/5: ${info.nextDesc}!` : ' All 5 Scout Armor & Armory Tiers unlocked — come back anytime to refill!';
+      showBanner(`🏛️ SCOUT HQ ARMORY TIER ${hqTier} / 5: ${info.title}!`, `${info.unlocks}${nextHint}`, 5.2);
     } else if (hqTier >= 1 && (hqLeftSinceClaim || manual || player.hp < 100 || player.gas < 99 || player.bladeSets < 4 || player.bladeDur < 100 || (player.canSpears && player.spears < 6))) {
       hqLeftSinceClaim = false;
       applyHQGearForTier(true);
       audio.reload();
       spawnSparks(player.pos.clone().add(new THREE.Vector3(0, 2, 0)), 16, 0x34d399);
-      showBanner('🏛️ SCOUT HQ FULL RESUPPLY!', 'Got fresh gear from HQ: 100% HP • 100% ODM Gas • 4 Blade Sets • Full Spears & Shift!', 3.2);
+      showBanner('🏛️ SCOUT HQ FULL RESUPPLY!', 'Armor Repaired • 100% HP • 100% ODM Gas • 4 Blade Sets • Full Spears & Shift!', 3.2);
     }
   }
 
   function updateScoutHQs(elapsed) {
     if (mode !== 'freeroam' && mode !== 'story') return;
+    if (hqCivilianWarnCd > 0) hqCivilianWarnCd -= 0.016;
     let nearest = null;
     let bestD = Infinity;
     for (let i = 0; i < scoutHQNodes.length; i++) {
@@ -3745,13 +3937,20 @@
       const d = Math.hypot(player.pos.x - hq.padX, player.pos.z - hq.padZ);
       if (d < bestD) { bestD = d; nearest = hq; }
     }
-    nearbyHQ = bestD < 13.5 ? nearest : null;
+    nearbyHQ = bestD < 14.5 ? nearest : null;
 
     // Once you head out from HQ (> 20m away), coming BACK to ANY Scout HQ automatically gives your next gear tier + full restock!
     if (bestD > 20) hqLeftSinceClaim = true;
 
-    if (bestD < 11.5 && hqLeftSinceClaim) {
-      claimScoutHQArmory(false);
+    if (bestD < 11.5) {
+      if (!joinedScouts) {
+        if (hqCivilianWarnCd <= 0) {
+          hqCivilianWarnCd = 4.0;
+          showBanner('🚫 SCOUTS ONLY — JOIN THE SCOUTS FOR ARMOR!', 'Civilians cannot wear Scout Armor! Press J right here at Scout HQ to JOIN THE SCOUTS!', 3.8);
+        }
+      } else if (hqLeftSinceClaim) {
+        claimScoutHQArmory(false);
+      }
     }
   }
 
@@ -3832,9 +4031,13 @@
         elMissionPromptText.innerHTML = `📋 Press <kbd>V</kbd> to Start Mission ${ch.id}: ${ch.title}`;
       } else if ((showInWorld || mode === 'story') && nearbyHQ) {
         elMissionPrompt.classList.remove('hidden');
-        elMissionPromptText.innerHTML = hqTier < 5
-          ? `🏛️ AT ${nearbyHQ.name} (Tier ${hqTier}/5) — Go out (>20m) &amp; return to HQ for: ${HQ_TIERS[hqTier].nextDesc} • <kbd>B</kbd> Refill`
-          : `🏛️ AT ${nearbyHQ.name} — Press <kbd>B</kbd> anytime to Refill All Gear &amp; HP!`;
+        if (!joinedScouts) {
+          elMissionPromptText.innerHTML = `⚔️ AT ${nearbyHQ.name} — Press <kbd>J</kbd> to <strong>JOIN THE SCOUTS</strong> &amp; unlock Scout Armor + Gear!`;
+        } else {
+          elMissionPromptText.innerHTML = hqTier < 5
+            ? `🏛️ AT ${nearbyHQ.name} (Armor Tier ${hqTier}/5) — Go out (>20m) &amp; return to HQ for: ${HQ_TIERS[hqTier].nextDesc} • <kbd>B</kbd> Refill`
+            : `🏛️ AT ${nearbyHQ.name} — Press <kbd>B</kbd> anytime to Repair Armor &amp; Refill All Gear!`;
+        }
       } else {
         elMissionPrompt.classList.add('hidden');
       }
@@ -3894,10 +4097,11 @@
     // EXACT 1:1 CANON EREN YEAGER HEIGHTS (Base scout rig = 2.085 units -> 1.30m Child, 1.70m Teen, 1.83m Season 4!)
     const sc = player.ageStage === 'child' ? (1.30 / 2.085) : (player.ageStage === 's4' ? (1.83 / 2.085) : (1.70 / 2.085));
     scout.scale.setScalar(sc);
-    // Start completely bare/civilian until you visit Scout HQ for your uniform & ODM gear!
-    const hasUniform = player.canODM || player.hasCloak;
+    // Start completely bare/civilian until you JOIN THE SCOUTS & equip Scout Armor at HQ!
+    const hasUniform = joinedScouts && (player.canODM || player.hasCloak);
     scTorso.visible = player.ageStage === 'teen' && hasUniform;
     scStraps.forEach(st => { st.visible = hasUniform; });
+    scoutArmorGroup.visible = joinedScouts && hqTier >= 1;
     s4CoatGroup.visible = player.ageStage === 's4' && hasUniform;
     s4HairGroup.visible = player.ageStage === 's4';
     odmGearGroup.visible = player.canODM;
@@ -4049,9 +4253,12 @@
     freedomBirdGrp.visible = false;
     player.isTitan = false; player.onHorse = false; horseGrp.visible = false;
     attackTitan.visible = false; foundingTitan.visible = false;
-    // START WITH NOTHING! Walk to Scout HQ Armory right ahead (and return to HQ anytime) to unlock all gear!
+    // START AS AN UNARMED CIVILIAN WITH NOTHING! Join the Scouts (J) at Scout HQ to get Scout Armor & Gear while the whole AoT story unfolds LIVE in realtime!
+    joinedScouts = false;
     hqTier = 0;
     hqLeftSinceClaim = true;
+    hqCivilianWarnCd = 0;
+    rtTime = 0; rtStage = 0; rtYear = 'YEAR 845'; rtEventName = 'Peaceful Shiganshina'; rtAirshipFlareCd = 14;
     applyHQGearForTier(true);
     restStone.visible = false;
 
@@ -4081,7 +4288,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner('🏛️ YOU START WITH NOTHING — HEAD TO SCOUT HQ!', 'Walk straight to the glowing green SCOUT HQ ARMORY ahead! Every time you return to HQ you get new gear!', 5.2);
+    showBanner('⚔️ START UNARMED — JOIN THE SCOUTS AT HQ (J)!', 'Only Scouts can wear Armor & Gear! Walk to Scout HQ ahead & press J to enlist — all AoT events unfold LIVE in realtime!', 5.6);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -4679,6 +4886,10 @@
     if (e.code === 'KeyT' && !e.repeat) fireThunderSpear();
     if (e.code === 'KeyH' && !e.repeat) toggleHorse();
     if (e.code === 'KeyV' && !e.repeat && mode === 'freeroam' && nearbyMissionIdx >= 0) loadChapter(nearbyMissionIdx, false);
+    if (e.code === 'KeyJ' && !e.repeat) {
+      if (nearbyHQ) joinTheScouts();
+      else if (!joinedScouts) showBanner('GO TO SCOUT HQ TO ENLIST!', 'Walk to any green SCOUT HQ Armory & press J to JOIN THE SCOUTS and unlock Armor!', 2.6);
+    }
     if (e.code === 'KeyB' && !e.repeat && nearbyHQ) claimScoutHQArmory(true);
     if (e.code === 'Digit1' && !e.repeat) fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
     if (e.code === 'Digit2' && !e.repeat) fireSignalFlare(0xff3b3b, 'RED TITAN ALERT');
@@ -5694,8 +5905,10 @@
     const ch = CHAPTERS[curChapterIdx];
     const erenHeightLbl = player.isTitan
       ? (player.founding ? '1.0 KM FOUNDING TITAN' : '15.0M ATTACK TITAN')
-      : (player.onHorse ? '🐴 WARHORSE (1.83M)' : (player.ageStage === 'child' ? '1.30M ON FOOT' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT')));
-    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'FREESTYLE' : ch.rank;
+      : (player.onHorse ? '🐴 WARHORSE (1.83M)' : (!joinedScouts ? '1.70M CIVILIAN' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT')));
+    document.getElementById('hudRank').textContent = mode === 'freeroam'
+      ? (joinedScouts ? `SCOUT ARMOR T${hqTier}` : 'CIVILIAN • NO ARMOR')
+      : ch.rank;
     document.getElementById('hudForm').textContent = erenHeightLbl;
     const elHp = document.getElementById('hudHp');
     if (elHp) {
@@ -5789,18 +6002,22 @@
         if (d < nearestHQD) nearestHQD = d;
       }
       const tierInfo = HQ_TIERS[hqTier];
-      document.getElementById('objChapterTitle').textContent = `SCOUT HQ GEAR TIER ${hqTier} / 5 • ${completedMissions.size}/10 MISSIONS`;
+      const nextEv = rtStage < RT_SCHEDULE.length ? RT_SCHEDULE[rtStage] : null;
+      const nextEvTxt = nextEv ? `⏱️ ${nextEv.title} in ${Math.max(0, Math.ceil(nextEv.t - rtTime))}s` : `🔥 LIVE: ${rtEventName}`;
+      document.getElementById('objChapterTitle').textContent = `${rtYear} LIVE • ${joinedScouts ? `SCOUT ARMOR T${hqTier}/5` : 'CIVILIAN (NO ARMOR)'}`;
       document.getElementById('objTitle').textContent = nearbyMissionIdx >= 0
         ? `★ ${CHAPTERS[nearbyMissionIdx].title}`
-        : (hqTier === 0 ? '🏛️ Go to Scout HQ Armory!' : `🏛️ ${tierInfo.title}`);
+        : (!joinedScouts ? '⚔️ Join the Scouts at HQ (J)!' : `🛡️ ${tierInfo.title}`);
       document.getElementById('objDesc').textContent = nearbyMissionIdx >= 0
-        ? `Press V right now to accept Mission ${CHAPTERS[nearbyMissionIdx].id} right inside Freestyle!`
-        : (hqTier < 5
-          ? (hqLeftSinceClaim
-            ? `Go back to any green SCOUT HQ (${Math.round(nearestHQD)}m) to unlock: ${tierInfo.nextDesc}!`
-            : `Head out into Paradis Island (>26m from HQ), then return to HQ for: ${tierInfo.nextDesc}!`)
-          : `All 5 HQ Tiers unlocked! Return to Scout HQ (${Math.round(nearestHQD)}m) anytime to refill, or walk to ★ Missions (V)!`);
-      document.getElementById('objProgress').textContent = `HQ Tier: ${hqTier}/5 • Slain: ${kills}`;
+        ? `Press V to jump into Mission ${CHAPTERS[nearbyMissionIdx].id} — or watch ${nextEvTxt}!`
+        : (!joinedScouts
+          ? `Only Scouts get Armor! Walk to green SCOUT HQ (${Math.round(nearestHQD)}m) & press J to enlist! • ${nextEvTxt}`
+          : (hqTier < 5
+            ? (hqLeftSinceClaim
+              ? `Return to SCOUT HQ (${Math.round(nearestHQD)}m) for ${tierInfo.nextDesc}! • ${nextEvTxt}`
+              : `Head out (>20m) & return to HQ for ${tierInfo.nextDesc}! • ${nextEvTxt}`)
+            : `Full Scout Armor unlocked! Return to HQ (${Math.round(nearestHQD)}m) to refill • ${nextEvTxt}`));
+      document.getElementById('objProgress').textContent = nextEvTxt;
       document.getElementById('objDist').textContent = `HQ ${Math.round(nearestHQD)}m`;
     }
 
@@ -5838,6 +6055,7 @@
       updateStoryObjectives(dt);
       updateMissionBeacons(elapsed);
       updateScoutHQs(elapsed);
+      updateRealtimeWorldEvents(dt, elapsed);
     }
     updateNpcs(rawDt, elapsed);
     updateTitans(dt);
@@ -5871,7 +6089,7 @@
     rumblingPct = 12;
   } else if (coverMode === 'outside') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    hqTier = 5; applyHQGearForTier(true);
+    joinedScouts = true; hqTier = 5; applyHQGearForTier(true);
     // High panoramic view over the Southern Ocean, 22 Allied Battleships & the MASSIVE 5.4 km Marleyan Continent (Port Acirfa -> Liberio -> Fort Salta)!
     player.pos.set(0, 260, 840); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = -0.22;
   } else if (coverMode === 'paths') {
