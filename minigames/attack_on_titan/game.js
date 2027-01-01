@@ -506,7 +506,7 @@
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 2400);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 3200);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
@@ -528,7 +528,7 @@
   scene.add(sunLight.target);
 
   const skyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(2100, 32, 20),
+    new THREE.SphereGeometry(2800, 32, 20),
     new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
   );
   scene.add(skyMesh);
@@ -537,21 +537,27 @@
   const TOD_PRESETS = {
     golden: {
       top: '#172c52', mid: '#637ea6', horizon: '#eb9b54', sunCol: '#ffdf9e',
-      fogCol: 0xb68b67, fogDensity: 0.00095,
+      fogCol: 0xb68b67, fogDensity: 0.00088,
       sunHex: 0xffc178, sunInt: 3.1, sunPos: [140, 105, 105],
       hemiSky: 0x9ec0e6, hemiGnd: 0x33261b, hemiInt: 0.46, exp: 1.05,
     },
     overcast: {
       top: '#1f2937', mid: '#4b5563', horizon: '#8894a2', sunCol: '#d6e2f0',
-      fogCol: 0x677280, fogDensity: 0.00145,
+      fogCol: 0x677280, fogDensity: 0.00135,
       sunHex: 0xd0e2f8, sunInt: 1.85, sunPos: [95, 150, 75],
       hemiSky: 0x9eb0c4, hemiGnd: 0x26292e, hemiInt: 0.65, exp: 0.98,
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.00115,
+      fogCol: 0x7c2f1f, fogDensity: 0.00092,
       sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-145, 76, 115],
       hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
+    },
+    paths: {
+      top: '#03081a', mid: '#0b2548', horizon: '#1f6478', sunCol: '#7ef2ff',
+      fogCol: 0x0b2038, fogDensity: 0.00075,
+      sunHex: 0x9be8ff, sunInt: 2.2, sunPos: [0, 160, 0],
+      hemiSky: 0x7ce6ff, hemiGnd: 0x2b3e52, hemiInt: 0.85, exp: 1.15,
     },
   };
 
@@ -1376,6 +1382,282 @@
   [[342, 405, 11, 9, 7.2], [386, 405, 11, 9, 7.4], [340, 438, 10, 9, 6.8], [388, 438, 12, 9, 7.6], [420, 420, 10, 9, 7.0], [312, 455, 10, 9, 6.8]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
   createWatchtower(365, 386, 18, true);
+
+  // =========================================================================
+  // 4C-2. ACROSS THE SOUTHERN SEA: MARLEYAN FLEET, COASTAL CITIES, FORT SALTA & PATHS TREE!
+  // =========================================================================
+  const marleyTargets = []; // Destructible ships & city blocks trampled during The Rumbling (0% -> 80%!)
+  const marleyGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(1180, 560),
+    new THREE.MeshStandardMaterial({ color: 0x8a7d65, roughness: 0.95, envMapIntensity: 0.22 })
+  );
+  marleyGround.rotation.x = -Math.PI / 2;
+  marleyGround.position.set(0, 0.02, 1255);
+  marleyGround.receiveShadow = true;
+  scene.add(marleyGround);
+
+  const marleyBeach = new THREE.Mesh(
+    new THREE.PlaneGeometry(1220, 50),
+    new THREE.MeshStandardMaterial({ color: 0xd6c090, roughness: 0.92 })
+  );
+  marleyBeach.rotation.x = -Math.PI / 2;
+  marleyBeach.position.set(0, -0.06, 975);
+  scene.add(marleyBeach);
+
+  // 10 Global Allied Naval Battleships blocking the Southern Sea (z = 875..935)!
+  const fleetHullGeo = new THREE.BoxGeometry(10, 5.2, 34);
+  const fleetTowerGeo = new THREE.BoxGeometry(6.5, 6.2, 9);
+  for (let fi = 0; fi < 10; fi++) {
+    const fx = -225 + fi * 50;
+    const fz = 875 + (fi % 2) * 38;
+    const ship = new THREE.Group();
+    ship.position.set(fx, 0, fz);
+    const hull = new THREE.Mesh(fleetHullGeo, ironMat); hull.position.y = 2.4; hull.castShadow = true; ship.add(hull);
+    const bridge = new THREE.Mesh(fleetTowerGeo, marbleMat); bridge.position.set(0, 7.6, -2); ship.add(bridge);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 6.8, 8), barnRedMat); stack.position.set(0, 9.2, 4); ship.add(stack);
+    scene.add(ship);
+    marleyTargets.push({ kind: 'ship', mesh: ship, x: fx, z: fz, destroyed: false, weight: 2.2 });
+  }
+
+  // 36 Destructible Marleyan Coastal City Buildings, Clocktowers & Factories (z = 1015..1240)!
+  const mCityMat1 = new THREE.MeshStandardMaterial({ color: 0xb9aa96, roughness: 0.85 });
+  const mCityMat2 = new THREE.MeshStandardMaterial({ color: 0x9b8e80, roughness: 0.88 });
+  for (let ci = 0; ci < 36; ci++) {
+    const col = ci % 9;
+    const row = Math.floor(ci / 9);
+    const cx = -240 + col * 60 + ((row % 2) * 18);
+    const cz = 1020 + row * 62;
+    const bw = 14 + (ci % 4) * 4;
+    const bd = 12 + (ci % 3) * 4;
+    const bh = 12 + (ci % 5) * 6;
+    const grp = new THREE.Group(); grp.position.set(cx, 0, cz);
+    const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), ci % 2 === 0 ? mCityMat1 : mCityMat2);
+    bMesh.position.y = bh * 0.5; bMesh.castShadow = true; bMesh.receiveShadow = true; grp.add(bMesh);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 1, 2.2, bd + 1), darkRoofMat);
+    roof.position.y = bh + 1.1; grp.add(roof);
+    scene.add(grp);
+    marleyTargets.push({ kind: 'city', mesh: grp, x: cx, z: cz, destroyed: false, weight: 1.75 });
+  }
+
+  // Fort Salta Cliff Base (z = 1320 — Site of the Battle of Heaven & Earth at 80%!)
+  const fortPlateau = new THREE.Mesh(new THREE.BoxGeometry(220, 22, 90), rockMat);
+  fortPlateau.position.set(0, 11, 1345); fortPlateau.receiveShadow = true; scene.add(fortPlateau);
+  const fortKeep = new THREE.Mesh(new THREE.BoxGeometry(52, 24, 34), wallMat);
+  fortKeep.position.set(0, 34, 1345); fortKeep.castShadow = true; scene.add(fortKeep);
+
+  // --- GLOWING GOLDEN PATHS COORDINATE TREE (The Paths Realm Farewell with Armin!) ---
+  const pathsTreeGrp = new THREE.Group();
+  pathsTreeGrp.visible = false;
+  scene.add(pathsTreeGrp);
+  const pathsGlowMat = new THREE.MeshBasicMaterial({ color: 0xaef6ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pathsCoreMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pTrunk = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 6.5, 195, 12), pathsCoreMat);
+  pTrunk.position.y = 97.5; pathsTreeGrp.add(pTrunk);
+  const pAura = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 11.0, 195, 12), pathsGlowMat);
+  pAura.position.y = 97.5; pathsTreeGrp.add(pAura);
+  for (let bi = 0; bi < 12; bi++) {
+    const ba = (bi / 12) * Math.PI * 2;
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.2, 95, 8), pathsGlowMat);
+    branch.position.set(Math.cos(ba) * 36, 135 + (bi % 3) * 18, Math.sin(ba) * 36);
+    branch.rotation.z = Math.cos(ba) * -0.95;
+    branch.rotation.x = Math.sin(ba) * 0.95;
+    pathsTreeGrp.add(branch);
+  }
+  const pathsLight = new THREE.PointLight(0x88eeff, 8, 280);
+  pathsLight.position.y = 80; pathsTreeGrp.add(pathsLight);
+
+  // --- GLIDING WHITE FREEDOM BIRD (Mission 10 Finale above Shiganshina's Hilltop Oak Tree!) ---
+  const freedomBirdGrp = new THREE.Group();
+  freedomBirdGrp.visible = false;
+  scene.add(freedomBirdGrp);
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const birdBody = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.4, 6), birdMat);
+  birdBody.rotation.x = Math.PI * 0.5; freedomBirdGrp.add(birdBody);
+  const birdWingL = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.55), birdMat);
+  birdWingL.rotation.x = -Math.PI * 0.5; birdWingL.position.set(-0.9, 0, 0); freedomBirdGrp.add(birdWingL);
+  const birdWingR = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.55), birdMat);
+  birdWingR.rotation.x = -Math.PI * 0.5; birdWingR.position.set(0.9, 0, 0); freedomBirdGrp.add(birdWingR);
+
+  // =========================================================================
+  // 4C-3. THE RUMBLING: 28-TITAN 60-METER STEAMING COLOSSAL WALL TITAN HORDE!
+  // =========================================================================
+  const wallTitanHorde = [];
+  let rumblingActive = false;
+  let rumblingPct = 0; // 0.0 -> 80.0% of Global Humanity Destroyed!
+  let rumblingDissolving = false;
+  let rumblingPhase = 0;
+
+  // Shared 60m Wall Titan geometries (28 full 60m Colossal Titans running silky-smooth at 60 FPS!)
+  const WT_S = 60.0 / 14.24;
+  const wtGeo = {
+    torso: new THREE.CylinderGeometry(1.65 * WT_S, 1.25 * WT_S, 4.6 * WT_S, 8),
+    chest: new THREE.SphereGeometry(2.05 * WT_S, 10, 8),
+    head: new THREE.SphereGeometry(1.08 * WT_S, 10, 8),
+    rib: new THREE.BoxGeometry(3.2 * WT_S, 0.25 * WT_S, 2.3 * WT_S),
+    arm: new THREE.CylinderGeometry(0.55 * WT_S, 0.38 * WT_S, 5.8 * WT_S, 7),
+    leg: new THREE.CylinderGeometry(0.78 * WT_S, 0.44 * WT_S, 6.2 * WT_S, 7),
+  };
+
+  function clearRumblingHorde() {
+    wallTitanHorde.forEach(wt => scene.remove(wt.root));
+    wallTitanHorde.length = 0;
+    rumblingActive = false;
+    rumblingDissolving = false;
+    rumblingPct = 0;
+    marleyTargets.forEach(mt => { mt.destroyed = false; mt.mesh.visible = true; mt.mesh.scale.setScalar(1); });
+    const wrap = document.getElementById('rumblingBarWrap');
+    if (wrap) wrap.classList.add('hidden');
+  }
+
+  function triggerTheRumbling(startZ = 545) {
+    clearRumblingHorde();
+    rumblingActive = true;
+    rumblingDissolving = false;
+    rumblingPct = 0;
+    applyTimeOfDay('crimson');
+    // Unharden & shatter the Southern 50m Wall Maria rim as the Wall Titans break free!
+    breakWallAt(new THREE.Vector3(0, 0, 508), 55, new THREE.Vector3(0, 0, 1));
+    breakWallAt(new THREE.Vector3(-56, 0, 488), 38, new THREE.Vector3(0, 0, 1));
+    breakWallAt(new THREE.Vector3(56, 0, 488), 38, new THREE.Vector3(0, 0, 1));
+
+    // Spawn 28 towering 60-Meter Steaming Colossal Wall Titans in 2 shoulder-to-shoulder rows!
+    const rows = [
+      { count: 16, zOff: 0, xSpread: 34 },
+      { count: 12, zOff: -44, xSpread: 42 },
+    ];
+    rows.forEach((row, rIdx) => {
+      for (let i = 0; i < row.count; i++) {
+        const wx = (i - (row.count - 1) * 0.5) * row.xSpread + (Math.random() - 0.5) * 6;
+        const wz = startZ + row.zOff + (Math.random() - 0.5) * 10;
+        const root = new THREE.Group();
+        root.position.set(wx, 0, wz);
+
+        const torso = new THREE.Mesh(wtGeo.torso, colossalMat); torso.position.y = 8.4 * WT_S; root.add(torso);
+        const chest = new THREE.Mesh(wtGeo.chest, colossalMat); chest.scale.set(1.2, 1.0, 0.78); chest.position.y = 9.8 * WT_S; root.add(chest);
+        const rib1 = new THREE.Mesh(wtGeo.rib, boneArmorMat); rib1.position.y = 9.4 * WT_S; root.add(rib1);
+        const rib2 = new THREE.Mesh(wtGeo.rib, boneArmorMat); rib2.position.y = 8.4 * WT_S; root.add(rib2);
+        const head = new THREE.Mesh(wtGeo.head, colossalMat); head.scale.set(0.86, 1.12, 0.96); head.position.set(0, 12.6 * WT_S, 0.25 * WT_S); root.add(head);
+
+        const legL = new THREE.Mesh(wtGeo.leg, colossalMat); legL.position.set(-0.95 * WT_S, 3.1 * WT_S, 0); root.add(legL);
+        const legR = new THREE.Mesh(wtGeo.leg, colossalMat); legR.position.set(0.95 * WT_S, 3.1 * WT_S, 0); root.add(legR);
+        const armL = new THREE.Mesh(wtGeo.arm, colossalMat); armL.position.set(-2.3 * WT_S, 8.2 * WT_S, 0); root.add(armL);
+        const armR = new THREE.Mesh(wtGeo.arm, colossalMat); armR.position.set(2.3 * WT_S, 8.2 * WT_S, 0); root.add(armR);
+
+        scene.add(root);
+        wallTitanHorde.push({ root, legL, legR, armL, armR, phase: (i * 0.55 + rIdx * 1.4), steamCd: Math.random() * 0.8 });
+      }
+    });
+
+    const wrap = document.getElementById('rumblingBarWrap');
+    if (wrap) wrap.classList.remove('hidden');
+    audio.lightningTransform(); audio.roar();
+    shakeMag = 2.4;
+    showBanner('🔥 THE RUMBLING HAS BEGUN!!', '28 Steaming 60m Colossal Wall Titans awakened! March South across the Ocean to destroy 80% of Humanity!', 5.0);
+  }
+
+  function dissolveRumblingHorde() {
+    rumblingDissolving = true;
+    audio.fanfare();
+    for (let i = 0; i < wallTitanHorde.length; i += 2) {
+      const p = wallTitanHorde[i].root.position;
+      spawnSteam(new THREE.Vector3(p.x, 34, p.z), 6, 16, 18, 12, 0xfff8dc, 3.5);
+    }
+    showBanner('✨ THE CURSE OF YMIR IS BROKEN!', 'All 60m Wall Titans dissolve into golden steam — The Power of the Titans vanishes forever!', 4.8);
+  }
+
+  function updateRumblingHorde(dt, elapsed) {
+    if (!rumblingActive || wallTitanHorde.length === 0) return;
+
+    if (rumblingDissolving) {
+      let anyLeft = false;
+      for (const wt of wallTitanHorde) {
+        if (wt.root.scale.y > 0.02) {
+          wt.root.scale.multiplyScalar(Math.max(0.01, 1 - dt * 0.65));
+          anyLeft = true;
+        } else {
+          wt.root.visible = false;
+        }
+      }
+      if (!anyLeft) {
+        wallTitanHorde.forEach(wt => scene.remove(wt.root));
+        wallTitanHorde.length = 0;
+        rumblingActive = false;
+        const wrap = document.getElementById('rumblingBarWrap');
+        if (wrap) wrap.classList.add('hidden');
+      }
+      return;
+    }
+
+    rumblingPhase += dt * 1.9;
+    const marchSpd = rumblingPct < 80 ? 22.0 : 0; // Wall Titans march relentlessly until 80% is reached!
+    if (marchSpd > 0 && Math.sin(rumblingPhase) > 0.94 && Math.random() < 0.25) {
+      shakeMag = Math.max(shakeMag, 0.22);
+    }
+
+    for (let i = 0; i < wallTitanHorde.length; i++) {
+      const wt = wallTitanHorde[i];
+      if (marchSpd > 0 && wt.root.position.z < 1285) {
+        wt.root.position.z += marchSpd * dt;
+        const s = Math.sin(rumblingPhase + wt.phase);
+        wt.legL.rotation.x = s * 0.42;
+        wt.legR.rotation.x = -s * 0.42;
+        wt.armL.rotation.x = -s * 0.28;
+        wt.armR.rotation.x = s * 0.28;
+        // Wading lower through the steaming Southern Ocean (z = 760..965)!
+        const inSea = wt.root.position.z > 760 && wt.root.position.z < 965;
+        wt.root.position.y = THREE.MathUtils.lerp(wt.root.position.y, inSea ? -14 : 0, Math.min(1, dt * 3));
+      }
+      wt.steamCd -= dt;
+      if (wt.steamCd <= 0) {
+        wt.steamCd = 0.65 + Math.random() * 0.8;
+        if (wt.root.position.distanceTo(camera.position) < 420) {
+          spawnSteam(new THREE.Vector3(wt.root.position.x, wt.root.position.y + 42, wt.root.position.z), 1, 10, 14, 9, 0xfff5e8, 2.2);
+        }
+      }
+    }
+
+    // Check real-time trampling of Marleyan Allied Battleships & Coastal City Blocks -> 0% to 80% Humanity Destroyed!
+    if (rumblingPct < 80) {
+      let newlyCrushed = 0;
+      for (let mi = 0; mi < marleyTargets.length; mi++) {
+        const mt = marleyTargets[mi];
+        if (mt.destroyed) continue;
+        // Trampled by ANY 60m Wall Titan OR Eren's 110m Skeletal Founding Titan!
+        let hit = (player.isTitan && player.founding && Math.hypot(player.pos.x - mt.x, player.pos.z - mt.z) < 62);
+        if (!hit) {
+          for (let wi = 0; wi < wallTitanHorde.length; wi++) {
+            const wp = wallTitanHorde[wi].root.position;
+            if (Math.hypot(wp.x - mt.x, wp.z - mt.z) < 36) { hit = true; break; }
+          }
+        }
+        if (hit) {
+          mt.destroyed = true;
+          mt.mesh.visible = false;
+          rumblingPct = Math.min(80, rumblingPct + mt.weight);
+          score += 350;
+          newlyCrushed++;
+          spawnSteam(new THREE.Vector3(mt.x, 14, mt.z), 6, 12, 12, 8, mt.kind === 'ship' ? 0xffe4b8 : 0xff7b29, 2.2);
+          spawnSparks(new THREE.Vector3(mt.x, 10, mt.z), 10, 0xff6b2b);
+        }
+      }
+      if (newlyCrushed > 0) { audio.stomp(0.42); shakeMag = Math.max(shakeMag, 0.45); }
+      // Smooth global sweep progression once the Horde crosses onto Marley's Continent (z > 1060)
+      const leadZ = wallTitanHorde[0].root.position.z;
+      if (leadZ > 1180 && rumblingPct < 80) rumblingPct = Math.min(80, rumblingPct + dt * 3.8);
+    }
+
+    const fillEl = document.getElementById('rumblingFill');
+    const pctEl = document.getElementById('rumblingPct');
+    const subEl = document.getElementById('rumblingSub');
+    if (fillEl) fillEl.style.width = `${Math.min(100, (rumblingPct / 80) * 100)}%`;
+    if (pctEl) pctEl.textContent = `${Math.floor(rumblingPct)}% / 80% HUMANITY`;
+    if (subEl) {
+      subEl.textContent = rumblingPct < 80
+        ? (rumblingPct < 20 ? '28 Wall Titans wading across the steaming Ocean — crushing the Allied Fleet!'
+          : 'Marleyan Coastal Cities flattened! Advance toward Fort Salta to reach 80%!')
+        : '⚠️ 80% OF HUMANITY DESTROYED! THE GLOBAL ALLIANCE ARRIVES AT FORT SALTA!';
+    }
+  }
 
   // --- ISLAND-WIDE SOLID OAK TREES, PINE WOODS & ROCKY BOULDERS ---
   const townTrees = [
@@ -2879,6 +3161,9 @@
 
     clearAllTitans();
     clearTrainingRings();
+    clearRumblingHorde();
+    pathsTreeGrp.visible = false;
+    freedomBirdGrp.visible = false;
     player.isTitan = false;
     player.onHorse = false; horseGrp.visible = false;
     attackTitan.visible = false;
@@ -2970,16 +3255,14 @@
       chapterTargetKills = 3;
       activeObjPos.set(0, 16, -10);
     } else if (ch.id === 9) {
-      // The Rumbling: Eren's 110m Skeletal Founding Titan + 60m Colossal Wall Titans + Armored/War Hammer opposition!
-      const rc = new THREE.Vector3(0, 0, 615);
-      spawnTitan('colossal', -78, 625, new THREE.Vector3(-78, 0, 665));
-      spawnTitan('colossal', 78, 625, new THREE.Vector3(78, 0, 665));
-      spawnTitan('armored', -22, 595, rc);
-      spawnTitan('warhammer', 22, 595, rc);
-      spawnTitan('colossal', 0, 635, rc);
+      // CANON THE RUMBLING: 28 Steaming 60m Colossal Wall Titans + Eren's 110m Skeletal Founding Titan -> Destroy 80% of Humanity -> Battle of Heaven & Earth -> The Paths -> Curse Broken!
+      triggerTheRumbling(565);
+      player.pos.set(0, 0, 560); player.yaw = Math.PI;
+      triggerTitanTransform(true);
       chapterTargetKills = 3;
-      activeObjPos.set(0, 52, 635);
+      activeObjPos.set(0, 20, 1265);
     } else if (ch.id === 10) {
+      freedomBirdGrp.visible = true;
       activeObjPos.copy(HILL_TREE_POS);
       chapterTargetKills = 0;
       spawnSteam(new THREE.Vector3(0, 22, 474), 20, 32, 10, 6, 0xfff8eb, 4.0);
@@ -3006,6 +3289,9 @@
     trostBoulder.visible = true;
     clearAllTitans();
     clearTrainingRings();
+    clearRumblingHorde();
+    pathsTreeGrp.visible = false;
+    freedomBirdGrp.visible = false;
     player.isTitan = false; player.onHorse = false; horseGrp.visible = false;
     attackTitan.visible = false; foundingTitan.visible = false;
     player.canODM = true; player.canBlade = true; player.canTitan = true;
@@ -3195,13 +3481,61 @@
         showBanner('📖 THE TRUTH OF THE BASEMENT!', '"Humanity outside the walls has not perished!"', 3.8);
         advanceChapter();
       }
-    } else if (ch.id === 5 || ch.id === 8 || ch.id === 9) {
+    } else if (ch.id === 5 || ch.id === 8) {
       const alive = titans.find(t => !t.dying);
       if (alive) {
         activeObjPos.copy(alive.root.position);
         objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
       }
       if (chapterKills >= chapterTargetKills || !alive) advanceChapter();
+    } else if (ch.id === 9) {
+      // COMPLETE CANON FINALE CHAIN: Step 0 (0%->80% Humanity Destroyed) -> Step 1 (Battle of Heaven & Earth at Fort Salta) -> Step 2 (The Paths Farewell with Armin) -> Curse of Ymir Broken!
+      if (chapterStep === 0) {
+        activeObjPos.set(0, 20, 1265);
+        objBeaconGrp.position.set(0, 0, 1265);
+        if (rumblingPct >= 80) {
+          chapterStep = 1;
+          chapterKills = 0;
+          chapterTargetKills = 3;
+          // GLOBAL ALLIANCE ARRIVES AT FORT SALTA (Armin Colossal, Reiner Armored, Annie Female, Pieck Cart, Falco Jaw!)
+          const fs = new THREE.Vector3(0, 0, 1260);
+          spawnTitan('colossal', 0, 1280, fs);
+          spawnTitan('armored', -34, 1250, fs);
+          spawnTitan('female', 34, 1250, fs);
+          spawnTitan('jaw', -22, 1235, fs);
+          spawnTitan('cart', 22, 1235, fs);
+          audio.roar(); audio.lightningTransform(); shakeMag = 1.9;
+          showBanner('⚔️ 80% OF HUMANITY DESTROYED — BATTLE OF HEAVEN & EARTH!', 'The Global Alliance (Armin, Mikasa, Levi, Reiner, Annie, Pieck & Falco) arrives at Fort Salta!', 5.0);
+        }
+      } else if (chapterStep === 1) {
+        const alive = titans.find(t => !t.dying);
+        if (alive) {
+          activeObjPos.copy(alive.root.position);
+          objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
+        }
+        if (chapterKills >= chapterTargetKills || !alive) {
+          // ENTER THE PATHS REALM — Starry Aurora Sky & 195m Glowing Coordinate Tree!
+          chapterStep = 2;
+          clearAllTitans();
+          player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
+          player.pos.set(0, 0, 1220); player.vel.set(0, 0, 0); player.yaw = Math.PI;
+          applyTimeOfDay('paths');
+          pathsTreeGrp.position.set(0, 0, 1268);
+          pathsTreeGrp.visible = true;
+          activeObjPos.set(0, 0, 1268);
+          objBeaconGrp.position.set(0, 0, 1268);
+          audio.fanfare();
+          showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the rest." Walk to the Coordinate Tree!', 5.5);
+        }
+      } else if (chapterStep === 2) {
+        if (Math.hypot(player.pos.x - 0, player.pos.z - 1268) < 18) {
+          chapterStep = 3;
+          pathsTreeGrp.visible = false;
+          applyTimeOfDay('golden');
+          dissolveRumblingHorde();
+          setTimeout(() => { if (mode === 'story' && curChapterIdx === 8) advanceChapter(); }, 2800);
+        }
+      }
     } else if (ch.id === 7) {
       activeObjPos.set(0, 0, 740);
       objBeaconGrp.position.set(0, 0, 740);
@@ -3213,7 +3547,7 @@
       activeObjPos.copy(HILL_TREE_POS);
       objBeaconGrp.position.set(HILL_TREE_POS.x, 0, HILL_TREE_POS.z);
       if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 13) {
-        showBanner('"SEE YOU LATER, EREN..."', 'Beneath the tree on Shiganshina\'s hill, Eren\'s journey ends in peace.', 4.0);
+        showBanner('"SEE YOU LATER, EREN..." — 80% FALLEN, PARADIS FREE', 'Mikasa lays Eren to rest beneath the Hilltop Tree as a white bird glides overhead.', 4.6);
         advanceChapter();
       }
     }
@@ -3630,6 +3964,12 @@
   bindBtn('btnCam', toggleCam);
   bindBtn('btnMute', toggleMute);
   bindBtn('btnRepairWalls', () => { repairAllWalls(); toggleChapterModal(); });
+  bindBtn('btnTriggerRumbling', () => {
+    elChapterModal.classList.add('hidden');
+    triggerTheRumbling(Math.max(545, player.pos.z + 10));
+    if (!player.isTitan) triggerTitanTransform(true);
+    try { canvas.requestPointerLock(); } catch {}
+  });
   document.querySelectorAll('.spawn-btn[data-spawn]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tType = btn.dataset.spawn;
@@ -3660,6 +4000,10 @@
   // 11. ZONE NAME HELPER & LIVE PARADIS ISLAND MINIMAP RENDERER
   // =========================================================================
   function getZoneName(x, z) {
+    if (pathsTreeGrp.visible) return 'THE PATHS REALM';
+    if (z > 1280) return 'FORT SALTA (MARLEY)';
+    if (z > 960) return 'MARLEY COASTAL CITIES';
+    if (z > 780) return 'STEAMING OCEAN CHANNEL';
     const r = Math.hypot(x, z);
     const coastR = getIslandRadius(Math.atan2(x, z));
     if (Math.abs(x) < 62 && z > 690) return 'PARADIS HARBOR & PIER';
@@ -3925,10 +4269,16 @@
       player.pos.y = 0; player.onGround = true;
       resolveSolidWorldCollisions(player.pos, player.vel, prevTitanY, player.founding ? 5.5 : 2.6, player.founding);
 
-      // Keep on island + harbor pier / ocean beach
-      const rDist = Math.hypot(player.pos.x, player.pos.z);
-      const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 680) ? ISLAND_R + 58 : ISLAND_R + 20;
-      if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
+      // Keep on Paradis Island OR wading across the Southern Sea onto Marley's Continent during The Rumbling!
+      const inMarleyCorridor = (rumblingActive || player.pos.z > 700) && Math.abs(player.pos.x) < 460 && player.pos.z > 500;
+      if (inMarleyCorridor) {
+        player.pos.x = THREE.MathUtils.clamp(player.pos.x, -440, 440);
+        player.pos.z = Math.min(1340, player.pos.z);
+      } else {
+        const rDist = Math.hypot(player.pos.x, player.pos.z);
+        const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 680) ? ISLAND_R + 58 : ISLAND_R + 20;
+        if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
+      }
 
       // Hardened Crystal Punch Hit Detection!
       if (player.punchT > 0) {
@@ -4081,10 +4431,16 @@
     // Move & Collide with Authentic Madagascar Paradis Coastline, Pier, Ships, Houses, Trees, Rocks, Hills & All 12 Protruding Wall Bastions!
     const prevY = player.pos.y;
     player.pos.addScaledVector(player.vel, dt);
-    const rDist = Math.hypot(player.pos.x, player.pos.z);
-    const coastLim = getIslandRadius(Math.atan2(player.pos.x, player.pos.z));
-    const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 700) ? coastLim + 62 : coastLim + 18;
-    if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
+    const inMarleyCorridor = (rumblingActive || pathsTreeGrp.visible || player.pos.z > 780) && Math.abs(player.pos.x) < 460 && player.pos.z > 500;
+    if (inMarleyCorridor) {
+      player.pos.x = THREE.MathUtils.clamp(player.pos.x, -440, 440);
+      player.pos.z = Math.min(1345, player.pos.z);
+    } else {
+      const rDist = Math.hypot(player.pos.x, player.pos.z);
+      const coastLim = getIslandRadius(Math.atan2(player.pos.x, player.pos.z));
+      const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 700) ? coastLim + 62 : coastLim + 18;
+      if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
+    }
 
     player.onGround = false;
     if (player.pos.y <= 0) { player.pos.y = 0; player.vel.y = 0; player.onGround = true; }
@@ -4565,8 +4921,14 @@
         document.getElementById('objDesc').textContent = 'Season 4 Eren! Clash with the 15m War Hammer Titan & Armored Titan! Press F + Space!';
         document.getElementById('objProgress').textContent = `Shifters Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 9) {
-        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for Eren\'s 110m Skeletal Ribcage Founding Titan beside 60m Wall Titans!';
-        document.getElementById('objProgress').textContent = `Vanguard Defeated: ${chapterKills} / ${chapterTargetKills}`;
+        document.getElementById('objDesc').textContent = chapterStep === 0
+          ? 'THE RUMBLING: Lead the 28 60m Wall Titans South across the Ocean to crush Marley until 80% of Humanity falls!'
+          : (chapterStep === 1 ? '80% DESTROYED! Battle of Heaven & Earth at Fort Salta — clash with the Global Alliance!'
+          : (chapterStep === 2 ? 'THE PATHS REALM: Walk to the Glowing Coordinate Tree for Eren & Armin\'s final farewell!'
+          : 'The Curse of Ymir is broken — all Wall Titans dissolve into golden steam!'));
+        document.getElementById('objProgress').textContent = chapterStep === 0
+          ? `Destroyed: ${Math.floor(rumblingPct)}% / 80%`
+          : (chapterStep === 1 ? `Alliance Clash: ${chapterKills}/${chapterTargetKills}` : (chapterStep === 2 ? 'Reach Paths Tree' : 'Curse Broken!'));
       } else {
         document.getElementById('objDesc').textContent = 'The Power of the Titans is gone. Return peacefully to Shiganshina\'s Hilltop Oak Tree.';
         document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
@@ -4614,20 +4976,50 @@
     }
     updateNpcs(rawDt, elapsed);
     updateTitans(dt);
+    updateRumblingHorde(rawDt, elapsed);
     updateProjectiles(rawDt);
     updateRubble(rawDt);
     updateParticles(rawDt);
     updateCrystalSpikes(rawDt);
+    if (pathsTreeGrp.visible) pathsTreeGrp.rotation.y += rawDt * 0.14;
+    if (freedomBirdGrp.visible) {
+      const ba = elapsed * 0.65;
+      freedomBirdGrp.position.set(HILL_TREE_POS.x + Math.cos(ba) * 26, 28 + Math.sin(elapsed * 1.4) * 3.5, HILL_TREE_POS.z + Math.sin(ba) * 26);
+      freedomBirdGrp.rotation.y = -ba;
+      const flap = Math.sin(elapsed * 9) * 0.42;
+      birdWingL.rotation.z = flap; birdWingR.rotation.z = -flap;
+    }
     updateCameraAndHUD(rawDt, elapsed);
 
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
 
-  // Clean verification/preview query hooks (?cover=1 | ?cover=breach | ?cover=titans | ?cover=trost | ?cover=rumbling)
+  // Clean verification/preview query hooks (?cover=1 | ?cover=rumbling80 | ?cover=paths | ?cover=breach | ?cover=titans)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
+  } else if (coverMode === 'rumbling80') {
+    loadChapter(8); elLockPrompt.classList.add('hidden');
+    // Position the 28-Titan 60m Wall Titan Horde mid-trample across Marley's Fleet & Coastal Cities!
+    wallTitanHorde.forEach((wt, idx) => {
+      wt.root.position.z = 980 + (idx < 16 ? 45 : -10);
+      wt.root.position.y = 0;
+    });
+    rumblingPct = 54;
+    player.pos.set(0, 0, 965); player.yaw = Math.PI; player.pitch = -0.04;
+  } else if (coverMode === 'paths') {
+    loadChapter(8); elLockPrompt.classList.add('hidden');
+    chapterStep = 2; rumblingPct = 80;
+    clearAllTitans();
+    player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
+    player.pos.set(0, 0, 1195); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.22;
+    applyTimeOfDay('paths');
+    pathsTreeGrp.position.set(0, 0, 1268);
+    pathsTreeGrp.visible = true;
+    activeObjPos.set(0, 0, 1268); objBeaconGrp.position.set(0, 0, 1268);
+    const wrap = document.getElementById('rumblingBarWrap'); if (wrap) wrap.classList.add('hidden');
+    showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the remaining 20%."', 6.0);
   } else if (coverMode === 'breach') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
     player.pos.set(0, 16, 468); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.04;
@@ -4635,7 +5027,6 @@
   } else if (coverMode === 'titans') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
     clearAllTitans();
-    // Showcase ALL Titan Shifters in one dramatic outer-plains lineup + Eren on Warhorse firing Thunder Spears!
     spawnTitan('beast', -26, 615, new THREE.Vector3(-26, 0, 615));
     spawnTitan('armored', -10, 608, new THREE.Vector3(-10, 0, 608));
     spawnTitan('female', 6, 608, new THREE.Vector3(6, 0, 608));
@@ -4645,15 +5036,5 @@
     player.pos.set(0, 0, 565); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.02;
     toggleHorse();
     fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
-  } else if (coverMode === 'trost') {
-    loadChapter(3); elLockPrompt.classList.add('hidden');
-    chapterStep = 2; carryingBoulder = true;
-    player.pos.set(0, 0, 294); player.yaw = Math.PI;
-    triggerTitanTransform(false);
-  } else if (coverMode === 'rumbling') {
-    loadChapter(8); elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 0, 560); player.yaw = Math.PI;
-    triggerTitanTransform(true);
-    triggerTitanStomp();
   }
 })();

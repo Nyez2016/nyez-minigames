@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>ATTACK ON TITAN 3D — Eren Yeager: Birth to Death on Paradis Island | NYEZ MINIGAMES</title>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
   <div id="game-wrap">
@@ -103,6 +103,16 @@
     <div id="killBanner" class="kill-banner hidden">
       <div id="killMain" class="kill-main">CHAPTER 1 — SHIGANSHINA</div>
       <div id="killSub" class="kill-sub">"Someday I'm going to see the ocean beyond these walls!"</div>
+    </div>
+
+    <!-- Live Rumbling Global Humanity Destruction Meter (0% -> 80%!) -->
+    <div id="rumblingBarWrap" class="rumbling-bar-wrap hidden">
+      <div class="rumbling-head">
+        <span>🔥 THE RUMBLING — 60M WALL TITAN HORDE</span>
+        <strong id="rumblingPct" class="mono">0% / 80% HUMANITY</strong>
+      </div>
+      <div class="rumbling-track"><div id="rumblingFill" class="rumbling-fill"></div></div>
+      <div id="rumblingSub" class="rumbling-sub">March South across the Ocean to crush Marley's Fleet &amp; Cities until 80% falls!</div>
     </div>
 
     <!-- Proximity NPC Speech & Character Card -->
@@ -225,6 +235,7 @@
           <button class="spawn-btn" data-spawn="cart">4m Cart</button>
           <button class="spawn-btn" data-spawn="abnormal">Abnormal</button>
           <button class="spawn-btn" data-spawn="pure">Pure</button>
+          <button id="btnTriggerRumbling" class="spawn-btn rumbling-btn">🔥 Start The Rumbling</button>
           <button id="btnRepairWalls" class="spawn-btn repair-btn">🧱 Repair Walls</button>
         </div>
         <div class="mode-btns" style="margin-top:12px;margin-bottom:0;">
@@ -256,6 +267,6 @@
   </div>
 
   <script src="../arcade_shared/vendor/three.min.js"></script>
-  <script src="game.js?v=19"></script>
+  <script src="game.js?v=20"></script>
 </body>
 </html>

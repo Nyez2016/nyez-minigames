@@ -16,7 +16,7 @@
       categories: ['3d', 'action', 'sim'],
       genre: '3D Realistic Action',
       rating: '99%',
-      tagline: 'Freestyle Paradis Island Sandbox + 10 Story Missions — All 9 Titan Types, Destructible 50m Walls, Thunder Spears, Warhorse & Realtime Attacks!',
+      tagline: 'Freestyle Paradis Island + Complete Rumbling Finale (28 Wall Titans, 80% Marley Destruction, Battle of Heaven & Earth, Paths & Finale)!',
       description: 'Freestyle open-world 1:1 movie-scale Paradis Island featuring all 3 concentric 50m Walls with all 12 protruding semi-circular outlying districts, full outer island biomes, 85+ living AoT NPCs, and ALL 9 Titan Types (60m Colossal, 15m Armored, 17m Beast, 14m Female, 15m War Hammer, 5m Jaw, 4m Panzer Cart, 15m Attack & 110m Skeletal Founding Titan)! Watch Colossal & Armored Titans physically shatter 50m Walls into flying boulders, fight realtime attacks, fire Thunder Spears (T), ride your Warhorse (H), fire Signal Flares (1/2), and accept any of the 10 Story Missions or spawn any Titan anytime (Tab)!',
       controls: 'WASD Move • Shift/R-Click ODM Grapple • L-Click Slash/Punch • T Thunder Spear • H Warhorse • 1/2 Flares • F 15m Attack • G 110m Founding • Tab Missions & Spawn Titans',
     },
