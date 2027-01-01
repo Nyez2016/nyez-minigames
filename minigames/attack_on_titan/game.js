@@ -2430,9 +2430,10 @@
       name: cfg.name,
       role: cfg.role || 'PARADIS CITIZEN',
       quote: cfg.quote || '"Stay safe inside the walls!"',
+      liveQuote: cfg.quote || '"Stay safe inside the walls!"',
       named: !!cfg.named,
       faction: cfg.faction || 'civilian',
-      root, legL, legR, armL, armR,
+      root, torso, head, legL, legR, armL, armR,
       home: new THREE.Vector3(cfg.x, cfg.y || 0, cfg.z),
       patrolR: cfg.patrolR ?? (cfg.named ? 4.5 : 14),
       target: new THREE.Vector3(cfg.x, cfg.y || 0, cfg.z),
@@ -2440,6 +2441,15 @@
       speed: cfg.speed || (cfg.named ? 2.1 : 2.6 + Math.random() * 1.0),
       phase: Math.random() * Math.PI * 2,
       height: hMeters,
+      eaten: false,
+      respawnT: 0,
+      grabbedBy: null,
+      mood: 'calm',
+      griefT: 0,
+      savedT: 0,
+      cowerT: 0,
+      atkCd: 0,
+      shoutCd: Math.random() * 3.0,
     });
   }
 
@@ -2544,45 +2554,290 @@
   const elNpcRole = document.getElementById('npcRole');
   const elNpcQuote = document.getElementById('npcQuote');
 
+  // --- LIVE 3D OVERHEAD REACTION SPEECH BUBBLES & WITNESS SYSTEM ---
+  let peopleEaten = 0;
+  let peopleSaved = 0;
+  const npcBubbles = [];
+  for (let bi = 0; bi < 10; bi++) {
+    const bc = document.createElement('canvas');
+    bc.width = 384; bc.height = 76;
+    const bctx = bc.getContext('2d');
+    const btex = new THREE.CanvasTexture(bc);
+    if (THREE.SRGBColorSpace) btex.colorSpace = THREE.SRGBColorSpace;
+    const bsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: btex, transparent: true, depthWrite: false }));
+    bsp.scale.set(4.8, 0.96, 1);
+    bsp.visible = false;
+    scene.add(bsp);
+    npcBubbles.push({ sprite: bsp, canvas: bc, ctx: bctx, tex: btex, npc: null, life: 0 });
+  }
+
+  function showNpcBubble(npc, text, borderCol = '#fde047', duration = 3.2) {
+    if (!npc || npc.eaten) return;
+    if (npc.root.position.distanceTo(camera.position) > 135) return;
+    let slot = npcBubbles.find(b => b.npc === npc) || npcBubbles.find(b => b.life <= 0);
+    if (!slot) slot = npcBubbles.reduce((a, b) => (a.life < b.life ? a : b));
+    const ctx = slot.ctx;
+    ctx.clearRect(0, 0, 384, 76);
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
+    ctx.beginPath(); ctx.roundRect(8, 8, 368, 52, 14); ctx.fill();
+    ctx.strokeStyle = borderCol; ctx.lineWidth = 3.2; ctx.stroke();
+    // Speech tail triangle
+    ctx.fillStyle = borderCol;
+    ctx.beginPath(); ctx.moveTo(182, 60); ctx.lineTo(192, 72); ctx.lineTo(202, 60); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text.slice(0, 34), 192, 34);
+    slot.tex.needsUpdate = true;
+    slot.npc = npc;
+    slot.life = duration;
+    slot.sprite.visible = true;
+  }
+
+  const PANIC_LINES = ['A TITAN!! RUN FOR YOUR LIVES!!', 'THE WALL IS BREACHED!! HELP!!', 'GET TO THE INNER GATE!!', 'IT\'S COMING THIS WAY!!', 'SOMEBODY CALL THE SCOUTS!!'];
+  const GRIEF_LINES = ['NOOO!! IT ATE THEM WHOLE!!', 'OH GOD... IT SWALLOWED HIM!!', 'SOMEBODY KILL THAT MONSTER!!', 'WE CAN\'T STOP THEM!!'];
+  const GRAB_LINES  = ['HELP ME!! SOMEBODY SAVE ME!!', 'NOOO!! PUT ME DOWN!!', 'EREN!! CUT ITS HAND!!', 'I DON\'T WANT TO BE EATEN!!'];
+  const SCOUT_LINES = ['PROTECT THE CIVILIANS!!', 'SHINZOU WO SASAGEYO!!', 'AIM FOR THE NAPE — ENGAGE!!', 'DON\'T LET IT EAT ANYONE!!'];
+  const RUMBLE_LINES = ['THE WALLS ARE CRUMBLING!!', 'TITANS INSIDE THE WALLS?!', 'THE RUMBLING HAS BEGUN!!', 'GOD HELP THE OUTSIDE WORLD...'];
+  const TITAN_EREN_LINES = ['WAIT — IS THAT EREN?!', 'A TITAN INSIDE THE WALLS?!', 'GET BACK!! IT\'S HUGE!!'];
+
+  function releaseGrabbedNpc(t, rescuedByPlayer = false) {
+    const n = t.grabbedNpc;
+    if (!n) return;
+    t.grabbedNpc = null;
+    n.grabbedBy = null;
+    if (n.eaten) return;
+    n.root.position.y = n.home.y;
+    n.root.rotation.z = 0;
+    if (rescuedByPlayer) {
+      n.savedT = 6.5;
+      n.mood = 'saved';
+      n.liveQuote = '"THANK YOU EREN!! You cut me free right before it could eat me!!"';
+      peopleSaved++;
+      score += 500;
+      audio.fanfare();
+      showNpcBubble(n, 'THANK YOU EREN!! YOU SAVED ME!!', '#34d399', 4.5);
+      showBanner('🦸 HEROIC RESCUE! (+500 PTS)', `You saved ${n.name} from being eaten by a Titan!`, 3.2);
+    }
+  }
+
+  function triggerWitnessHorror(eatPos, victimName) {
+    for (let i = 0; i < npcs.length; i++) {
+      const wn = npcs[i];
+      if (wn.eaten || wn.grabbedBy) continue;
+      const d = wn.root.position.distanceTo(eatPos);
+      if (d < 85) {
+        wn.griefT = 6.5 + Math.random() * 3.0;
+        wn.mood = 'grief';
+        const line = GRIEF_LINES[i % GRIEF_LINES.length];
+        wn.liveQuote = `"${line}"`;
+        if (d < 52 && Math.random() < 0.45) showNpcBubble(wn, line, '#ef4444', 3.8);
+      }
+    }
+  }
+
   function updateNpcs(dt, elapsed) {
     let closestNpc = null, closestDist = 11.5;
 
+    // Update floating 3D speech bubbles
+    for (let bi = 0; bi < npcBubbles.length; bi++) {
+      const b = npcBubbles[bi];
+      if (b.life > 0) {
+        b.life -= dt;
+        if (b.life <= 0 || !b.npc || b.npc.eaten) {
+          b.life = 0; b.npc = null; b.sprite.visible = false;
+        } else {
+          b.sprite.position.set(b.npc.root.position.x, b.npc.root.position.y + b.npc.height * 1.48 + 0.65, b.npc.root.position.z);
+        }
+      }
+    }
+
     for (let i = 0; i < npcs.length; i++) {
       const n = npcs[i];
+
+      // Handle eaten NPCs (Named cast recover safely at HQ later; townsfolk stay devoured for a long time)
+      if (n.eaten) {
+        n.respawnT -= dt;
+        if (n.respawnT <= 0) {
+          n.eaten = false;
+          n.root.visible = true;
+          n.root.position.copy(n.home);
+          n.root.rotation.set(0, 0, 0);
+          n.mood = 'calm';
+          n.liveQuote = n.quote;
+        }
+        continue;
+      }
+
+      // If currently held in a Titan's hand about to be eaten — frantic flailing & screaming!
+      if (n.grabbedBy) {
+        n.mood = 'grabbed';
+        n.liveQuote = '"HELP ME!! EREN, SLASH ITS NAPE BEFORE IT EATS ME!!"';
+        n.phase += dt * 26;
+        n.legL.rotation.x = Math.sin(n.phase) * 1.15;
+        n.legR.rotation.x = -Math.sin(n.phase) * 1.15;
+        n.armL.rotation.x = -2.6 + Math.cos(n.phase) * 0.55;
+        n.armR.rotation.x = -2.6 - Math.cos(n.phase) * 0.55;
+        n.root.rotation.z = Math.sin(n.phase * 0.7) * 0.35;
+        continue;
+      }
+
       const dCam = n.root.position.distanceTo(camera.position);
       if (dCam > 240) continue; // Smooth 60 FPS culling for far-off NPCs
 
+      if (n.griefT > 0) n.griefT -= dt;
+      if (n.savedT > 0) n.savedT -= dt;
+      if (n.cowerT > 0) n.cowerT -= dt;
+      if (n.shoutCd > 0) n.shoutCd -= dt;
+      if (n.atkCd > 0) n.atkCd -= dt;
+      n.root.rotation.z = THREE.MathUtils.lerp(n.root.rotation.z, 0, Math.min(1, dt * 8));
+      n.head.rotation.x = THREE.MathUtils.lerp(n.head.rotation.x, 0, Math.min(1, dt * 6));
+
       const dPlayer = n.root.position.distanceTo(player.pos);
-      const talkRange = n.named ? 11.5 : 6.5;
+      const talkRange = n.named ? 11.5 : 6.8;
       if ((mode === 'story' || mode === 'freeroam') && !player.isTitan && dPlayer < talkRange && dPlayer < closestDist) {
         closestDist = dPlayer;
         closestNpc = n;
       }
 
-      // Check if a live Titan is terrifying nearby civilians!
+      // Scan for nearest threatening Titan (within 65m!)
       let threatTitan = null;
-      if (n.faction === 'civilian' || n.faction === 'farmer') {
-        for (const t of titans) {
-          if (!t.dying && t.type !== 'dummy' && t.root.position.distanceTo(n.root.position) < 38) {
-            threatTitan = t; break;
+      let threatDist = 65;
+      for (let ti = 0; ti < titans.length; ti++) {
+        const t = titans[ti];
+        if (t.dying || t.type === 'dummy') continue;
+        const td = t.root.position.distanceTo(n.root.position);
+        if (td < threatDist) { threatDist = td; threatTitan = t; }
+      }
+
+      const isFighter = n.faction === 'scout' || n.faction === 'garrison';
+      let moving = false;
+      let animPose = 'idle'; // 'idle' | 'walk' | 'panic_run' | 'cower' | 'salute' | 'combat' | 'awe' | 'cheer'
+
+      // 1. THE RUMBLING: Everyone stares up in awe & dread at the shattered walls & 585,000 Wall Titans!
+      if (rumblingActive && !threatTitan) {
+        n.mood = 'rumbling';
+        animPose = 'awe';
+        n.head.rotation.x = -0.58;
+        const rLine = RUMBLE_LINES[i % RUMBLE_LINES.length];
+        n.liveQuote = `"${rLine}"`;
+        if (n.shoutCd <= 0 && dCam < 75 && Math.random() < 0.14) {
+          n.shoutCd = 6.5 + Math.random() * 5;
+          showNpcBubble(n, rLine, '#fb923c', 3.4);
+        }
+      }
+      // 2. EREN TRANSFORMED INTO A TITAN NEARBY: Civilians flee in shock, Scouts rally!
+      else if (player.isTitan && dPlayer < 65 && !isFighter) {
+        n.mood = 'terror';
+        animPose = 'panic_run';
+        const awayX = n.root.position.x - player.pos.x;
+        const awayZ = n.root.position.z - player.pos.z;
+        const al = Math.hypot(awayX, awayZ) || 1;
+        n.root.position.x += (awayX / al) * 6.2 * dt;
+        n.root.position.z += (awayZ / al) * 6.2 * dt;
+        n.root.rotation.y = Math.atan2(awayX, awayZ);
+        moving = true;
+        const eLine = TITAN_EREN_LINES[i % TITAN_EREN_LINES.length];
+        n.liveQuote = `"${eLine}"`;
+        if (n.shoutCd <= 0 && dPlayer < 55) {
+          n.shoutCd = 5.5 + Math.random() * 4;
+          showNpcBubble(n, eLine, '#facc15', 3.0);
+        }
+      }
+      // 3. LIVE TITAN THREAT NEARBY: Civilians panic/cower & stampede; Scouts & Garrison engage in combat!
+      else if (threatTitan) {
+        if (isFighter) {
+          // Brave Survey Corps Scouts & Garrison Soldiers confront the Titan & try to protect citizens!
+          n.mood = 'combat';
+          animPose = 'combat';
+          const toX = threatTitan.root.position.x - n.root.position.x;
+          const toZ = threatTitan.root.position.z - n.root.position.z;
+          const tl = Math.hypot(toX, toZ) || 1;
+          n.root.rotation.y = Math.atan2(toX, toZ);
+          if (threatDist > 12) {
+            n.root.position.x += (toX / tl) * 5.8 * dt;
+            n.root.position.z += (toZ / tl) * 5.8 * dt;
+            moving = true;
+          } else if (n.atkCd <= 0) {
+            n.atkCd = 2.4 + Math.random() * 1.2;
+            threatTitan.hp -= 10;
+            spawnSparks(threatTitan.root.position.clone().add(new THREE.Vector3(0, 3.5, 0)), 5, 0x67e8f9);
+            if (threatTitan.hp <= 0 && !threatTitan.dying) {
+              releaseGrabbedNpc(threatTitan, false);
+              threatTitan.dying = true; threatTitan.deathT = 0;
+            }
+          }
+          const sLine = SCOUT_LINES[i % SCOUT_LINES.length];
+          n.liveQuote = `"${sLine}"`;
+          if (n.shoutCd <= 0 && dCam < 75 && Math.random() < 0.25) {
+            n.shoutCd = 5.0 + Math.random() * 4;
+            showNpcBubble(n, sLine, '#34d399', 3.0);
+          }
+        } else {
+          // Civilians / Farmers / Sailors react with sheer terror: cower in shock if cornered, else stampede away waving arms!
+          if (threatDist < 14 && (i % 4 === 0 || n.cowerT > 0)) {
+            n.mood = 'terror';
+            animPose = 'cower';
+            if (n.cowerT <= 0) n.cowerT = 2.5;
+            n.root.rotation.y = Math.atan2(threatTitan.root.position.x - n.root.position.x, threatTitan.root.position.z - n.root.position.z);
+            n.liveQuote = '"P-PLEASE DON\'T EAT ME!! SOMEBODY HELP!!"';
+          } else {
+            n.mood = n.griefT > 0 ? 'grief' : 'panic';
+            animPose = 'panic_run';
+            const awayX = n.root.position.x - threatTitan.root.position.x;
+            const awayZ = n.root.position.z - threatTitan.root.position.z;
+            const al = Math.hypot(awayX, awayZ) || 1;
+            const runSpd = n.griefT > 0 ? 6.8 : 5.8;
+            const nx = n.root.position.x + (awayX / al) * runSpd * dt;
+            const nz = n.root.position.z + (awayZ / al) * runSpd * dt;
+            n.root.position.x = nx; n.root.position.z = nz;
+            n.root.rotation.y = Math.atan2(awayX, awayZ);
+            moving = true;
+            const pLine = n.griefT > 0 ? GRIEF_LINES[i % GRIEF_LINES.length] : PANIC_LINES[i % PANIC_LINES.length];
+            n.liveQuote = `"${pLine}"`;
+            if (n.shoutCd <= 0 && dCam < 70 && Math.random() < 0.22) {
+              n.shoutCd = 4.5 + Math.random() * 4;
+              showNpcBubble(n, pLine, '#ef4444', 3.0);
+            }
           }
         }
       }
-
-      let moving = false;
-      if (threatTitan) {
-        const awayX = n.root.position.x - threatTitan.root.position.x;
-        const awayZ = n.root.position.z - threatTitan.root.position.z;
-        const al = Math.hypot(awayX, awayZ) || 1;
-        n.root.position.x += (awayX / al) * 5.2 * dt;
-        n.root.position.z += (awayZ / al) * 5.2 * dt;
-        n.root.rotation.y = Math.atan2(awayX, awayZ);
-        moving = true;
-      } else if (dPlayer < (n.named ? 9.5 : 5.5) && (mode === 'story' || mode === 'freeroam')) {
-        // Pause and warmly face Eren Yeager when he walks up!
+      // 4. RECENTLY RESCUED BY EREN: Grateful cheering!
+      else if (n.savedT > 0) {
+        n.mood = 'saved';
+        animPose = 'cheer';
+        n.root.rotation.y = Math.atan2(player.pos.x - n.root.position.x, player.pos.z - n.root.position.z);
+      }
+      // 5. RECENTLY WITNESSED A TITAN EATING SOMEONE: Shocked grief & trembling!
+      else if (n.griefT > 0) {
+        n.mood = 'grief';
+        animPose = 'cower';
+      }
+      // 6. CALM INTERACTION WITH EREN NEARBY: Scouts SALUTE armored Eren; Civilians cheer or tell unarmed Eren to enlist!
+      else if (dPlayer < (n.named ? 10.5 : 6.5) && (mode === 'story' || mode === 'freeroam')) {
         const dx = player.pos.x - n.root.position.x, dz = player.pos.z - n.root.position.z;
         n.root.rotation.y = Math.atan2(dx, dz);
-      } else {
+        if (joinedScouts && isFighter) {
+          n.mood = 'salute';
+          animPose = 'salute';
+          n.liveQuote = n.named ? n.quote : '"SHINZOU WO SASAGEYO! Good to have you in the Scouts, Eren!"';
+          if (n.shoutCd <= 0 && dPlayer < 8.5 && Math.random() < 0.18) {
+            n.shoutCd = 9.0;
+            showNpcBubble(n, 'SHINZOU WO SASAGEYO!', '#34d399', 2.8);
+          }
+        } else if (joinedScouts && !isFighter) {
+          n.mood = 'cheer';
+          animPose = 'cheer';
+          n.liveQuote = n.named ? n.quote : '"Look at that Scout Armor! Thank you for protecting Paradis, Eren!"';
+        } else {
+          n.mood = 'calm';
+          n.liveQuote = n.named ? n.quote : '"Want Scout Armor? Head to the green Scout HQ and press J to join the Scouts!"';
+        }
+      }
+      // 7. NORMAL TOWN PATROL
+      else {
+        n.mood = 'calm';
+        n.liveQuote = n.quote;
         const dx = n.target.x - n.root.position.x, dz = n.target.z - n.root.position.z;
         const dist = Math.hypot(dx, dz);
         if (dist < 0.8) {
@@ -2597,7 +2852,6 @@
           const step = n.speed * dt;
           const nx = n.root.position.x + (dx / dist) * step;
           const nz = n.root.position.z + (dz / dist) * step;
-          // Keep NPCs from walking inside solid houses!
           let blocked = false;
           for (let bi = 0; bi < buildings.length; bi++) {
             const b = buildings[bi];
@@ -2612,28 +2866,82 @@
             n.root.position.x = nx; n.root.position.z = nz;
             n.root.rotation.y = Math.atan2(dx, dz);
             moving = true;
+            animPose = 'walk';
           }
         }
       }
 
-      if (moving) {
-        n.phase += dt * (threatTitan ? 13 : 7.5);
+      // EXPRESSIVE 3D BODY LANGUAGE POSES!
+      if (animPose === 'panic_run') {
+        n.phase += dt * 16;
+        const s = Math.sin(n.phase) * 0.78;
+        n.legL.rotation.x = s; n.legR.rotation.x = -s;
+        // Both arms thrown high overhead waving frantically in panic!
+        n.armL.rotation.x = -2.45 + Math.sin(n.phase * 1.3) * 0.35;
+        n.armR.rotation.x = -2.45 - Math.sin(n.phase * 1.3) * 0.35;
+        n.root.position.y = n.home.y;
+      } else if (animPose === 'cower') {
+        // Dropped low trembling on knees with arms shielding head!
+        n.root.position.y = n.home.y - 0.32;
+        n.legL.rotation.x = -1.1; n.legR.rotation.x = -1.1;
+        n.armL.rotation.x = -2.1 + Math.sin(elapsed * 22 + i) * 0.08;
+        n.armR.rotation.x = -2.1 - Math.sin(elapsed * 22 + i) * 0.08;
+        n.root.rotation.z = Math.sin(elapsed * 26 + i) * 0.06;
+      } else if (animPose === 'salute') {
+        // Iconic AoT "Dedicate Your Heart!" Salute (Right fist over heart, Left arm tucked behind back!)
+        n.root.position.y = n.home.y;
+        n.legL.rotation.x = 0; n.legR.rotation.x = 0;
+        n.armR.rotation.x = -1.35; n.armR.rotation.z = 0.62;
+        n.armL.rotation.x = 0.45;  n.armL.rotation.z = -0.22;
+      } else if (animPose === 'combat') {
+        n.root.position.y = n.home.y;
+        if (moving) { n.phase += dt * 12; const s = Math.sin(n.phase) * 0.62; n.legL.rotation.x = s; n.legR.rotation.x = -s; }
+        else { n.legL.rotation.x = -0.22; n.legR.rotation.x = 0.22; }
+        n.armR.rotation.x = -1.65 + Math.sin(elapsed * 10 + i) * 0.35;
+        n.armL.rotation.x = -1.15;
+        n.armR.rotation.z = 0; n.armL.rotation.z = 0;
+      } else if (animPose === 'cheer') {
+        n.root.position.y = n.home.y + Math.abs(Math.sin(elapsed * 7 + i)) * 0.22;
+        n.legL.rotation.x = 0; n.legR.rotation.x = 0;
+        n.armL.rotation.x = -2.5 + Math.sin(elapsed * 9 + i) * 0.25;
+        n.armR.rotation.x = -2.5 - Math.sin(elapsed * 9 + i) * 0.25;
+        n.armR.rotation.z = 0; n.armL.rotation.z = 0;
+      } else if (animPose === 'awe') {
+        n.root.position.y = n.home.y;
+        n.legL.rotation.x = 0; n.legR.rotation.x = 0;
+        n.armL.rotation.x = -0.55 + Math.sin(elapsed * 4 + i) * 0.08;
+        n.armR.rotation.x = -0.55;
+        n.armR.rotation.z = 0; n.armL.rotation.z = 0;
+      } else if (moving) {
+        n.root.position.y = n.home.y;
+        n.phase += dt * 7.5;
         const s = Math.sin(n.phase) * 0.58;
         n.legL.rotation.x = s; n.legR.rotation.x = -s;
         n.armL.rotation.x = -s * 0.7; n.armR.rotation.x = s * 0.7;
+        n.armR.rotation.z = 0; n.armL.rotation.z = 0;
       } else {
+        n.root.position.y = n.home.y;
         n.legL.rotation.x = THREE.MathUtils.lerp(n.legL.rotation.x, 0, Math.min(1, dt * 10));
         n.legR.rotation.x = THREE.MathUtils.lerp(n.legR.rotation.x, 0, Math.min(1, dt * 10));
         n.armL.rotation.x = Math.sin(elapsed * 2 + n.phase) * 0.06;
         n.armR.rotation.x = -Math.sin(elapsed * 2 + n.phase) * 0.06;
+        n.armR.rotation.z = 0; n.armL.rotation.z = 0;
       }
     }
 
     if (closestNpc && elNpcDialogue) {
+      const moodTag = closestNpc.mood === 'panic' ? '😱 PANICKING'
+        : (closestNpc.mood === 'terror' ? '😨 TERRIFIED'
+        : (closestNpc.mood === 'grief' ? '💔 HORRIFIED WITNESS'
+        : (closestNpc.mood === 'grabbed' ? '🆘 GRABBED BY TITAN!'
+        : (closestNpc.mood === 'salute' ? '🫡 SALUTING'
+        : (closestNpc.mood === 'combat' ? '⚔️ FIGHTING TITAN'
+        : (closestNpc.mood === 'saved' ? '🦸 RESCUED!'
+        : (closestNpc.mood === 'rumbling' ? '🔥 WITNESSING RUMBLING' : closestNpc.role)))))));
       elNpcDialogue.classList.remove('hidden');
       elNpcName.textContent = closestNpc.name;
-      elNpcRole.textContent = closestNpc.role;
-      elNpcQuote.textContent = closestNpc.quote;
+      elNpcRole.textContent = moodTag;
+      elNpcQuote.textContent = closestNpc.liveQuote || closestNpc.quote;
     } else if (elNpcDialogue) {
       elNpcDialogue.classList.add('hidden');
     }
@@ -4088,7 +4396,7 @@
   }
 
   function clearAllTitans() {
-    titans.forEach(t => scene.remove(t.root));
+    titans.forEach(t => { if (t.grabbedNpc) releaseGrabbedNpc(t, false); scene.remove(t.root); });
     titans.length = 0;
     titanHitMeshes.length = 0;
   }
@@ -4258,6 +4566,8 @@
     hqTier = 0;
     hqLeftSinceClaim = true;
     hqCivilianWarnCd = 0;
+    peopleEaten = 0; peopleSaved = 0;
+    npcs.forEach(n => { n.eaten = false; n.grabbedBy = null; n.root.visible = true; n.root.position.copy(n.home); n.mood = 'calm'; n.griefT = 0; n.savedT = 0; });
     rtTime = 0; rtStage = 0; rtYear = 'YEAR 845'; rtEventName = 'Peaceful Shiganshina'; rtAirshipFlareCd = 14;
     applyHQGearForTier(true);
     restStone.visible = false;
@@ -5607,6 +5917,7 @@
     for (let i = titans.length - 1; i >= 0; i--) {
       const t = titans[i];
       if (t.dying) {
+        if (t.grabbedNpc) releaseGrabbedNpc(t, true);
         t.deathT += dt;
         t.root.rotation.x = THREE.MathUtils.lerp(t.root.rotation.x, Math.PI * 0.48, Math.min(1, dt * 4.5));
         t.root.position.y = Math.max(-1.5, t.root.position.y - dt * 2.5);
@@ -5632,6 +5943,7 @@
       }
 
       if (t.staggerT > 0) {
+        if (t.grabbedNpc) releaseGrabbedNpc(t, true);
         t.staggerT -= dt;
         t.pelvis.position.y = THREE.MathUtils.lerp(t.pelvis.position.y, 3.1 * t.scale, dt * 6);
         t.torso.rotation.x = THREE.MathUtils.lerp(t.torso.rotation.x, 0.55, dt * 6);
@@ -5649,8 +5961,23 @@
       }
 
       const distToPlayer = t.root.position.distanceTo(player.pos);
+      const canEatPeople = (t.type === 'pure' || t.type === 'abnormal' || t.type === 'female' || t.type === 'jaw' || t.type === 'armored');
+      // Scan for nearest living human NPC to hunt & eat!
+      let preyNpc = null;
+      let preyDist = 78;
+      if (canEatPeople && !t.grabbedNpc) {
+        for (let ni = 0; ni < npcs.length; ni++) {
+          const cand = npcs[ni];
+          if (cand.eaten || cand.grabbedBy) continue;
+          const nd = cand.root.position.distanceTo(t.root.position);
+          if (nd < preyDist) { preyDist = nd; preyNpc = cand; }
+        }
+      }
+
       const aggroRange = (t.type === 'beast' || t.type === 'cart') ? 195 : (t.type === 'colossal' ? 160 : 88);
-      const goal = distToPlayer < aggroRange ? player.pos : t.patrolCenter;
+      const goal = (preyNpc && (preyDist < distToPlayer * 0.92 || distToPlayer >= aggroRange))
+        ? preyNpc.root.position
+        : (distToPlayer < aggroRange ? player.pos : t.patrolCenter);
       const dx = goal.x - t.root.position.x, dz = goal.z - t.root.position.z;
       const dist = Math.hypot(dx, dz);
       const targetYaw = Math.atan2(dx, dz);
@@ -5735,6 +6062,44 @@
           }
           if (t.atkTimer >= 1.3) { t.atkState = 'idle'; t.atkCd = 4.5; }
           continue;
+        } else if (t.atkState === 'eat_person') {
+          // LIVE TITAN GRAB, LIFT TO JAWS & DEVOUR PERSON! (Player can slash/hit Titan before 1.9s to RESCUE!)
+          const victim = t.grabbedNpc;
+          if (!victim || victim.eaten) { t.atkState = 'idle'; t.grabbedNpc = null; t.atkCd = 2.5; continue; }
+          const handLow = t.root.position.clone().addScaledVector(tFwd, 3.2 * t.scale).add(new THREE.Vector3(0, 1.4, 0));
+          const mouthPos = t.root.position.clone().addScaledVector(tFwd, 1.65 * t.scale).add(new THREE.Vector3(0, t.height * 0.86, 0));
+          if (t.atkTimer < 1.15) {
+            // Reach down & hoist the screaming person up to the Titan's mouth!
+            const liftT = Math.min(1, t.atkTimer / 1.15);
+            t.rightArm.rotation.x = THREE.MathUtils.lerp(-0.9, -2.55, liftT);
+            t.torso.rotation.x = THREE.MathUtils.lerp(0.35, -0.18, liftT);
+            victim.root.position.lerpVectors(handLow, mouthPos, liftT);
+          } else if (t.atkTimer < 1.92) {
+            // Dangling right in front of the open jaws — final rescue window!
+            t.rightArm.rotation.x = -2.55;
+            t.torso.rotation.x = -0.24;
+            victim.root.position.copy(mouthPos).add(new THREE.Vector3(0, 0.35, 0));
+          } else if (!t.atkHitDone) {
+            // CHOMP & DEVOUR!
+            t.atkHitDone = true;
+            t.torso.rotation.x = 0.28;
+            t.rightArm.rotation.x = -1.7;
+            victim.eaten = true;
+            victim.grabbedBy = null;
+            victim.root.visible = false;
+            victim.respawnT = victim.named ? 45 : 75;
+            t.grabbedNpc = null;
+            peopleEaten++;
+            audio.roar(); audio.titanPunch();
+            spawnSparks(mouthPos, 20, 0xdc2626);
+            spawnSteam(mouthPos, 8, 2.5, 4.5, 3, 0x991b1b, 1.5);
+            triggerWitnessHorror(t.root.position, victim.name);
+            if (distToPlayer < 145) {
+              showBanner(`😱 A TITAN DEVOURED ${victim.name}!!`, `People Eaten: ${peopleEaten} • Slash Titans while they lift people to RESCUE them!`, 3.4);
+            }
+          }
+          if (t.atkTimer >= 2.45) { t.atkState = 'idle'; t.torso.rotation.x = 0.08; t.atkCd = 3.8; }
+          continue;
         } else if (t.atkState === 'melee_slam') {
           // Pure / Abnormal / Female / Jaw Realtime Slam or Hardened Kick!
           const isKick = t.type === 'female';
@@ -5781,6 +6146,18 @@
         } else if (t.type === 'jaw' && distToPlayer < 38 && distToPlayer > 8 && t.root.position.y <= 0.1) {
           t.leapVelY = 17.5; t.atkCd = 2.8; audio.roar();
           t.root.position.addScaledVector(tFwd, 9);
+        } else if (canEatPeople && preyNpc && preyDist < 5.6 * t.scale + 4.2) {
+          // GRAB & LIFT PERSON TO EAT THEM!
+          t.atkState = 'eat_person'; t.atkTimer = 0; t.atkHitDone = false;
+          t.grabbedNpc = preyNpc;
+          preyNpc.grabbedBy = t;
+          const gLine = GRAB_LINES[Math.floor(Math.random() * GRAB_LINES.length)];
+          showNpcBubble(preyNpc, gLine, '#ff3b30', 3.4);
+          if (distToPlayer < 110) {
+            audio.roar();
+            showBanner(`🆘 A TITAN GRABBED ${preyNpc.name}!!`, 'HURRY! Slash its Nape or hit it with a Thunder Spear before it eats them!', 2.6);
+          }
+          continue;
         } else if (distToPlayer < 6.8 * t.scale + 4.5) {
           t.atkState = 'melee_slam'; t.atkTimer = 0; t.atkHitDone = false;
           continue;
@@ -6017,7 +6394,9 @@
               ? `Return to SCOUT HQ (${Math.round(nearestHQD)}m) for ${tierInfo.nextDesc}! • ${nextEvTxt}`
               : `Head out (>20m) & return to HQ for ${tierInfo.nextDesc}! • ${nextEvTxt}`)
             : `Full Scout Armor unlocked! Return to HQ (${Math.round(nearestHQD)}m) to refill • ${nextEvTxt}`));
-      document.getElementById('objProgress').textContent = nextEvTxt;
+      document.getElementById('objProgress').textContent = peopleEaten > 0 || peopleSaved > 0
+        ? `${nextEvTxt} • 😱 ${peopleEaten} Eaten • 🦸 ${peopleSaved} Saved`
+        : nextEvTxt;
       document.getElementById('objDist').textContent = `HQ ${Math.round(nearestHQD)}m`;
     }
 
