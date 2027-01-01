@@ -506,7 +506,7 @@
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 3200);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 4200);
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const hemiLight = new THREE.HemisphereLight(0x9ec0e6, 0x33261b, 0.45);
@@ -528,7 +528,7 @@
   scene.add(sunLight.target);
 
   const skyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(2800, 32, 20),
+    new THREE.SphereGeometry(3600, 32, 20),
     new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
   );
   scene.add(skyMesh);
@@ -549,7 +549,7 @@
     },
     crimson: {
       top: '#160910', mid: '#6b1c1c', horizon: '#df5b2c', sunCol: '#ff8c4a',
-      fogCol: 0x7c2f1f, fogDensity: 0.00092,
+      fogCol: 0x7c2f1f, fogDensity: 0.00046,
       sunHex: 0xff6e38, sunInt: 3.2, sunPos: [-145, 76, 115],
       hemiSky: 0xe68468, hemiGnd: 0x24130f, hemiInt: 0.44, exp: 1.08,
     },
@@ -639,7 +639,7 @@
   const oceanMat = new THREE.MeshStandardMaterial({
     map: oceanTex, color: 0x1680a6, roughness: 0.18, metalness: 0.32, envMapIntensity: 1.35,
   });
-  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200), oceanMat);
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), oceanMat);
   oceanMesh.rotation.x = -Math.PI / 2;
   oceanMesh.position.y = -0.35;
   oceanMesh.receiveShadow = true;
@@ -756,6 +756,7 @@
   const districtWallColliders = []; // 12 Protruding Semi-Circular 50m Outlying District Walls!
   const wallSegments = [];          // Every destructible 50m Wall segment & Gate arch!
   const wallBreaches = [];          // Active open breach craters punched through 50m Walls!
+  let allWallsBroken = false;       // True when The Rumbling unhardens & shatters ALL 3 Walls!
   const breachRubbleMeshes = [];    // Static jagged rubble piles left at breach craters
   const rubblePieces = [];          // Flying spinning 3D stone debris blocks when a wall breaks!
   const wallCannons = [];           // Interactive wall-top artillery cannons (press X to fire!)
@@ -900,6 +901,7 @@
   }
 
   function repairAllWalls() {
+    allWallsBroken = false;
     wallSegments.forEach(seg => {
       seg.broken = false;
       seg.meshes.forEach(m => { m.visible = true; });
@@ -908,6 +910,45 @@
     breachRubbleMeshes.forEach(m => scene.remove(m));
     breachRubbleMeshes.length = 0;
     showBanner('🧱 ALL 50M WALLS REPAIRED!', 'Wall Maria, Wall Rose & Wall Sina restored to full strength!', 2.5);
+  }
+
+  // SHATTER ALL 3 CONCENTRIC 50-METER WALLS (MARIA, ROSE, SINA + ALL 12 PROTRUDING DISTRICTS) FOR THE RUMBLING!
+  function breakAllWallsForRumbling() {
+    allWallsBroken = true;
+    for (let i = 0; i < wallSegments.length; i++) {
+      const seg = wallSegments[i];
+      if (seg.broken) continue;
+      seg.broken = true;
+      seg.meshes.forEach(m => { m.visible = false; });
+      // Collapsed wall-shell rubble mounds every 4th segment all around Maria, Rose & Sina!
+      if (i % 4 === 0) {
+        const rm = new THREE.Mesh(rubbleBlockGeo, wallMat);
+        const sc = 3.2 + (i % 3) * 1.4;
+        rm.scale.set(sc * 1.4, sc * 0.65, sc * 1.2);
+        rm.position.set(seg.cx, sc * 0.35, seg.cz);
+        rm.rotation.set(i * 0.4, i * 0.7, i * 0.2);
+        rm.receiveShadow = true;
+        scene.add(rm);
+        breachRubbleMeshes.push(rm);
+      }
+    }
+    // Launch 45 huge spinning flying stone wall chunks exploding outward around Shiganshina & Wall Maria!
+    for (let k = 0; k < 45; k++) {
+      const ang = (k / 45) * Math.PI * 2;
+      const rad = k % 3 === 0 ? R_MARIA : (k % 3 === 1 ? R_ROSE : R_SINA);
+      const sx = Math.sin(ang) * rad, sz = Math.cos(ang) * rad;
+      const deb = new THREE.Mesh(rubbleBlockGeo, wallMat);
+      const szB = 2.4 + Math.random() * 4.2;
+      deb.scale.set(szB * 1.2, szB * 0.75, szB);
+      deb.position.set(sx, 8 + Math.random() * 38, sz);
+      scene.add(deb);
+      rubblePieces.push({
+        mesh: deb,
+        vel: new THREE.Vector3(Math.sin(ang) * (25 + Math.random() * 45), 14 + Math.random() * 32, Math.cos(ang) * (25 + Math.random() * 45)),
+        rotVel: new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6),
+        life: 6.5 + Math.random() * 3.0,
+      });
+    }
   }
 
   function updateRubble(dt) {
@@ -1515,22 +1556,25 @@
     rumblingDissolving = false;
     rumblingPct = 0;
     applyTimeOfDay('crimson');
-    // Unharden & shatter the Southern 50m Wall Maria rim as the Wall Titans break free!
-    breakWallAt(new THREE.Vector3(0, 0, 508), 55, new THREE.Vector3(0, 0, 1));
-    breakWallAt(new THREE.Vector3(-56, 0, 488), 38, new THREE.Vector3(0, 0, 1));
-    breakWallAt(new THREE.Vector3(56, 0, 488), 38, new THREE.Vector3(0, 0, 1));
 
-    // Spawn 28 towering 60-Meter Steaming Colossal Wall Titans in 2 shoulder-to-shoulder rows!
-    const rows = [
-      { count: 16, zOff: 0, xSpread: 34 },
-      { count: 12, zOff: -44, xSpread: 42 },
+    // CANON UNHARDENING: SHATTER EVERY SINGLE 50-METER WALL (WALL MARIA, WALL ROSE, WALL SINA + ALL 12 DISTRICTS!)
+    breakAllWallsForRumbling();
+
+    // SPAWN 60 TOWERING 60-METER COLOSSAL WALL TITANS LITERALLY EMERGING OUT OF WALL SINA, WALL ROSE & WALL MARIA!
+    const wallRings = [
+      { radius: R_SINA, count: 12 },
+      { radius: R_ROSE, count: 18 },
+      { radius: R_MARIA, count: 30 },
     ];
-    rows.forEach((row, rIdx) => {
-      for (let i = 0; i < row.count; i++) {
-        const wx = (i - (row.count - 1) * 0.5) * row.xSpread + (Math.random() - 0.5) * 6;
-        const wz = startZ + row.zOff + (Math.random() - 0.5) * 10;
+    let wtIdx = 0;
+    wallRings.forEach((ring) => {
+      for (let i = 0; i < ring.count; i++) {
+        const ang = (i / ring.count) * Math.PI * 2;
+        const wx = Math.sin(ang) * ring.radius;
+        const wz = Math.cos(ang) * ring.radius;
         const root = new THREE.Group();
-        root.position.set(wx, 0, wz);
+        root.position.set(wx, -8, wz); // Emerging directly out of the shattered wall foundations!
+        root.rotation.y = ang;         // Initially facing outward from the wall before turning South!
 
         const torso = new THREE.Mesh(wtGeo.torso, colossalMat); torso.position.y = 8.4 * WT_S; root.add(torso);
         const chest = new THREE.Mesh(wtGeo.chest, colossalMat); chest.scale.set(1.2, 1.0, 0.78); chest.position.y = 9.8 * WT_S; root.add(chest);
@@ -1544,15 +1588,20 @@
         const armR = new THREE.Mesh(wtGeo.arm, colossalMat); armR.position.set(2.3 * WT_S, 8.2 * WT_S, 0); root.add(armR);
 
         scene.add(root);
-        wallTitanHorde.push({ root, legL, legR, armL, armR, phase: (i * 0.55 + rIdx * 1.4), steamCd: Math.random() * 0.8 });
+        // Dramatic steam eruption right as each Wall Titan breaks out of the stone wall!
+        if (wtIdx % 2 === 0) spawnSteam(new THREE.Vector3(wx, 28, wz), 2, 14, 18, 10, 0xfff5e8, 2.8);
+        // Spread target marching column X so the 60 titans funnel cleanly across the Southern Sea into Marley!
+        const laneX = THREE.MathUtils.clamp(wx * 0.68, -280, 280);
+        wallTitanHorde.push({ root, legL, legR, armL, armR, laneX, emergeT: 0, phase: wtIdx * 0.45, steamCd: Math.random() * 1.1 });
+        wtIdx++;
       }
     });
 
     const wrap = document.getElementById('rumblingBarWrap');
     if (wrap) wrap.classList.remove('hidden');
     audio.lightningTransform(); audio.roar();
-    shakeMag = 2.4;
-    showBanner('🔥 THE RUMBLING HAS BEGUN!!', '28 Steaming 60m Colossal Wall Titans awakened! March South across the Ocean to destroy 80% of Humanity!', 5.0);
+    shakeMag = 2.8;
+    showBanner('🔥 ALL 3 WALLS SHATTERED — THE RUMBLING BEGINS!!', 'Wall Maria, Rose & Sina collapsed! 60 towering 60m Wall Titans emerge from the walls behind Eren\'s 1 km Founding Titan!', 5.4);
   }
 
   function dissolveRumblingHorde() {
@@ -1596,21 +1645,31 @@
 
     for (let i = 0; i < wallTitanHorde.length; i++) {
       const wt = wallTitanHorde[i];
-      if (marchSpd > 0 && wt.root.position.z < 1285) {
+      if (wt.emergeT < 1) {
+        // Wall Titans rising out of the shattered 50m walls & turning South!
+        wt.emergeT = Math.min(1, wt.emergeT + dt * 0.65);
+        wt.root.position.y = THREE.MathUtils.lerp(-8, 0, wt.emergeT);
+      } else if (marchSpd > 0 && wt.root.position.z < 1295) {
         wt.root.position.z += marchSpd * dt;
+        // Gradually funnel wide Wall Ring Titans into the wide Southern Marleyan invasion corridor!
+        wt.root.position.x = THREE.MathUtils.lerp(wt.root.position.x, wt.laneX, Math.min(1, dt * 0.22));
+        // Smoothly rotate to face South (+Z -> rotY = 0)
+        let rDiff = -wt.root.rotation.y;
+        while (rDiff > Math.PI) rDiff -= Math.PI * 2;
+        while (rDiff < -Math.PI) rDiff += Math.PI * 2;
+        wt.root.rotation.y += rDiff * Math.min(1, dt * 1.8);
         const s = Math.sin(rumblingPhase + wt.phase);
         wt.legL.rotation.x = s * 0.42;
         wt.legR.rotation.x = -s * 0.42;
         wt.armL.rotation.x = -s * 0.28;
         wt.armR.rotation.x = s * 0.28;
-        // Wading lower through the steaming Southern Ocean (z = 760..965)!
         const inSea = wt.root.position.z > 760 && wt.root.position.z < 965;
         wt.root.position.y = THREE.MathUtils.lerp(wt.root.position.y, inSea ? -14 : 0, Math.min(1, dt * 3));
       }
       wt.steamCd -= dt;
       if (wt.steamCd <= 0) {
-        wt.steamCd = 0.65 + Math.random() * 0.8;
-        if (wt.root.position.distanceTo(camera.position) < 420) {
+        wt.steamCd = 0.85 + Math.random() * 1.1;
+        if (wt.root.position.distanceTo(camera.position) < 520) {
           spawnSteam(new THREE.Vector3(wt.root.position.x, wt.root.position.y + 42, wt.root.position.z), 1, 10, 14, 9, 0xfff5e8, 2.2);
         }
       }
@@ -1622,8 +1681,8 @@
       for (let mi = 0; mi < marleyTargets.length; mi++) {
         const mt = marleyTargets[mi];
         if (mt.destroyed) continue;
-        // Trampled by ANY 60m Wall Titan OR Eren's 110m Skeletal Founding Titan!
-        let hit = (player.isTitan && player.founding && Math.hypot(player.pos.x - mt.x, player.pos.z - mt.z) < 62);
+        // Trampled by ANY 60m Wall Titan OR Eren's 1.0 km Skeletal Founding Titan!
+        let hit = (player.isTitan && player.founding && Math.hypot(player.pos.x - mt.x, player.pos.z - mt.z) < 160);
         if (!hit) {
           for (let wi = 0; wi < wallTitanHorde.length; wi++) {
             const wp = wallTitanHorde[wi].root.position;
@@ -1653,7 +1712,7 @@
     if (pctEl) pctEl.textContent = `${Math.floor(rumblingPct)}% / 80% HUMANITY`;
     if (subEl) {
       subEl.textContent = rumblingPct < 80
-        ? (rumblingPct < 20 ? '28 Wall Titans wading across the steaming Ocean — crushing the Allied Fleet!'
+        ? (rumblingPct < 20 ? '60 Wall Titans emerging from all 3 shattered Walls — marching across the Ocean!'
           : 'Marleyan Coastal Cities flattened! Advance toward Fort Salta to reach 80%!')
         : '⚠️ 80% OF HUMANITY DESTROYED! THE GLOBAL ALLIANCE ARRIVES AT FORT SALTA!';
     }
@@ -2774,61 +2833,62 @@
   }
   const atLegL = buildAtLeg(-1), atLegR = buildAtLeg(1);
 
-  // --- TRUE CANON 110-METER SKELETAL RIBCAGE "DOOMSDAY" FOUNDING TITAN RIG (CHAPTER 9: THE RUMBLING!) ---
+  // --- TRUE 1-KILOMETER-LONG (1,000 METERS!) SKELETAL RIBCAGE "DOOMSDAY" FOUNDING TITAN RIG! ---
   const foundingTitan = new THREE.Group();
   foundingTitan.visible = false;
   scene.add(foundingTitan);
   const doomBoneMat = new THREE.MeshStandardMaterial({ color: 0xf4eee2, emissive: 0xffd080, emissiveIntensity: 0.22, roughness: 0.45 });
   const doomRibs = [];
-  // Towering arched skeletal spine (110m apex arching backward for 95m!)
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13;
-    const zPos = -34 + t * 92;
-    const yApex = 110 * Math.sin(t * Math.PI * 0.85 + 0.16);
-    const vert = new THREE.Mesh(new THREE.BoxGeometry(5.5, 6.2, 6.0), doomBoneMat);
-    vert.position.set(0, yApex, zPos); vert.castShadow = true; foundingTitan.add(vert);
-    // Towering spiked dorsal fin along spine
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(2.4, 14, 5), doomBoneMat);
-    fin.position.set(0, yApex + 8, zPos); foundingTitan.add(fin);
-    // Paired Giant Arching Ribs reaching all the way down to the earth like mammoth skeletal stilts!
-    if (i >= 1 && i <= 11) {
-      const span = 22 + Math.sin(t * Math.PI) * 28;
-      const ribH = Math.max(24, yApex);
+  // 32 colossal segmented spinal vertebrae spanning 1,000 METERS (z = -240m front skull to z = +760m rear pelvis!), arching 250m into the sky!
+  const doomVertGeo = new THREE.BoxGeometry(11, 12, 22);
+  const doomFinGeo = new THREE.ConeGeometry(4.5, 30, 5);
+  for (let i = 0; i < 32; i++) {
+    const t = i / 31;
+    const zPos = -240 + t * 1000; // EXACT 1.0 KILOMETER (1,000m) TOTAL SPINE LENGTH!
+    const yApex = 250 * Math.sin(t * Math.PI * 0.88 + 0.12);
+    const vert = new THREE.Mesh(doomVertGeo, doomBoneMat);
+    vert.position.set(0, yApex, zPos); foundingTitan.add(vert);
+    const fin = new THREE.Mesh(doomFinGeo, doomBoneMat);
+    fin.position.set(0, yApex + 16, zPos); foundingTitan.add(fin);
+    // 26 pairs of gigantic curved bone ribs sweeping down to the ground like a 1 km cathedral of bones!
+    if (i >= 2 && i <= 27) {
+      const span = 34 + Math.sin(t * Math.PI) * 62;
+      const ribH = Math.max(48, yApex);
       [-1, 1].forEach(side => {
         const ribGrp = new THREE.Group();
-        const upperRib = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, ribH * 0.56, 7), doomBoneMat);
+        const upperRib = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.6, ribH * 0.56, 6), doomBoneMat);
         upperRib.position.set(side * span * 0.45, yApex - ribH * 0.22, zPos);
-        upperRib.rotation.z = side * 0.52; upperRib.castShadow = true; ribGrp.add(upperRib);
-        const lowerRib = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.1, ribH * 0.62, 7), doomBoneMat);
+        upperRib.rotation.z = side * 0.52; ribGrp.add(upperRib);
+        const lowerRib = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 2.0, ribH * 0.62, 6), doomBoneMat);
         lowerRib.position.set(side * span * 0.86, ribH * 0.31, zPos);
-        lowerRib.rotation.z = -side * 0.14; lowerRib.castShadow = true; ribGrp.add(lowerRib);
+        lowerRib.rotation.z = -side * 0.14; ribGrp.add(lowerRib);
         foundingTitan.add(ribGrp);
         doomRibs.push({ grp: ribGrp, idx: i, side });
       });
     }
   }
-  // Rear massive skeletal pelvis & legs anchoring the Rumbling titan
-  const doomPelvis = new THREE.Mesh(new THREE.BoxGeometry(28, 14, 18), doomBoneMat);
-  doomPelvis.position.set(0, 44, 56); foundingTitan.add(doomPelvis);
-  [-12, 12].forEach(lx => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 2.8, 46, 10), doomBoneMat);
-    leg.position.set(lx, 23, 58); leg.castShadow = true; foundingTitan.add(leg);
+  // Massive rear skeletal pelvis & towering 115m rear skeletal legs anchoring the back end of the 1 km spine!
+  const doomPelvis = new THREE.Mesh(new THREE.BoxGeometry(58, 28, 38), doomBoneMat);
+  doomPelvis.position.set(0, 108, 745); foundingTitan.add(doomPelvis);
+  [-24, 24].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 5.5, 114, 8), doomBoneMat);
+    leg.position.set(lx, 57, 748); foundingTitan.add(leg);
   });
-  // Suspended Iconic Attack Titan Head + Long Cascading Black Hair hanging under the front ribs!
+  // Suspended Iconic Attack Titan Head + 65m Cascading Dark Hair hanging beneath the front ribs (z = -248m)!
   const doomHeadGrp = new THREE.Group();
-  doomHeadGrp.position.set(0, 44, -40);
+  doomHeadGrp.position.set(0, 86, -248);
   foundingTitan.add(doomHeadGrp);
-  const doomNeck = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.6, 18, 8), doomBoneMat);
-  doomNeck.position.set(0, 9, 4); doomNeck.rotation.x = 0.45; doomHeadGrp.add(doomNeck);
-  const doomSkull = new THREE.Mesh(new THREE.SphereGeometry(5.6, 14, 12), atSkinMat);
-  doomSkull.scale.set(0.84, 1.14, 0.96); doomSkull.castShadow = true; doomHeadGrp.add(doomSkull);
-  [-1.8, 1.8].forEach(ex => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), atEyeMat);
-    eye.position.set(ex, 0.6, -5.2); doomHeadGrp.add(eye);
+  const doomNeck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 7.2, 34, 8), doomBoneMat);
+  doomNeck.position.set(0, 18, 8); doomNeck.rotation.x = 0.45; doomHeadGrp.add(doomNeck);
+  const doomSkull = new THREE.Mesh(new THREE.SphereGeometry(11.5, 14, 12), atSkinMat);
+  doomSkull.scale.set(0.84, 1.14, 0.96); doomHeadGrp.add(doomSkull);
+  [-3.8, 3.8].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), atEyeMat);
+    eye.position.set(ex, 1.4, -10.6); doomHeadGrp.add(eye);
   });
-  for (let hi = -4; hi <= 4; hi++) {
-    const strand = new THREE.Mesh(new THREE.ConeGeometry(1.4, 28, 6), atHairMat);
-    strand.position.set(hi * 1.25, -10, -0.5 + Math.abs(hi) * 0.4);
+  for (let hi = -5; hi <= 5; hi++) {
+    const strand = new THREE.Mesh(new THREE.ConeGeometry(2.6, 62, 6), atHairMat);
+    strand.position.set(hi * 2.2, -24, -1.0 + Math.abs(hi) * 0.7);
     strand.rotation.x = Math.PI;
     doomHeadGrp.add(strand);
   }
@@ -2980,12 +3040,12 @@
       sub: 'Clash with the 15m War Hammer Titan & Armored Titan! Press F + Space for Crystal Spikes!',
     },
     {
-      id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING (110M)', title: 'The Rumbling',
+      id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING (1 KM)', title: 'The Rumbling',
       zone: 'BEYOND WALL MARIA', tod: 'crimson', ageStage: 's4',
       spawn: new THREE.Vector3(0, 26, 540), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: true, hasCloak: false,
-      quote: '👑 THE RUMBLING — 110M SKELETAL FOUNDING TITAN UNLEASHED!',
-      sub: 'Press F for Eren\'s 110m Skeletal Ribcage Founding Titan marching with 60m Colossal Wall Titans!',
+      quote: '👑 THE RUMBLING — 1.0 KM SKELETAL FOUNDING TITAN UNLEASHED!',
+      sub: 'All 3 Walls shatter! 60 Colossal Wall Titans emerge to march with Eren\'s 1.0 km Founding Titan!',
     },
     {
       id: 10, year: 'YEAR 854 • AGE 19', rank: 'FINAL REST (1.83M)', title: 'The Tree on the Hill',
@@ -3856,7 +3916,7 @@
     spawnSteam(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 24 : 6, 0)), 30, player.founding ? 24 : 9, player.founding ? 18 : 8.5, 9, 0xfff3d4, 2.4);
     spawnSparks(player.pos.clone().add(new THREE.Vector3(0, player.founding ? 30 : 8, 0)), 34, 0xffe45e);
     showBanner(
-      player.founding ? '👑 110M SKELETAL FOUNDING TITAN UNLEASHED!' : '⚡ TATAKAE! 15M ATTACK TITAN UNLEASHED!',
+      player.founding ? '👑 1.0 KM SKELETAL FOUNDING TITAN UNLEASHED!' : '⚡ TATAKAE! 15M ATTACK TITAN UNLEASHED!',
       player.warHammer ? 'L-Click Hardened Punch • Space Crystal Spikes • F/G Eject' : 'L-Click Hardened Punch • Space Shockwave Stomp • F/G Eject'
     );
   }
@@ -4152,18 +4212,29 @@
     mmCtx.fillStyle = '#9a6b3e';
     mmCtx.fillRect(cx - 10 * sc, cy + 725 * sc, 20 * sc, 65 * sc);
 
-    // 3 Concentric Walls WITH ALL 12 ICONIC PROTRUDING SEMI-CIRCULAR OUTLYING DISTRICTS!
+    // 3 Concentric Walls WITH ALL 12 ICONIC PROTRUDING SEMI-CIRCULAR OUTLYING DISTRICTS (Turns dashed orange ruins when shattered in The Rumbling!)
     [[R_MARIA, D_MARIA, '#d6cfc2', 2.0], [R_ROSE, D_ROSE, '#d6cfc2', 1.6], [R_SINA, D_SINA, '#fef08a', 1.5]].forEach(([r, dr, col, lw]) => {
-      mmCtx.strokeStyle = col;
+      mmCtx.save();
+      if (allWallsBroken) { mmCtx.setLineDash([3, 4]); mmCtx.strokeStyle = 'rgba(255,107,43,0.6)'; }
+      else { mmCtx.strokeStyle = col; }
       mmCtx.lineWidth = lw;
       mmCtx.beginPath(); mmCtx.arc(cx, cy, r * sc, 0, Math.PI * 2); mmCtx.stroke();
-      // Draw the 4 semi-circular bastion districts jutting outward at S, E, N, W!
       [[0, r, 0, Math.PI], [r, 0, -Math.PI * 0.5, Math.PI * 0.5], [0, -r, Math.PI, Math.PI * 2], [-r, 0, Math.PI * 0.5, Math.PI * 1.5]].forEach(([ox, oz, a0, a1]) => {
         mmCtx.beginPath();
         mmCtx.arc(cx + ox * sc, cy + oz * sc, dr * sc, a0, a1);
         mmCtx.stroke();
       });
+      mmCtx.restore();
     });
+
+    // Marching 60m Wall Titan Horde Dots on Minimap!
+    if (wallTitanHorde.length > 0) {
+      mmCtx.fillStyle = '#ff3b30';
+      for (const wt of wallTitanHorde) {
+        if (!wt.root.visible) continue;
+        mmCtx.fillRect(cx + wt.root.position.x * sc - 1.4, cy + wt.root.position.z * sc - 1.4, 2.8, 2.8);
+      }
+    }
 
     // Cyan Named AoT NPC Blips
     mmCtx.fillStyle = '#38bdf8';
@@ -4216,7 +4287,7 @@
 
   // Unified Solid-Block Collision Resolver (ALL 3 Walls, 12 Protruding Bastion Walls + Open Breaches, Houses, Trees, Rocks, Hills, Pier, Ship!)
   function resolveSolidWorldCollisions(pos, vel, prevY, pRad, allowWalkOverSmall = false) {
-    const inWallBreach = wallBreaches.some(br => Math.hypot(pos.x - br.x, pos.z - br.z) < br.r);
+    const inWallBreach = allWallsBroken || wallBreaches.some(br => Math.hypot(pos.x - br.x, pos.z - br.z) < br.r);
 
     // 1. Main Concentric 50m Walls (with open 16m-tall Inner Gate Archways + Shattered Wall Breaches!)
     if (!inWallBreach) {
@@ -4412,17 +4483,17 @@
 
       const moving = moveDir.lengthSq() > 0.05;
       if (player.founding) {
-        // Eerie undulating ribcage gait for Eren's 110m Skeletal Founding Titan!
-        const rSpd = moving ? 4.2 : 1.4;
+        // Eerie undulating ribcage gait for Eren's 1.0 KM Skeletal Founding Titan!
+        const rSpd = moving ? 3.8 : 1.4;
         player.titanPhase += dt * rSpd;
         for (let ri = 0; ri < doomRibs.length; ri++) {
           const dr = doomRibs[ri];
-          dr.grp.position.y = Math.sin(player.titanPhase - dr.idx * 0.65) * (moving ? 3.2 : 0.7);
+          dr.grp.position.y = Math.sin(player.titanPhase - dr.idx * 0.45) * (moving ? 5.5 : 1.2);
         }
-        doomHeadGrp.position.y = 44 + Math.sin(player.titanPhase * 0.8) * 1.4;
+        doomHeadGrp.position.y = 86 + Math.sin(player.titanPhase * 0.8) * 2.5;
         if (moving) {
           player.titanStepCd -= dt;
-          if (player.titanStepCd <= 0) { player.titanStepCd = 0.75; audio.stomp(0.42); shakeMag = Math.max(shakeMag, 0.28); }
+          if (player.titanStepCd <= 0) { player.titanStepCd = 0.75; audio.stomp(0.48); shakeMag = Math.max(shakeMag, 0.32); }
         }
       } else {
         if (moving) {
@@ -4870,16 +4941,16 @@
     player.camRoll = THREE.MathUtils.lerp(player.camRoll || 0, player.isTitan ? 0 : THREE.MathUtils.clamp(-sideVel * 0.0045, -0.14, 0.14), Math.min(1, dt * 7));
 
     if (camMode === '3rd') {
-      const dist = player.isTitan ? (player.founding ? 124 : 21) : (4.8 + Math.min(3.2, spd * 0.055));
-      const hOff = player.isTitan ? (player.founding ? 96 : 15) : (player.ageStage === 'child' ? 1.65 : 2.05);
-      const lookH = player.isTitan ? (player.founding ? 74 : 11.5) : 1.55;
+      const dist = player.isTitan ? (player.founding ? 420 : 21) : (4.8 + Math.min(3.2, spd * 0.055));
+      const hOff = player.isTitan ? (player.founding ? 260 : 15) : (player.ageStage === 'child' ? 1.65 : 2.05);
+      const lookH = player.isTitan ? (player.founding ? 110 : 11.5) : 1.55;
       const targetPos = player.pos.clone().add(new THREE.Vector3(0, hOff, 0)).addScaledVector(camBack, dist);
       targetPos.y = Math.max(1.0, targetPos.y);
       camera.position.lerp(targetPos, Math.min(1, dt * 16));
-      camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, -22));
+      camera.lookAt(player.pos.clone().add(new THREE.Vector3(0, lookH, 0)).addScaledVector(camBack, player.founding ? -140 : -22));
       camera.rotateZ(player.camRoll);
     } else {
-      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? (player.founding ? 102 : 14) : (player.ageStage === 'child' ? 1.15 : 1.58), 0));
+      camera.position.copy(player.pos).add(new THREE.Vector3(0, player.isTitan ? (player.founding ? 245 : 14) : (player.ageStage === 'child' ? 1.15 : 1.58), 0));
       camera.quaternion.copy(lookQuat);
       camera.rotateZ(player.camRoll);
     }
@@ -4941,7 +5012,7 @@
     // HUD Text & Gauges
     const ch = CHAPTERS[curChapterIdx];
     const erenHeightLbl = player.isTitan
-      ? (player.founding ? '110M FOUNDING TITAN' : '15.0M ATTACK TITAN')
+      ? (player.founding ? '1.0 KM FOUNDING TITAN' : '15.0M ATTACK TITAN')
       : (player.onHorse ? '🐴 WARHORSE (1.83M)' : (player.ageStage === 'child' ? '1.30M ON FOOT' : (player.ageStage === 's4' ? '1.83M SCOUT' : '1.70M SCOUT')));
     document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'FREESTYLE' : ch.rank;
     document.getElementById('hudForm').textContent = erenHeightLbl;
@@ -4969,14 +5040,14 @@
     document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK SLASH • T THUNDER SPEAR • R RELOAD' : 'SWITCH TO FREESTYLE (TAB) FOR ALL GEAR';
 
     const shiftPct = Math.round(player.shiftGauge);
-    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ 110M RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
+    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ 1 KM RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
     document.getElementById('barShift').style.width = player.canTitan ? `${shiftPct}%` : '0%';
     const shiftCard = document.getElementById('titanShiftCard');
     shiftCard.classList.toggle('ready', player.canTitan && !player.isTitan && shiftPct >= 100);
     shiftCard.classList.toggle('active-titan', player.isTitan);
     document.getElementById('shiftHint').innerHTML = !player.canTitan
       ? 'SWITCH TO FREESTYLE (TAB) OR MISSION 4'
-      : (player.isTitan ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd>/<kbd>G</kbd> EJECT' : (shiftPct >= 100 ? '⚡ <kbd>F</kbd> 15M ATTACK • <kbd>G</kbd> 110M FOUNDING!' : 'SLAY TITANS TO CHARGE'));
+      : (player.isTitan ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd>/<kbd>G</kbd> EJECT' : (shiftPct >= 100 ? '⚡ <kbd>F</kbd> 15M ATTACK • <kbd>G</kbd> 1 KM FOUNDING!' : 'SLAY TITANS TO CHARGE'));
 
     // Story Objective Card (All 10 Chapters: Birth 835 -> Death 854)
     if (mode === 'story') {
@@ -5018,7 +5089,7 @@
         document.getElementById('objProgress').textContent = `Shifters Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 9) {
         document.getElementById('objDesc').textContent = chapterStep === 0
-          ? 'THE RUMBLING: Lead the 28 60m Wall Titans South across the Ocean to crush Marley until 80% of Humanity falls!'
+          ? 'THE RUMBLING: All 3 Walls shattered! Lead the 60 emerging Wall Titans South across the Ocean until 80% of Humanity falls!'
           : (chapterStep === 1 ? '80% DESTROYED! Battle of Heaven & Earth at Fort Salta — clash with the Global Alliance!'
           : (chapterStep === 2 ? 'THE PATHS REALM: Walk to the Glowing Coordinate Tree for Eren & Armin\'s final farewell!'
           : 'The Curse of Ymir is broken — all Wall Titans dissolve into golden steam!'));
@@ -5099,14 +5170,10 @@
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
   } else if (coverMode === 'rumbling80') {
-    loadChapter(8); elLockPrompt.classList.add('hidden');
-    // Position the 28-Titan 60m Wall Titan Horde mid-trample across Marley's Fleet & Coastal Cities!
-    wallTitanHorde.forEach((wt, idx) => {
-      wt.root.position.z = 980 + (idx < 16 ? 45 : -10);
-      wt.root.position.y = 0;
-    });
-    rumblingPct = 54;
-    player.pos.set(0, 0, 965); player.yaw = Math.PI; player.pitch = -0.04;
+    loadChapter(8, true); elLockPrompt.classList.add('hidden');
+    // Show ALL 3 WALLS BROKEN with 60 Wall Titans emerging from Wall Sina, Rose & Maria + Eren's 1.0 KM Skeletal Founding Titan!
+    player.pos.set(0, 0, 260); player.yaw = Math.PI - 0.52; player.pitch = -0.18;
+    rumblingPct = 12;
   } else if (coverMode === 'paths') {
     loadChapter(8); elLockPrompt.classList.add('hidden');
     chapterStep = 2; rumblingPct = 80;
