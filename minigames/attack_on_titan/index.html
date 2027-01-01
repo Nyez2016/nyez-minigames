@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ATTACK ON TITAN 3D — Eren Yeager's Life on Paradis Island | NYEZ MINIGAMES</title>
+  <title>ATTACK ON TITAN 3D — Eren Yeager: Birth to Death on Paradis Island | NYEZ MINIGAMES</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -32,7 +32,7 @@
         <span id="hudZone" class="mono accent">SHIGANSHINA</span>
         <span class="sep">|</span>
         <span class="lbl">CHAPTER</span>
-        <span id="hudChapter" class="mono gold">1 / 6</span>
+        <span id="hudChapter" class="mono gold">1 / 10</span>
         <span class="sep">|</span>
         <span class="lbl">TITANS</span>
         <span id="hudTitansLeft" class="mono danger">0</span>
@@ -155,36 +155,40 @@
     <!-- Title / Campaign Briefing Overlay -->
     <section id="titleOverlay" class="overlay">
       <div class="modal-card wide-card">
-        <div class="eyebrow">PARADIS ISLAND OPEN WORLD • EREN YEAGER'S ENTIRE LIFE</div>
+        <div class="eyebrow">PARADIS ISLAND OPEN WORLD • YEAR 835 TO 854</div>
         <h1>ATTACK ON <span>TITAN 3D</span></h1>
         <p class="lead">
-          Explore the entire <strong>Paradis Island</strong> — all 3 concentric Walls (<strong>Wall Sina, Wall Rose &amp; Wall Maria</strong>), Shiganshina, Trost, the <strong>Forest of Giant Trees</strong>, and the <strong>Ocean</strong>. Start as a beginner in Year 845 and play through all 6 chapters of Eren Yeager's life!
+          Live <strong>Eren Yeager's entire life from Birth to Death</strong> across the complete 3D <strong>Paradis Island</strong> (Wall Sina, Wall Rose, Wall Maria, Giant Forest &amp; The Ocean). Grow from a child in Shiganshina into a 104th Cadet, Scout Legend, Season 4 Attack/War Hammer Titan, and through The Rumbling to his final rest beneath the tree on the hill.
         </p>
 
         <div class="chapter-preview-strip">
-          <span>1. Shiganshina Boy</span>
-          <span>2. 104th Cadets</span>
-          <span>3. Battle of Trost</span>
-          <span>4. Giant Forest</span>
-          <span>5. Colossal Boss</span>
-          <span>6. The Ocean</span>
+          <span>1. Birth (835)</span>
+          <span>2. Wall Maria</span>
+          <span>3. 104th Cadets</span>
+          <span>4. Trost</span>
+          <span>5. Giant Forest</span>
+          <span>6. Shiganshina</span>
+          <span>7. The Ocean</span>
+          <span>8. War Hammer</span>
+          <span>9. The Rumbling</span>
+          <span>10. Final Rest (854)</span>
         </div>
 
         <div class="best-row">
           <span>🏆 High Score: <strong id="bestScoreText" class="mono">0</strong></span>
-          <span>📖 Story Progress: <strong id="bestChapText" class="mono">Chapter 1 / 6</strong></span>
+          <span>📖 Life Progress: <strong id="bestChapText" class="mono">Chapter 1 / 10</strong></span>
         </div>
 
         <div class="mode-btns">
-          <button id="btnStartStory" class="btn-primary">📖 START EREN'S LIFE (CHAPTER 1 — BEGINNER)</button>
+          <button id="btnStartStory" class="btn-primary">📖 LIVE EREN'S LIFE (BIRTH → DEATH)</button>
           <button id="btnFreeRoam" class="btn-secondary">🗺 Free Roam Full Island (All Powers)</button>
         </div>
 
         <div class="ctrl-grid">
-          <div><kbd>WASD</kbd> &amp; <kbd>Space</kbd> Run, Jump &amp; Gas Boost</div>
+          <div><kbd>WASD</kbd> &amp; <kbd>Space</kbd> Run, Jump, Gas Boost &amp; Crystal Spikes</div>
           <div><kbd>Hold Shift</kbd> / <kbd>Right-Click</kbd> Twin ODM Grapple (Release = FLING!)</div>
           <div><kbd>Left-Click</kbd> Steel Spin-Slash / Hardened Punch</div>
-          <div><kbd>F</kbd> Attack Titan Transform &bull; <kbd>Tab</kbd> Island Chapters &bull; <kbd>C</kbd> Cam</div>
+          <div><kbd>F</kbd> Attack / Founding Titan &bull; <kbd>Tab</kbd> 10 Chapters &bull; <kbd>C</kbd> Cam</div>
         </div>
       </div>
     </section>
@@ -192,9 +196,9 @@
     <!-- Chapter Select / Fast Travel Modal (Tab) -->
     <section id="chapterModal" class="overlay hidden">
       <div class="modal-card wide-card">
-        <div class="eyebrow">PARADIS ISLAND • EREN YEAGER CHRONICLES</div>
-        <h2>SELECT CHAPTER OR ZONE</h2>
-        <p class="lead">Jump into any chapter of Eren's life or explore the entire island freely.</p>
+        <div class="eyebrow">EREN YEAGER CHRONICLES • BIRTH (835) TO DEATH (854)</div>
+        <h2>SELECT LIFE CHAPTER</h2>
+        <p class="lead">Jump into any chapter of Eren Yeager's life across Paradis Island or explore freely.</p>
         <div id="chapterGrid" class="chapter-grid"></div>
         <div class="mode-btns" style="margin-top:14px;margin-bottom:0;">
           <button id="btnResumePlay" class="btn-primary">▶ Resume Current Chapter</button>
@@ -203,20 +207,22 @@
       </div>
     </section>
 
-    <!-- Victory / Freedom Ending Modal -->
+    <!-- Final Epilogue / Death Beneath the Hilltop Tree Modal -->
     <section id="endOverlay" class="overlay hidden">
-      <div class="modal-card">
-        <div class="eyebrow" id="endEyebrow">EREN YEAGER CHRONICLES COMPLETE</div>
-        <h2 id="endTitle">BEYOND THE WALLS — THE OCEAN</h2>
-        <p id="endSummary" class="lead">You journeyed from a beginner boy inside Shiganshina across Wall Rose, Trost, the Giant Forest, and Wall Maria to stand at the Ocean.</p>
+      <div class="modal-card wide-card">
+        <div class="eyebrow" id="endEyebrow">YEAR 835 – YEAR 854 • EREN YEAGER</div>
+        <h2 id="endTitle">"SEE YOU LATER, EREN..."</h2>
+        <p id="endSummary" class="lead">
+          Beneath the great oak tree on Shiganshina's hill — the very place where his long dream began — Eren Yeager rests at last. The Power of the Titans vanishes from the earth, and Paradis Island lives on in freedom.
+        </p>
         <div class="complete-stats">
+          <div class="cstat"><span>LIFESPAN</span><strong class="mono">835 – 854</strong></div>
           <div class="cstat"><span>TITANS SLAIN</span><strong id="finalKills" class="mono">0</strong></div>
           <div class="cstat"><span>FINAL SCORE</span><strong id="finalScore" class="mono">0</strong></div>
-          <div class="cstat"><span>CHAPTERS</span><strong id="finalWave" class="mono">6 / 6</strong></div>
         </div>
         <div class="mode-btns">
-          <button id="btnContinueFree" class="btn-primary">🪽 Explore Full Island Free Roam</button>
-          <button id="btnReplayStory" class="btn-secondary">📖 Replay From Chapter 1</button>
+          <button id="btnContinueFree" class="btn-primary">🪽 Explore Paradis Free Roam</button>
+          <button id="btnReplayStory" class="btn-secondary">📖 Reborn in Year 835 (Ch. 1)</button>
         </div>
       </div>
     </section>

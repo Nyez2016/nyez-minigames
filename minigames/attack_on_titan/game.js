@@ -851,6 +851,28 @@
   scene.add(utgardKeep); grappleMeshes.push(utgardKeep);
   registerBoxCollider(228, 85, 24, 24, 28.5);
 
+  // 7. THE ICONIC GREAT TREE ON SHIGANSHINA'S HILL (Birth Dream in Ch. 1 & Eren's Final Rest in Ch. 10!)
+  const HILL_TREE_POS = new THREE.Vector3(-56, 0, 246);
+  const hillTreeGrp = new THREE.Group();
+  hillTreeGrp.position.copy(HILL_TREE_POS);
+  const hillMound = new THREE.Mesh(new THREE.CylinderGeometry(14, 22, 3.2, 16), new THREE.MeshStandardMaterial({ map: grassTex.map, roughness: 0.94 }));
+  hillMound.position.y = 1.2; hillMound.receiveShadow = true;
+  hillTreeGrp.add(hillMound);
+  const greatTrunk = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.5, 16, 10), barkMat);
+  greatTrunk.position.y = 9.5; greatTrunk.castShadow = true; greatTrunk.receiveShadow = true;
+  hillTreeGrp.add(greatTrunk); grappleMeshes.push(greatTrunk);
+  [[0, 19, 0, 8.2], [-5.2, 16.5, 2.4, 5.6], [5.4, 17, -2.2, 5.8], [1.2, 22, -1.6, 5.2]].forEach(([cx, cy, cz, cr]) => {
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), leafMat);
+    crown.scale.set(1.22, 0.78, 1.18); crown.position.set(cx, cy, cz); crown.castShadow = true;
+    hillTreeGrp.add(crown); grappleMeshes.push(crown);
+  });
+  // Peaceful resting stone beneath the Hilltop Tree (revealed in Chapter 10 finale)
+  const restStone = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.55), wallMat);
+  restStone.position.set(2.4, 3.4, 2.2); restStone.rotation.y = 0.5; restStone.visible = false;
+  hillTreeGrp.add(restStone);
+  scene.add(hillTreeGrp);
+  worldAnchors.push(new THREE.Vector3(HILL_TREE_POS.x, 18, HILL_TREE_POS.z));
+
   // Regular European Oak Trees across Towns & Plains
   const townTrees = [
     [-18, 280], [18, 280], [-18, 312], [18, 312], [-18, 176], [18, 176], [-18, 206], [18, 206],
@@ -1174,7 +1196,27 @@
     blade.position.z = -0.68; bg.add(blade);
   });
 
-  // Survey Corps Green Cloak (unlocked in Chapter 3 Scout Regiment!)
+  // Season 4 Adult Eren Black Long Coat & Long Flowing Hair / Man-Bun (Chapters 8-10!)
+  const s4CoatMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.78, envMapIntensity: 0.32 });
+  const s4CoatGroup = new THREE.Group();
+  s4CoatGroup.visible = false;
+  scout.add(s4CoatGroup);
+  const s4CoatUpper = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.72, 0.42), s4CoatMat);
+  s4CoatUpper.position.y = 1.26; s4CoatUpper.castShadow = true; s4CoatGroup.add(s4CoatUpper);
+  const s4CoatTail = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.64, 0.38), s4CoatMat);
+  s4CoatTail.position.set(0, 0.66, 0.04); s4CoatTail.castShadow = true; s4CoatGroup.add(s4CoatTail);
+
+  const s4HairGroup = new THREE.Group();
+  s4HairGroup.visible = false;
+  scout.add(s4HairGroup);
+  const manBun = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), erenHairMat);
+  manBun.position.set(0, 1.92, 0.28); s4HairGroup.add(manBun);
+  [[-0.22, 1.66, -0.05], [0.22, 1.66, -0.05], [-0.15, 1.64, 0.16], [0.15, 1.64, 0.16], [0, 1.62, 0.22]].forEach(([hx, hy, hz]) => {
+    const lock = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.48, 6), erenHairMat);
+    lock.position.set(hx, hy, hz); lock.rotation.x = Math.PI; s4HairGroup.add(lock);
+  });
+
+  // Survey Corps Green Cloak (unlocked in Chapter 4 Scout Regiment!)
   const cloakPivot = new THREE.Group();
   cloakPivot.position.set(0, 1.58, 0.18);
   scout.add(cloakPivot);
@@ -1210,6 +1252,18 @@
   atAbs.position.y = 1.15 * AT_S; atAbs.castShadow = true; atTorso.add(atAbs);
   const atChest = new THREE.Mesh(new THREE.SphereGeometry(1.86 * AT_S, 16, 14), atSkinMat);
   atChest.scale.set(1.24, 1.08, 0.8); atChest.position.y = 3.15 * AT_S; atChest.castShadow = true; atTorso.add(atChest);
+
+  // Founding Titan Glowing Bone Spine & Ribcage Aura (Unlocked in Chapter 9: The Rumbling!)
+  const foundingSpineGrp = new THREE.Group();
+  foundingSpineGrp.visible = false;
+  atTorso.add(foundingSpineGrp);
+  const fBoneMat = new THREE.MeshStandardMaterial({ color: 0xf4eee2, emissive: 0xffc864, emissiveIntensity: 0.45, roughness: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry((2.4 + i * 0.28) * AT_S, 0.18 * AT_S, 8, 18, Math.PI * 1.25), fBoneMat);
+    arc.position.set(0, (4.4 - i * 0.72) * AT_S, 1.1 * AT_S);
+    arc.rotation.y = Math.PI * 0.5;
+    foundingSpineGrp.add(arc);
+  }
   const atNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * AT_S, 0.84 * AT_S, 1.3 * AT_S, 12), atSkinMat);
   atNeck.position.set(0, 4.95 * AT_S, -0.05 * AT_S); atTorso.add(atNeck);
   const atHead = new THREE.Group(); atHead.position.set(0, 5.95 * AT_S, -0.18 * AT_S); atTorso.add(atHead);
@@ -1298,57 +1352,117 @@
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.divideScalar(len));
   }
 
+  // War Hammer Titan Crystal Spikes Pool (Chapter 8+)
+  const crystalSpikes = [];
+  const crystalSpikeMat = new THREE.MeshStandardMaterial({
+    color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.9,
+  });
+  function spawnCrystalSpikes(centerPos) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
+      const dist = 7 + Math.random() * 14;
+      const h = 11 + Math.random() * 9;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(1.6, h, 5), crystalSpikeMat);
+      spike.position.set(centerPos.x + Math.sin(ang) * dist, -h * 0.45, centerPos.z + Math.cos(ang) * dist);
+      spike.rotation.set((Math.random() - 0.5) * 0.35, ang, (Math.random() - 0.5) * 0.35);
+      spike.castShadow = true;
+      scene.add(spike);
+      crystalSpikes.push({ mesh: spike, targetY: h * 0.42, life: 1.75 });
+    }
+  }
+  function updateCrystalSpikes(dt) {
+    for (let i = crystalSpikes.length - 1; i >= 0; i--) {
+      const s = crystalSpikes[i];
+      s.life -= dt;
+      if (s.life > 0.35) s.mesh.position.y = THREE.MathUtils.lerp(s.mesh.position.y, s.targetY, Math.min(1, dt * 16));
+      else s.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * 3.5));
+      if (s.life <= 0) { scene.remove(s.mesh); crystalSpikes.splice(i, 1); }
+    }
+  }
+
   // =========================================================================
-  // 8. EREN YEAGER'S 6-CHAPTER LIFE STORY CAMPAIGN & PROGRESSION SYSTEM
+  // 8. EREN YEAGER'S ENTIRE LIFE (10 CHAPTERS: BIRTH YEAR 835 -> DEATH YEAR 854)
   // =========================================================================
   const CHAPTERS = [
     {
-      id: 1, year: 'YEAR 845 • AGE 10', rank: 'BEGINNER', title: 'Shiganshina Boyhood',
-      zone: 'SHIGANSHINA', tod: 'golden',
+      id: 1, year: 'YEAR 835 • AGE 0–9', rank: 'CHILD OF SHIGANSHINA', title: 'Birth & Childhood Dream',
+      zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
+      spawn: new THREE.Vector3(-14, 0, 284), yaw: 0.78,
+      canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
+      quote: '"March 30, Year 835 — Born into this world. Because I was born... I am free!"',
+      sub: 'Walk up to Shiganshina\'s Hilltop Oak Tree to dream of the world beyond the walls.',
+    },
+    {
+      id: 2, year: 'YEAR 845 • AGE 10', rank: 'SURVIVOR', title: 'Fall of Wall Maria',
+      zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
       spawn: new THREE.Vector3(-12, 0, 286), yaw: 0.9,
-      canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, hasCloak: false,
-      quote: '"Someday I\'ll see the ocean beyond these walls!"',
-      sub: 'Beginner Chapter: Explore Shiganshina & grab your Father\'s Basement Key!',
+      canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
+      quote: '"That day, humanity received a grim reminder..."',
+      sub: 'Grab Grisha\'s Basement Key outside your home & escape the Colossal Titan breach!',
     },
     {
-      id: 2, year: 'YEAR 847 • AGE 12', rank: '104TH CADET', title: '104th Training Corps',
-      zone: 'CADET GROUNDS', tod: 'golden',
+      id: 3, year: 'YEAR 847 • AGE 12', rank: '104TH CADET', title: '104th Training Corps',
+      zone: 'CADET GROUNDS', tod: 'golden', ageStage: 'teen',
       spawn: new THREE.Vector3(120, 0, -45), yaw: Math.PI,
-      canODM: true, canBlade: true, canTitan: false, proODM: false, hardened: false, hasCloak: false,
+      canODM: true, canBlade: true, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: 'UNLOCKED: TWIN ODM GRAPPLE & STEEL BLADES!',
-      sub: 'Hold Shift / Right-Click to grapple & release to FLING through 4 Rings + cut 3 Dummies!',
+      sub: 'Hold Shift / Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!',
     },
     {
-      id: 3, year: 'YEAR 850 • AGE 15', rank: 'SCOUT RECRUIT', title: 'Battle of Trost',
-      zone: 'TROST DISTRICT', tod: 'overcast',
+      id: 4, year: 'YEAR 850 • AGE 15', rank: 'SCOUT RECRUIT', title: 'Battle of Trost',
+      zone: 'TROST DISTRICT', tod: 'overcast', ageStage: 'teen',
       spawn: new THREE.Vector3(0, 18, 168), yaw: Math.PI,
-      canODM: true, canBlade: true, canTitan: true, proODM: false, hardened: false, hasCloak: true,
+      canODM: true, canBlade: true, canTitan: true, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: true,
       quote: '⚡ AWAKENED: 15-METER ATTACK TITAN (PRESS F)!',
       sub: 'Trost is under siege! Slay 4 Titans with ODM Gear or unleash the Attack Titan!',
     },
     {
-      id: 4, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD', title: 'Forest of Giant Trees',
-      zone: 'GIANT FOREST', tod: 'golden',
+      id: 5, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD', title: 'Forest of Giant Trees',
+      zone: 'GIANT FOREST', tod: 'golden', ageStage: 'teen',
       spawn: new THREE.Vector3(-210, 32, 65), yaw: Math.PI,
-      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: false, hasCloak: true,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: true,
       quote: 'UNLOCKED: PRO ODM THRUSTERS (220 KM/H)!',
       sub: '57th Expedition! Swing across the 65m Giant Redwoods & hunt 5 Abnormal Titans!',
     },
     {
-      id: 5, year: 'YEAR 850 • AGE 16', rank: 'HERO OF MARIA', title: 'Return to Shiganshina',
-      zone: 'WALL MARIA', tod: 'crimson',
+      id: 6, year: 'YEAR 850 • AGE 16', rank: 'HERO OF MARIA', title: 'Return to Shiganshina',
+      zone: 'WALL MARIA', tod: 'crimson', ageStage: 'teen',
       spawn: new THREE.Vector3(24, 24, 276), yaw: Math.PI,
-      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, hasCloak: true,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
       quote: 'UNLOCKED: CRYSTAL HARDENED KNUCKLES (2× POWER)!',
-      sub: 'Defeat the towering Colossal Titan Boss & reclaim Wall Maria!',
+      sub: 'Defeat the towering Colossal Titan Boss & reclaim Shiganshina + the Basement!',
     },
     {
-      id: 6, year: 'YEAR 851 • AGE 19', rank: 'FREEDOM', title: 'Beyond the Walls: The Ocean',
-      zone: 'SOUTHERN COAST', tod: 'golden',
+      id: 7, year: 'YEAR 851 • AGE 16', rank: 'SEEKER OF FREEDOM', title: 'Beyond the Walls: The Ocean',
+      zone: 'SOUTHERN COAST', tod: 'golden', ageStage: 'teen',
       spawn: new THREE.Vector3(0, 51, 312), yaw: Math.PI,
-      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, hasCloak: true,
-      quote: '"Beyond the walls... there is the ocean!"',
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
+      quote: '"If we kill all our enemies over there... will we finally be free?"',
       sub: 'Fling off 50m Wall Maria across the plains & reach the Ocean shoreline!',
+    },
+    {
+      id: 8, year: 'YEAR 854 • AGE 19', rank: 'SEASON 4 EREN', title: 'War Hammer Awakening',
+      zone: 'MITRAS ROYAL PLAZA', tod: 'crimson', ageStage: 's4',
+      spawn: new THREE.Vector3(0, 14, 34), yaw: 0,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: false, hasCloak: false,
+      quote: '💎 SEASON 4 EREN • WAR HAMMER CRYSTAL SPIKES UNLOCKED!',
+      sub: 'Transform (F) & press Space to erupt War Hammer Crystal Spikes! Defeat 5 Elite Titans!',
+    },
+    {
+      id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING TITAN', title: 'The Rumbling',
+      zone: 'BEYOND THE WALLS', tod: 'crimson', ageStage: 's4',
+      spawn: new THREE.Vector3(0, 26, 338), yaw: Math.PI,
+      canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: true, hasCloak: false,
+      quote: '👑 THE RUMBLING BEGINS — 22M FOUNDING TITAN UNLEASHED!',
+      sub: 'Press F for Infinite Founding Titan Power! Clash through the final Titan vanguard!',
+    },
+    {
+      id: 10, year: 'YEAR 854 • AGE 19', rank: 'FINAL REST', title: 'The Tree on the Hill',
+      zone: 'SHIGANSHINA HILL', tod: 'golden', ageStage: 's4',
+      spawn: new THREE.Vector3(-12, 0, 286), yaw: 0.72,
+      canODM: true, canBlade: false, canTitan: false, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: false,
+      quote: '"See you later, Eren..." — The Power of the Titans fades forever.',
+      sub: 'Return peacefully to the Great Oak Tree on Shiganshina\'s Hill where your dream began.',
     },
   ];
 
@@ -1404,7 +1518,10 @@
     canTitan: false,
     proODM: false,
     hardened: false,
+    warHammer: false,
+    founding: false,
     hasCloak: false,
+    ageStage: 'child',
   };
 
   let mode = 'title'; // 'title' | 'story' | 'freeroam' | 'over'
@@ -1455,7 +1572,7 @@
   const elEndOverlay = document.getElementById('endOverlay');
 
   document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
-  document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 6`;
+  document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 10`;
 
   function showBanner(main, sub, sec = 2.6) {
     elKillMain.textContent = main;
@@ -1474,9 +1591,19 @@
   }
 
   function syncErenGearVisuals() {
+    // Dynamic Aging 3D Eren Yeager Model: Child (0.78) -> Teen Scout (0.98) -> Season 4 Black Coat Adult (1.07)!
+    const sc = player.ageStage === 'child' ? 0.78 : (player.ageStage === 's4' ? 1.07 : 0.98);
+    scout.scale.setScalar(sc);
+    scTorso.visible = player.ageStage === 'teen';
+    s4CoatGroup.visible = player.ageStage === 's4';
+    s4HairGroup.visible = player.ageStage === 's4';
     odmGearGroup.visible = player.canODM;
     cloakPivot.visible = player.hasCloak;
     basementKey.visible = true;
+    // Founding Titan Bone Spine & Scale (22m towering during The Rumbling!)
+    foundingSpineGrp.visible = player.founding;
+    attackTitan.scale.setScalar(player.founding ? 1.42 : 1.0);
+
     document.getElementById('gasCard').classList.toggle('locked', !player.canODM);
     document.getElementById('bladeCard').classList.toggle('locked', !player.canBlade);
     document.getElementById('titanShiftCard').classList.toggle('locked', !player.canTitan);
@@ -1490,7 +1617,7 @@
     if (ch.id > highestChapter) {
       highestChapter = ch.id;
       try { localStorage.setItem('nyez_aot_best_chap', String(highestChapter)); } catch {}
-      document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 6`;
+      document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 10`;
     }
 
     clearAllTitans();
@@ -1510,7 +1637,10 @@
     player.canTitan = ch.canTitan;
     player.proODM = ch.proODM;
     player.hardened = ch.hardened;
+    player.warHammer = ch.warHammer;
+    player.founding = ch.founding;
     player.hasCloak = ch.hasCloak;
+    player.ageStage = ch.ageStage;
     syncErenGearVisuals();
 
     applyTimeOfDay(ch.tod);
@@ -1521,22 +1651,27 @@
     ringsCollected = 0;
     objBeaconGrp.visible = true;
     keyPropMesh.visible = false;
+    restStone.visible = ch.id === 10;
 
     if (ch.id === 1) {
-      // Chapter 1: Shiganshina Boyhood — Beginner! Grab Basement Key at Yeager Home!
+      // Chapter 1: Birth in Shiganshina (Year 835 -> Age 9) — Walk up to the Hilltop Oak Tree to dream of Freedom!
+      activeObjPos.copy(HILL_TREE_POS);
+      chapterTargetKills = 0;
+    } else if (ch.id === 2) {
+      // Chapter 2: Fall of Wall Maria (Year 845) — Grab Basement Key & Escape Colossal Breach!
       activeObjPos.set(-20, 0, 294);
       keyPropMesh.visible = true;
       chapterTargetKills = 0;
-    } else if (ch.id === 2) {
-      // Chapter 2: 104th Cadets — 4 Aerial ODM Rings + 3 Wooden Training Dummies!
+    } else if (ch.id === 3) {
+      // Chapter 3: 104th Cadets — 4 Aerial ODM Rings + 3 Wooden Dummies!
       spawnTrainingRings();
       spawnTitan('dummy', 108, -38);
       spawnTitan('dummy', 132, -38);
       spawnTitan('dummy', 120, -56);
       chapterTargetKills = 3;
       activeObjPos.copy(trainingRings[0].pos);
-    } else if (ch.id === 3) {
-      // Chapter 3: Battle of Trost — Slay 4 Pure Titans (Attack Titan awakened!)
+    } else if (ch.id === 4) {
+      // Chapter 4: Battle of Trost — Slay 4 Pure Titans (Attack Titan awakened!)
       const tc = new THREE.Vector3(0, 0, 196);
       spawnTitan('pure', -14, 196, tc);
       spawnTitan('pure', 14, 206, tc);
@@ -1544,8 +1679,8 @@
       spawnTitan('pure', 10, 232, tc);
       chapterTargetKills = 4;
       activeObjPos.set(0, 12, 204);
-    } else if (ch.id === 4) {
-      // Chapter 4: Forest of Giant Trees — Hunt 5 Abnormal Titans through 65m redwoods!
+    } else if (ch.id === 5) {
+      // Chapter 5: Forest of Giant Trees — Hunt 5 Abnormal Titans through 65m redwoods!
       const fc = new THREE.Vector3(-210, 0, 105);
       spawnTitan('abnormal', -195, 95, fc);
       spawnTitan('abnormal', -225, 115, fc);
@@ -1554,8 +1689,8 @@
       spawnTitan('abnormal', -180, 122, fc);
       chapterTargetKills = 5;
       activeObjPos.set(-210, 16, 110);
-    } else if (ch.id === 5) {
-      // Chapter 5: Return to Shiganshina — Colossal Titan Boss + 3 Vanguard!
+    } else if (ch.id === 6) {
+      // Chapter 6: Return to Shiganshina — Colossal Titan Boss + 3 Vanguard!
       const sc = new THREE.Vector3(0, 0, 315);
       spawnTitan('colossal', 0, 336, sc);
       spawnTitan('pure', -16, 308, sc);
@@ -1563,11 +1698,37 @@
       spawnTitan('pure', 0, 298, sc);
       chapterTargetKills = 4;
       activeObjPos.set(0, 32, 336);
-    } else if (ch.id === 6) {
-      // Chapter 6: Beyond the Walls — Reach the Ocean Shoreline!
+    } else if (ch.id === 7) {
+      // Chapter 7: Beyond the Walls — Reach the Ocean Shoreline!
       spawnTitan('pure', -14, 375, new THREE.Vector3(0, 0, 380));
       chapterTargetKills = 0;
       activeObjPos.set(0, 0, 434);
+    } else if (ch.id === 8) {
+      // Chapter 8: Season 4 Eren — War Hammer Awakening at Mitras Royal Plaza!
+      const mc = new THREE.Vector3(0, 0, -4);
+      spawnTitan('abnormal', -22, 6, mc);
+      spawnTitan('abnormal', 22, 6, mc);
+      spawnTitan('pure', -16, -24, mc);
+      spawnTitan('pure', 16, -24, mc);
+      spawnTitan('colossal', 0, -34, mc);
+      chapterTargetKills = 5;
+      activeObjPos.set(0, 18, -24);
+    } else if (ch.id === 9) {
+      // Chapter 9: The Rumbling — Colossal Wall Titans + Final Clash on the Southern Plains!
+      const rc = new THREE.Vector3(0, 0, 382);
+      spawnTitan('colossal', -48, 396, new THREE.Vector3(-48, 0, 415));
+      spawnTitan('colossal', 48, 396, new THREE.Vector3(48, 0, 415));
+      spawnTitan('colossal', 0, 392, rc);
+      spawnTitan('abnormal', -20, 368, rc);
+      spawnTitan('abnormal', 20, 368, rc);
+      chapterTargetKills = 3; // Defeat 3 interceptors/Colossals to reach the finale!
+      activeObjPos.set(0, 32, 392);
+    } else if (ch.id === 10) {
+      // Chapter 10: Year 854 — The Tree on the Hill (Eren's Peaceful Final Rest)
+      activeObjPos.copy(HILL_TREE_POS);
+      chapterTargetKills = 0;
+      // Gentle drifting farewell steam fading away across Shiganshina
+      spawnSteam(new THREE.Vector3(0, 14, 320), 18, 30, 10, 6, 0xfff8eb, 4.0);
     }
 
     objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
@@ -1580,7 +1741,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner(`CHAPTER ${ch.id}: ${ch.title.toUpperCase()}`, `${ch.quote} — ${ch.sub}`, 3.8);
+    showBanner(`CHAPTER ${ch.id}: ${ch.title.toUpperCase()}`, `${ch.quote} — ${ch.sub}`, 4.2);
     audio.fanfare();
     try { canvas.requestPointerLock(); } catch {}
   }
@@ -1591,8 +1752,10 @@
     clearTrainingRings();
     player.isTitan = false; attackTitan.visible = false;
     player.canODM = true; player.canBlade = true; player.canTitan = true;
-    player.proODM = true; player.hardened = true; player.hasCloak = true;
+    player.proODM = true; player.hardened = true; player.warHammer = true; player.founding = true; player.hasCloak = true;
+    player.ageStage = 's4';
     player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.shiftGauge = 100;
+    restStone.visible = false;
     syncErenGearVisuals();
 
     player.pos.set(0, 38, 250);
@@ -1600,7 +1763,6 @@
     player.yaw = Math.PI;
     objBeaconGrp.visible = false;
 
-    // Populate the whole Paradis Island with wild Titans across every biome!
     spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 340));
     spawnTitan('pure', -15, 295, new THREE.Vector3(0, 0, 300));
     spawnTitan('pure', 14, 198, new THREE.Vector3(0, 0, 195));
@@ -1617,7 +1779,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner('PARADIS ISLAND — FREE ROAM', 'Explore Mitras, Trost, Giant Forest, Shiganshina & The Ocean!', 3.2);
+    showBanner('PARADIS ISLAND — FREE ROAM', 'All Powers Unlocked (ODM + Attack + War Hammer + Founding Titan)!', 3.4);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -1630,20 +1792,19 @@
     audio.fanfare();
 
     if (curChapterIdx >= CHAPTERS.length - 1) {
-      // Completed Eren's Entire Life — Reached the Ocean!
+      // Completed Eren Yeager's Entire Life (Birth 835 -> Death 854 beneath the Hilltop Tree)
       mode = 'over';
       audio.setGasBoost(0);
       if (document.pointerLockElement === canvas) document.exitPointerLock();
       document.getElementById('finalKills').textContent = String(kills);
       document.getElementById('finalScore').textContent = score.toLocaleString();
-      document.getElementById('finalWave').textContent = '6 / 6';
       elEndOverlay.classList.remove('hidden');
       elLockPrompt.classList.add('hidden');
       return;
     }
 
     const nextCh = CHAPTERS[curChapterIdx + 1];
-    showBanner(`✓ CHAPTER ${curChapterIdx + 1} COMPLETE!`, `Advancing to Chapter ${nextCh.id}: ${nextCh.title}...`, 2.6);
+    showBanner(`✓ CHAPTER ${curChapterIdx + 1} COMPLETE!`, `Next: Chapter ${nextCh.id} — ${nextCh.title} (${nextCh.year})`, 2.6);
     setTimeout(() => {
       if (mode === 'story') loadChapter(curChapterIdx + 1);
     }, 2200);
@@ -1654,71 +1815,73 @@
     const ch = CHAPTERS[curChapterIdx];
 
     if (ch.id === 1) {
+      // Chapter 1: Birth & Childhood Dream — Reach the Hilltop Oak Tree, then return home to Shiganshina!
       if (chapterStep === 0) {
-        // Step 1A: Pick up Grisha's Basement Key outside Yeager Home
+        if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 12) {
+          chapterStep = 1;
+          score += 400;
+          audio.fanfare();
+          activeObjPos.set(-22, 0, 294);
+          objBeaconGrp.position.set(-22, 0, 294);
+          showBanner('"WHY AM I CRYING...?"', 'You woke from a long dream under the tree. Return home to Shiganshina!', 3.8);
+        }
+      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 10) {
+        advanceChapter();
+      }
+    } else if (ch.id === 2) {
+      // Chapter 2: Fall of Wall Maria (Year 845) — Basement Key & Escape North!
+      if (chapterStep === 0) {
         keyPropMesh.rotation.y += dt * 2.5;
         if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 7.5) {
           chapterStep = 1;
           keyPropMesh.visible = false;
-          audio.fanfare();
-          score += 500;
-          // Colossal Titan suddenly appears over Wall Maria South!
+          audio.fanfare(); score += 500;
           spawnTitan('colossal', 0, 342, new THREE.Vector3(0, 0, 342));
-          applyTimeOfDay('crimson');
-          shakeMag = 1.25;
+          applyTimeOfDay('crimson'); shakeMag = 1.25;
           activeObjPos.set(0, 0, 248);
           objBeaconGrp.position.set(0, 0, 248);
           showBanner('⚠️ THE COLOSSAL TITAN APPEARED!', 'Wall Maria is breached! Run NORTH to the Evacuation Gate!', 4.2);
         }
-      } else {
-        // Step 1B: Escape North through Shiganshina to Wall Maria Inner Gate!
-        if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 12) {
-          advanceChapter();
-        }
+      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 12) {
+        advanceChapter();
       }
-    } else if (ch.id === 2) {
-      // Chapter 2: Fly through 4 Aerial ODM Rings + Slice 3 Wooden Training Dummies!
+    } else if (ch.id === 3) {
+      // Chapter 3: 104th Cadets — 4 Aerial ODM Rings + 3 Dummies
       let nextRingPos = null;
       for (const r of trainingRings) {
         if (r.collected) continue;
         r.mesh.rotation.y += dt * 1.8;
         if (!nextRingPos) nextRingPos = r.pos;
         if (player.pos.distanceTo(r.pos) < 6.8) {
-          r.collected = true;
-          r.mesh.visible = false;
-          ringsCollected++;
-          score += 350;
-          audio.reload();
-          spawnSparks(r.pos, 14, 0xfde047);
-          showBanner(`ODM RING ${ringsCollected} / 4!`, 'Nice fling! Keep swinging and slice the 3 Wooden Dummies!');
+          r.collected = true; r.mesh.visible = false; ringsCollected++; score += 350;
+          audio.reload(); spawnSparks(r.pos, 14, 0xfde047);
+          showBanner(`ODM RING ${ringsCollected} / 4!`, 'Great fling! Keep swinging and slice the 3 Wooden Dummies!');
         }
       }
-      if (nextRingPos) {
-        activeObjPos.copy(nextRingPos);
-        objBeaconGrp.position.set(nextRingPos.x, 0, nextRingPos.z);
-      } else {
+      if (nextRingPos) { activeObjPos.copy(nextRingPos); objBeaconGrp.position.set(nextRingPos.x, 0, nextRingPos.z); }
+      else {
         const aliveDummy = titans.find(t => !t.dying);
-        if (aliveDummy) {
-          activeObjPos.copy(aliveDummy.root.position);
-          objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
-        }
+        if (aliveDummy) { activeObjPos.copy(aliveDummy.root.position); objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z); }
       }
-      if (ringsCollected >= 4 && chapterKills >= chapterTargetKills) {
-        advanceChapter();
-      }
-    } else if (ch.id === 3 || ch.id === 4 || ch.id === 5) {
+      if (ringsCollected >= 4 && chapterKills >= chapterTargetKills) advanceChapter();
+    } else if (ch.id === 4 || ch.id === 5 || ch.id === 6 || ch.id === 8 || ch.id === 9) {
       const alive = titans.find(t => !t.dying);
       if (alive) {
         activeObjPos.copy(alive.root.position);
         objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
-      } else if (chapterKills >= chapterTargetKills) {
-        advanceChapter();
       }
-    } else if (ch.id === 6) {
-      // Chapter 6: Reach the Ocean Shoreline at South Coast (z >= 418)!
+      if (chapterKills >= chapterTargetKills || !alive) advanceChapter();
+    } else if (ch.id === 7) {
+      // Chapter 7: Beyond the Walls — Reach The Ocean Shoreline!
       activeObjPos.set(0, 0, 434);
       objBeaconGrp.position.set(0, 0, 434);
-      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 8 && player.pos.z > 320) {
+      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 8 && player.pos.z > 320) advanceChapter();
+    } else if (ch.id === 10) {
+      // Chapter 10: The Tree on the Hill — Eren's Final Rest (Year 854)
+      activeObjPos.copy(HILL_TREE_POS);
+      objBeaconGrp.position.set(HILL_TREE_POS.x, 0, HILL_TREE_POS.z);
+      if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 11) {
+        showBanner('"SEE YOU LATER, EREN..."', 'Beneath the tree on Shiganshina\'s hill, Eren\'s journey ends in peace.', 4.0);
         advanceChapter();
       }
     }
@@ -1946,20 +2109,25 @@
 
   function triggerTitanStomp() {
     if (player.stompCd > 0) return;
-    player.stompCd = 2.5;
-    audio.stomp(0.5); audio.roar(); shakeMag = 1.1;
-    lightningGrp.visible = true; lightningGrp.position.copy(player.pos); lightningT = 0.32;
-    boltLight.intensity = 6; shockRing.scale.setScalar(1.2);
+    player.stompCd = player.founding ? 1.5 : 2.4;
+    audio.stomp(0.5); audio.roar(); shakeMag = 1.15;
+    lightningGrp.visible = true; lightningGrp.position.copy(player.pos); lightningT = 0.35;
+    boltLight.intensity = 7; shockRing.scale.setScalar(1.2);
     spawnSteam(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 22, 12, 6.5, 5, 0xe8dfd2, 1.6);
+    if (player.warHammer) {
+      spawnCrystalSpikes(player.pos);
+      showBanner('💎 WAR HAMMER CRYSTAL SPIKES!', 'Jagged hardened crystal pillars erupt from the earth!');
+    }
+    const radius = player.warHammer ? 36 : 28;
     for (const t of titans) {
       if (t.dying) continue;
-      if (t.root.position.distanceTo(player.pos) < 28) {
+      if (t.root.position.distanceTo(player.pos) < radius) {
         t.staggerT = 4.5;
-        t.hp -= player.hardened ? 140 : 85;
-        spawnSparks(t.root.position.clone().add(new THREE.Vector3(0, 6, 0)), 16, 0x7dd3fc);
+        t.hp -= player.founding ? 220 : (player.warHammer ? 175 : (player.hardened ? 140 : 85));
+        spawnSparks(t.root.position.clone().add(new THREE.Vector3(0, 6, 0)), 18, 0x7dd3fc);
         if (t.hp <= 0) {
           t.dying = true; t.deathT = 0; kills++; chapterKills++; combo++; comboTimer = 7.5;
-          score += 1200 * Math.min(5, combo);
+          score += 1400 * Math.min(5, combo);
         }
       }
     }
@@ -2191,11 +2359,15 @@
       if (lightningT <= 0) lightningGrp.visible = false;
     }
 
-    // --- PLAYABLE 15-METER ATTACK TITAN FORM ---
+    // --- PLAYABLE 15-METER / 22-METER FOUNDING ATTACK TITAN FORM ---
     if (player.isTitan) {
       audio.setGasBoost(0);
-      player.shiftGauge = Math.max(0, player.shiftGauge - dt * 4.5);
-      if (player.shiftGauge <= 0) { triggerTitanTransform(); return; }
+      if (!player.founding) {
+        player.shiftGauge = Math.max(0, player.shiftGauge - dt * 4.5);
+        if (player.shiftGauge <= 0) { triggerTitanTransform(); return; }
+      } else {
+        player.shiftGauge = 100; // Infinite Founding Titan power during The Rumbling!
+      }
 
       const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
       const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -2652,64 +2824,78 @@
 
     // HUD Text & Gauges
     const ch = CHAPTERS[curChapterIdx];
-    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'MASTER SCOUT' : ch.rank;
-    document.getElementById('hudForm').textContent = player.isTitan ? '⚡ ATTACK TITAN' : (player.canODM ? 'SCOUT ODM' : 'ON FOOT');
+    document.getElementById('hudRank').textContent = mode === 'freeroam' ? 'FOUNDING EREN' : ch.rank;
+    document.getElementById('hudForm').textContent = player.isTitan ? (player.founding ? '👑 FOUNDING TITAN' : '⚡ ATTACK TITAN') : (player.canODM ? 'SCOUT ODM' : 'ON FOOT');
     document.getElementById('hudZone').textContent = getZoneName(player.pos.x, player.pos.z);
-    document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREE ROAM' : `${ch.id} / 6`;
+    document.getElementById('hudChapter').textContent = mode === 'freeroam' ? 'FREE ROAM' : `${ch.id} / 10`;
     document.getElementById('hudTitansLeft').textContent = String(titans.filter(t => !t.dying).length);
     document.getElementById('hudScore').textContent = score.toLocaleString();
     document.getElementById('hudSpeed').textContent = String(Math.round(spd * 3.6));
 
     document.getElementById('hudGasVal').textContent = player.canODM ? `${Math.round(player.gas)}%` : 'LOCKED';
     document.getElementById('barGas').style.width = player.canODM ? `${player.gas}%` : '0%';
-    document.getElementById('gasHint').textContent = player.canODM ? 'HOLD SHIFT / R-CLICK GRAPPLE • SPACE BOOST' : 'UNLOCKS IN CHAPTER 2 (104TH CADET)';
+    document.getElementById('gasHint').textContent = player.canODM ? 'HOLD SHIFT / R-CLICK GRAPPLE • SPACE BOOST' : 'UNLOCKS IN CHAPTER 3 (104TH CADET)';
 
     document.getElementById('hudBladeVal').textContent = player.canBlade ? `${Math.round(player.bladeDur)}%` : 'LOCKED';
     document.getElementById('barBlade').style.width = player.canBlade ? `${player.bladeDur}%` : '0%';
     document.getElementById('hudBladeSets').textContent = player.canBlade ? `(×${player.bladeSets})` : '';
-    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK NAPE SLASH • R SWAP BLADES' : 'UNLOCKS IN CHAPTER 2 (104TH CADET)';
+    document.getElementById('bladeHint').textContent = player.canBlade ? 'L-CLICK NAPE SLASH • R SWAP BLADES' : 'UNLOCKS IN CHAPTER 3 (104TH CADET)';
 
     const shiftPct = Math.round(player.shiftGauge);
-    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? `${Math.ceil(player.shiftGauge / 4.5)}s` : `${shiftPct}%`);
+    document.getElementById('hudShiftVal').textContent = !player.canTitan ? 'LOCKED' : (player.isTitan ? (player.founding ? '∞ RUMBLING' : `${Math.ceil(player.shiftGauge / 4.5)}s`) : `${shiftPct}%`);
     document.getElementById('barShift').style.width = player.canTitan ? `${shiftPct}%` : '0%';
     const shiftCard = document.getElementById('titanShiftCard');
     shiftCard.classList.toggle('ready', player.canTitan && !player.isTitan && shiftPct >= 100);
     shiftCard.classList.toggle('active-titan', player.isTitan);
     document.getElementById('shiftHint').innerHTML = !player.canTitan
-      ? 'AWAKENS IN CHAPTER 3 (TROST)'
-      : (player.isTitan ? 'L-CLICK HARDENED PUNCH • <kbd>F</kbd> EJECT' : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE'));
+      ? 'AWAKENS IN CHAPTER 4 (TROST)'
+      : (player.isTitan ? (player.warHammer ? 'L-CLICK PUNCH • SPACE CRYSTAL SPIKES • <kbd>F</kbd> EJECT' : 'L-CLICK PUNCH • SPACE STOMP • <kbd>F</kbd> EJECT') : (shiftPct >= 100 ? '⚡ READY! PRESS <kbd>F</kbd> TO TRANSFORM!' : 'SLAY TITANS TO CHARGE'));
 
-    // Story Objective Card
+    // Story Objective Card (All 10 Chapters: Birth 835 -> Death 854)
     if (mode === 'story') {
-      document.getElementById('objChapterTitle').textContent = `CHAPTER ${ch.id} • ${ch.year}`;
+      document.getElementById('objChapterTitle').textContent = `CHAPTER ${ch.id} / 10 • ${ch.year}`;
       document.getElementById('objTitle').textContent = ch.title;
       const dObj = Math.round(Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z));
       document.getElementById('objDist').textContent = `${dObj}m`;
       if (ch.id === 1) {
         document.getElementById('objDesc').textContent = chapterStep === 0
+          ? 'Born in Shiganshina! Walk to the Great Oak Tree on the hill to dream of freedom.'
+          : 'You woke from a long dream under the tree. Walk back to the Yeager Family Home.';
+        document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Step 1 / 2' : 'Step 2 / 2';
+      } else if (ch.id === 2) {
+        document.getElementById('objDesc').textContent = chapterStep === 0
           ? 'Walk to the golden beacon outside your home to collect Grisha\'s Basement Key.'
           : 'Colossal Titan Breach! Sprint North to the Wall Maria Evacuation Gate!';
         document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Key: 0 / 1' : 'Escape: Reach Gate';
-      } else if (ch.id === 2) {
+      } else if (ch.id === 3) {
         document.getElementById('objDesc').textContent = 'Hold Shift/Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!';
         document.getElementById('objProgress').textContent = `Rings ${ringsCollected}/4 • Dummies ${chapterKills}/3`;
-      } else if (ch.id === 3) {
-        document.getElementById('objDesc').textContent = 'Defend Trost! Slay invading Titans with ODM Gear or press F to transform into the Attack Titan!';
-        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 4) {
-        document.getElementById('objDesc').textContent = 'Swing through the 65m Giant Redwood Forest & defeat the Abnormal Titan ambush!';
+        document.getElementById('objDesc').textContent = 'Defend Trost! Slay invading Titans with ODM Gear or press F to unleash the Attack Titan!';
         document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 5) {
-        document.getElementById('objDesc').textContent = 'Battle the 35m Colossal Titan Boss & its vanguard to reclaim Wall Maria!';
+        document.getElementById('objDesc').textContent = 'Swing through the 65m Giant Redwood Forest & hunt the Abnormal Titan ambush!';
+        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
+      } else if (ch.id === 6) {
+        document.getElementById('objDesc').textContent = 'Battle the 35m Colossal Titan Boss & its vanguard to reclaim Shiganshina!';
         document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
-      } else {
+      } else if (ch.id === 7) {
         document.getElementById('objDesc').textContent = 'Fling off 50m Wall Maria South across the open plains and reach The Ocean Shoreline!';
         document.getElementById('objProgress').textContent = 'Goal: Reach The Ocean';
+      } else if (ch.id === 8) {
+        document.getElementById('objDesc').textContent = 'Season 4 Eren! Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Titans!';
+        document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
+      } else if (ch.id === 9) {
+        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 22m Founding Titan & defeat the final Colossal Titan vanguard!';
+        document.getElementById('objProgress').textContent = `Vanguard Defeated: ${chapterKills} / ${chapterTargetKills}`;
+      } else {
+        document.getElementById('objDesc').textContent = 'All Titans are gone. Return peacefully to the Great Oak Tree on Shiganshina\'s Hill.';
+        document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
       }
     } else {
       document.getElementById('objChapterTitle').textContent = 'PARADIS ISLAND • OPEN WORLD';
       document.getElementById('objTitle').textContent = 'Free Roam All 3 Walls & Ocean';
-      document.getElementById('objDesc').textContent = 'Press Tab anytime to jump to any of Eren\'s 6 Life Chapters!';
+      document.getElementById('objDesc').textContent = 'Press Tab anytime to jump to any of Eren\'s 10 Life Chapters (835–854)!';
       document.getElementById('objProgress').textContent = `Titans Slain: ${kills}`;
       document.getElementById('objDist').textContent = getZoneName(player.pos.x, player.pos.z);
     }
@@ -2743,26 +2929,26 @@
     }
     updateTitans(dt);
     updateParticles(rawDt);
+    updateCrystalSpikes(rawDt);
     updateCameraAndHUD(rawDt, elapsed);
 
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
 
-  // Clean verification/preview query hooks (?cover=1 | ?cover=ch1 | ?cover=forest | ?cover=ocean)
+  // Clean verification/preview query hooks (?cover=1 | ?cover=birth | ?cover=rumbling | ?cover=ending)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
-  } else if (coverMode === 'ch1') {
+  } else if (coverMode === 'birth') {
     loadChapter(0); elLockPrompt.classList.add('hidden');
-  } else if (coverMode === 'forest') {
-    loadChapter(3); elLockPrompt.classList.add('hidden');
-    player.pos.set(-210, 34, 72); player.yaw = Math.PI;
-    camera.position.set(-210, 36, 65); camera.lookAt(-210, 34, 120); camera.updateMatrixWorld(true);
-    fireHook('BOTH');
-  } else if (coverMode === 'ocean') {
-    loadChapter(5); elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 28, 365); player.yaw = Math.PI; player.pitch = -0.14;
-    camera.position.set(0, 30, 358); camera.lookAt(0, 12, 440); camera.updateMatrixWorld(true);
+  } else if (coverMode === 'rumbling') {
+    loadChapter(8); elLockPrompt.classList.add('hidden');
+    player.pos.set(0, 0, 344); player.yaw = Math.PI;
+    triggerTitanTransform();
+    triggerTitanStomp();
+  } else if (coverMode === 'ending') {
+    loadChapter(9); elLockPrompt.classList.add('hidden');
+    player.pos.set(-40, 0, 260); player.yaw = 0.72;
   }
 })();

@@ -16,9 +16,9 @@
       categories: ['3d', 'action', 'sim'],
       genre: '3D Realistic Action',
       rating: '99%',
-      tagline: 'Explore ALL of Paradis Island (3 Walls, Giant Forest & Ocean)! Start as beginner Eren Yeager and live all 6 chapters of his life.',
-      description: 'Open-world 3D Paradis Island featuring Wall Sina (Mitras), Wall Rose (Trost & 104th Cadet Grounds), Wall Maria (Shiganshina & Yeager Home), the 65-meter Forest of Giant Trees, Utgard Ruins, and the Southern Ocean. Start as a beginner in Year 845 and progress through all 6 chapters of Eren Yeager\'s life — unlocking Twin ODM Grapple Fling (220 km/h), Ultrahard Blades, the 15-meter Attack Titan, and Crystal Hardened Knuckles!',
-      controls: 'WASD Move • Hold Shift/R-Click ODM Grapple (Release = FLING!) • Space Boost/Stomp • L-Click Slash/Punch • F Attack Titan • Tab Chapters/Map',
+      tagline: 'Live Eren Yeager\'s entire life from Birth (835) to Death (854) across all of Paradis Island — 3 Walls, Giant Forest, Ocean & The Rumbling!',
+      description: 'Open-world 3D Paradis Island featuring Wall Sina (Mitras), Wall Rose (Trost & 104th Cadets), Wall Maria (Shiganshina & Yeager Home), the 65m Giant Forest, and The Ocean. Play all 10 chapters of Eren Yeager\'s life from his Birth in Year 835 through the Fall of Wall Maria, 104th Cadets, Trost, Forest of Giant Trees, The Ocean, Season 4 War Hammer Crystal Spikes, The Rumbling Founding Titan, and his final rest beneath the Hilltop Tree in Year 854!',
+      controls: 'WASD Move • Hold Shift/R-Click ODM Grapple (Release = FLING!) • Space Boost/Crystal Spikes • L-Click Slash/Punch • F Attack/Founding Titan • Tab 10 Chapters',
     },
     {
       id: 'flight_simulator',
