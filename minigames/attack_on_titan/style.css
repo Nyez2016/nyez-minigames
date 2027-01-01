@@ -882,6 +882,42 @@ kbd {
   backdrop-filter: blur(8px);
 }
 .kill-banner { top: 146px !important; }
+
+.mission-prompt {
+  position: absolute;
+  bottom: 246px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 185, 66, 0.28), rgba(16, 22, 32, 0.92));
+  border: 1.5px solid #fde047;
+  color: #fef08a;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(253, 224, 71, 0.3);
+  pointer-events: none;
+}
+#titleOverlay .mode-btns {
+  grid-template-columns: 1fr;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.mission-prompt kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fde047;
+  color: #0b111a;
+  font-weight: 900;
+  margin: 0 3px;
+}
+.chap-btn.cleared {
+  border-color: rgba(34, 211, 138, 0.55);
+  background: rgba(34, 211, 138, 0.1);
+}
 .rumbling-head {
   display: flex;
   justify-content: space-between;

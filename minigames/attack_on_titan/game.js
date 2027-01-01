@@ -3071,11 +3071,74 @@
   let score = 0, kills = 0, combo = 0, comboTimer = 0, hitstopT = 0, shakeMag = 0, bannerTimer = 0;
   let chapterTransitioning = false;
 
-  let bestScore = 0, highestChapter = 1;
+  let bestScore = 0, highestChapter = 0;
+  let completedMissions = new Set();
   try {
     bestScore = Number(localStorage.getItem('nyez_aot_best_score') || 0);
-    highestChapter = Math.max(1, Number(localStorage.getItem('nyez_aot_best_chap') || 1));
+    const savedList = JSON.parse(localStorage.getItem('nyez_aot_done_missions') || '[]');
+    if (Array.isArray(savedList)) savedList.forEach(id => completedMissions.add(Number(id)));
+    highestChapter = completedMissions.size;
   } catch {}
+
+  const elMissionPrompt = document.getElementById('missionPrompt');
+  const elMissionPromptText = document.getElementById('missionPromptText');
+
+  // --- 10 INTERACTIVE 3D IN-WORLD FREESTYLE MISSION BEACONS ACROSS PARADIS ISLAND! ---
+  const MISSION_SPOTS = [
+    { idx: 0, x: -62, z: 386, label: 'M1: CHILDHOOD DREAM' },
+    { idx: 1, x: -16, z: 468, label: 'M2: FALL OF WALL MARIA' },
+    { idx: 2, x: 175, z: -65, label: 'M3: 104TH CADET TRAINING' },
+    { idx: 3, x: 0, z: 286, label: 'M4: TROST 14M BOULDER' },
+    { idx: 4, x: -310, z: 155, label: 'M5: FEMALE TITAN FOREST' },
+    { idx: 5, x: 24, z: 470, label: 'M6: RETURN TO SHIGANSHINA' },
+    { idx: 6, x: 0, z: 514, label: 'M7: BEYOND THE WALLS' },
+    { idx: 7, x: 0, z: 22, label: 'M8: WAR HAMMER RAID' },
+    { idx: 8, x: 0, z: 548, label: 'M9: THE RUMBLING (80%)' },
+    { idx: 9, x: -74, z: 374, label: 'M10: TREE ON THE HILL' },
+  ];
+  const missionMarkers = [];
+  let nearbyMissionIdx = -1;
+  const mBeamGeo = new THREE.CylinderGeometry(1.1, 1.8, 38, 10, 1, true);
+  const mBeamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const mRingGeo = new THREE.TorusGeometry(3.8, 0.26, 8, 24);
+  const mRingMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+  MISSION_SPOTS.forEach(ms => {
+    const grp = new THREE.Group();
+    grp.position.set(ms.x, 0, ms.z);
+    const beam = new THREE.Mesh(mBeamGeo, mBeamMat); beam.position.y = 19; grp.add(beam);
+    const ring = new THREE.Mesh(mRingGeo, mRingMat); ring.rotation.x = Math.PI * 0.5; ring.position.y = 0.6; grp.add(ring);
+    const sign = makeNameplateSprite(`★ ${ms.label}`, '#fde047');
+    sign.scale.set(6.2, 1.35, 1);
+    sign.position.set(0, 6.2, 0);
+    grp.add(sign);
+    grp.visible = false;
+    scene.add(grp);
+    missionMarkers.push({ ...ms, grp, ring });
+  });
+
+  function updateMissionBeacons(elapsed) {
+    const showInWorld = mode === 'freeroam';
+    nearbyMissionIdx = -1;
+    let bestD = 18;
+    for (let i = 0; i < missionMarkers.length; i++) {
+      const mm = missionMarkers[i];
+      mm.grp.visible = showInWorld;
+      if (!showInWorld) continue;
+      mm.ring.scale.setScalar(0.92 + Math.sin(elapsed * 3.5 + i) * 0.12);
+      const d = Math.hypot(player.pos.x - mm.x, player.pos.z - mm.z);
+      if (d < bestD) { bestD = d; nearbyMissionIdx = mm.idx; }
+    }
+    if (elMissionPrompt) {
+      if (showInWorld && nearbyMissionIdx >= 0) {
+        const ch = CHAPTERS[nearbyMissionIdx];
+        elMissionPrompt.classList.remove('hidden');
+        elMissionPromptText.innerHTML = `📋 Press <kbd>V</kbd> to Start Mission ${ch.id}: ${ch.title}`;
+      } else {
+        elMissionPrompt.classList.add('hidden');
+      }
+    }
+  }
 
   // DOM Elements
   const elHudTop = document.getElementById('hudTop');
@@ -3108,7 +3171,7 @@
   const elEndOverlay = document.getElementById('endOverlay');
 
   document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
-  document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 10`;
+  document.getElementById('bestChapText').textContent = `${completedMissions.size} / 10`;
 
   function showBanner(main, sub, sec = 2.6) {
     elKillMain.textContent = main;
@@ -3145,7 +3208,7 @@
     document.getElementById('titanShiftCard').classList.toggle('locked', !player.canTitan);
   }
 
-  function loadChapter(idx) {
+  function loadChapter(idx, teleportToStart = true) {
     chapterTransitioning = false;
     carryingBoulder = false;
     trostBoulder.visible = false;
@@ -3153,11 +3216,6 @@
     curChapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
     const ch = CHAPTERS[curChapterIdx];
     mode = 'story';
-    if (ch.id > highestChapter) {
-      highestChapter = ch.id;
-      try { localStorage.setItem('nyez_aot_best_chap', String(highestChapter)); } catch {}
-      document.getElementById('bestChapText').textContent = `Chapter ${highestChapter} / 10`;
-    }
 
     clearAllTitans();
     clearTrainingRings();
@@ -3170,19 +3228,21 @@
     foundingTitan.visible = false;
     lightningGrp.visible = false; lightningT = 0;
     player.hookL = null; player.hookR = null;
-    player.pos.copy(ch.spawn);
+    if (teleportToStart) {
+      player.pos.copy(ch.spawn);
+      player.yaw = ch.yaw;
+      player.pitch = -0.05;
+    }
     player.vel.set(0, 0, 0);
-    player.yaw = ch.yaw;
-    player.pitch = -0.05;
     player.hp = 100; player.gas = 100; player.bladeDur = 100; player.bladeSets = 4; player.spears = 6; player.shiftGauge = 100;
 
-    // Freestyle-friendly missions: keep full movie gear unlocked unless playing Child Eren Missions 1–2!
-    player.canODM = ch.id <= 2 ? false : true;
-    player.canBlade = ch.id <= 2 ? false : true;
-    player.canTitan = ch.id <= 3 ? false : true;
+    // MISSIONS LIVE INSIDE FREESTYLE: Keep ALL Movie Gear & Titan Powers unlocked in every mission!
+    player.canODM = true;
+    player.canBlade = true;
+    player.canTitan = true;
     player.proODM = true;
-    player.hardened = ch.hardened || ch.id >= 6;
-    player.warHammer = ch.warHammer || ch.id >= 8;
+    player.hardened = true;
+    player.warHammer = true;
     player.founding = ch.founding;
     player.hasCloak = ch.hasCloak;
     player.ageStage = ch.ageStage;
@@ -3330,9 +3390,27 @@
     try { canvas.requestPointerLock(); } catch {}
   }
 
+  function cancelMissionToFreestyle() {
+    mode = 'freeroam';
+    carryingBoulder = false;
+    objBeaconGrp.visible = false;
+    keyPropMesh.visible = false;
+    pathsTreeGrp.visible = false;
+    freedomBirdGrp.visible = false;
+    applyTimeOfDay('golden');
+    elChapterModal.classList.add('hidden');
+    showBanner('🪽 BACK IN FREESTYLE EXPLORATION', 'Walk to any glowing ★ Mission Beacon (V) or press Tab to accept another Mission!', 3.2);
+    try { canvas.requestPointerLock(); } catch {}
+  }
+
   function advanceChapter() {
     if (chapterTransitioning) return;
     chapterTransitioning = true;
+    const doneCh = CHAPTERS[curChapterIdx];
+    completedMissions.add(doneCh.id);
+    try { localStorage.setItem('nyez_aot_done_missions', JSON.stringify([...completedMissions])); } catch {}
+    document.getElementById('bestChapText').textContent = `${completedMissions.size} / 10`;
+
     score += 2000;
     if (score > bestScore) { bestScore = score; try { localStorage.setItem('nyez_aot_best_score', String(bestScore)); } catch {} }
     document.getElementById('bestScoreText').textContent = bestScore.toLocaleString();
@@ -3349,11 +3427,19 @@
       return;
     }
 
+    // Seamlessly return to Freestyle Open World right where you are so you can roam OR pick the next Mission!
+    mode = 'freeroam';
+    carryingBoulder = false;
+    objBeaconGrp.visible = false;
+    keyPropMesh.visible = false;
+    player.ageStage = 's4'; player.hasCloak = true; syncErenGearVisuals();
     const nextCh = CHAPTERS[curChapterIdx + 1];
-    showBanner(`✓ CHAPTER ${curChapterIdx + 1} COMPLETE!`, `Next: Chapter ${nextCh.id} — ${nextCh.title} (${nextCh.year})`, 2.6);
-    setTimeout(() => {
-      if (mode === 'story') loadChapter(curChapterIdx + 1);
-    }, 2200);
+    showBanner(
+      `✅ MISSION ${doneCh.id} CLEARED! (+2,000 PTS)`,
+      `Now in Freestyle! Walk to any ★ Beacon (V) or press Tab for Mission ${nextCh.id}: ${nextCh.title}!`,
+      4.4
+    );
+    chapterTransitioning = false;
   }
 
   function updateStoryObjectives(dt) {
@@ -3557,14 +3643,16 @@
     const grid = document.getElementById('chapterGrid');
     grid.innerHTML = '';
     CHAPTERS.forEach((ch, idx) => {
+      const cleared = completedMissions.has(ch.id);
+      const isActive = mode === 'story' && curChapterIdx === idx;
       const btn = document.createElement('button');
-      btn.className = `chap-btn ${mode === 'story' && curChapterIdx === idx ? 'active' : ''}`;
+      btn.className = `chap-btn ${isActive ? 'active' : (cleared ? 'cleared' : '')}`;
       btn.innerHTML = `
-        <div class="chap-btn-top"><span>CHAPTER ${ch.id} • ${ch.rank}</span><span>${ch.zone}</span></div>
+        <div class="chap-btn-top"><span>${cleared ? '✅ ' : '★ '}MISSION ${ch.id} • ${ch.rank}</span><span>${ch.zone}</span></div>
         <div class="chap-btn-title">${ch.title}</div>
-        <div class="chap-btn-sub">${ch.year}</div>
+        <div class="chap-btn-sub">${ch.year}${isActive ? ' • ACTIVE' : (cleared ? ' • CLEARED' : '')}</div>
       `;
-      btn.onclick = () => loadChapter(idx);
+      btn.onclick = () => loadChapter(idx, true);
       grid.appendChild(btn);
     });
   }
@@ -3883,6 +3971,7 @@
     if (e.code === 'KeyG' && !e.repeat) triggerTitanTransform(true);
     if (e.code === 'KeyT' && !e.repeat) fireThunderSpear();
     if (e.code === 'KeyH' && !e.repeat) toggleHorse();
+    if (e.code === 'KeyV' && !e.repeat && mode === 'freeroam' && nearbyMissionIdx >= 0) loadChapter(nearbyMissionIdx, false);
     if (e.code === 'Digit1' && !e.repeat) fireSignalFlare(0x22ff88, 'GREEN EXPEDITION');
     if (e.code === 'Digit2' && !e.repeat) fireSignalFlare(0xff3b3b, 'RED TITAN ALERT');
     if (e.code === 'KeyX' && !e.repeat) fireWallCannon();
@@ -3951,16 +4040,16 @@
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', fn);
   }
-  bindBtn('btnStartStory', () => loadChapter(0));
-  bindBtn('btnDeploy', () => loadChapter(0));
+  bindBtn('btnStartStory', startFreeRoamIsland);
+  bindBtn('btnDeploy', startFreeRoamIsland);
   bindBtn('btnFreeRoam', startFreeRoamIsland);
   bindBtn('btnFreeSwing', startFreeRoamIsland);
   bindBtn('btnChapters', toggleChapterModal);
   bindBtn('btnResumePlay', toggleChapterModal);
-  bindBtn('btnSwitchFreeRoam', startFreeRoamIsland);
+  bindBtn('btnSwitchFreeRoam', cancelMissionToFreestyle);
   bindBtn('btnContinueFree', startFreeRoamIsland);
-  bindBtn('btnReplayStory', () => loadChapter(0));
-  bindBtn('btnRetry', () => loadChapter(0));
+  bindBtn('btnReplayStory', () => loadChapter(0, true));
+  bindBtn('btnRetry', startFreeRoamIsland);
   bindBtn('btnCam', toggleCam);
   bindBtn('btnMute', toggleMute);
   bindBtn('btnRepairWalls', () => { repairAllWalls(); toggleChapterModal(); });
@@ -4098,8 +4187,15 @@
       mmCtx.fill();
     }
 
-    // Gold Objective Star
-    if (mode === 'story' && objBeaconGrp.visible) {
+    // Gold In-World Mission Pins (Freestyle) OR Active Objective Star!
+    if (mode === 'freeroam') {
+      for (const mm of missionMarkers) {
+        mmCtx.fillStyle = completedMissions.has(mm.idx + 1) ? '#34d399' : '#fde047';
+        mmCtx.beginPath();
+        mmCtx.arc(cx + mm.x * sc, cy + mm.z * sc, 2.8, 0, Math.PI * 2);
+        mmCtx.fill();
+      }
+    } else if (mode === 'story' && objBeaconGrp.visible) {
       mmCtx.fillStyle = '#fde047';
       mmCtx.beginPath();
       mmCtx.arc(cx + activeObjPos.x * sc, cy + activeObjPos.z * sc, 4.5, 0, Math.PI * 2);
@@ -4934,9 +5030,11 @@
         document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
       }
     } else {
-      document.getElementById('objChapterTitle').textContent = 'PARADIS ISLAND • FREESTYLE SANDBOX';
-      document.getElementById('objTitle').textContent = 'Explore Freely • All 9 Titan Types Live';
-      document.getElementById('objDesc').textContent = 'Press Tab anytime to accept any of 10 Missions, spawn any Titan, or repair broken walls!';
+      document.getElementById('objChapterTitle').textContent = `FREESTYLE • ${completedMissions.size} / 10 MISSIONS CLEARED`;
+      document.getElementById('objTitle').textContent = nearbyMissionIdx >= 0 ? `★ ${CHAPTERS[nearbyMissionIdx].title}` : 'Paradis Island Open World';
+      document.getElementById('objDesc').textContent = nearbyMissionIdx >= 0
+        ? `Press V right now to accept Mission ${CHAPTERS[nearbyMissionIdx].id} right inside Freestyle!`
+        : 'Walk/swing to any glowing ★ Mission Beacon (V) across Paradis Island or press Tab for Missions & Titans!';
       document.getElementById('objProgress').textContent = `Titans Slain: ${kills} • Breaches: ${wallBreaches.length}`;
       document.getElementById('objDist').textContent = getZoneName(player.pos.x, player.pos.z);
     }
@@ -4973,6 +5071,7 @@
     if (mode === 'story' || mode === 'freeroam') {
       updatePlayer(dt, elapsed);
       updateStoryObjectives(dt);
+      updateMissionBeacons(elapsed);
     }
     updateNpcs(rawDt, elapsed);
     updateTitans(dt);
@@ -5020,6 +5119,9 @@
     activeObjPos.set(0, 0, 1268); objBeaconGrp.position.set(0, 0, 1268);
     const wrap = document.getElementById('rumblingBarWrap'); if (wrap) wrap.classList.add('hidden');
     showBanner('🌌 THE PATHS — EREN & ARMIN\'S FINAL FAREWELL', '"80% of humanity is gone... You will be the heroes who saved the remaining 20%."', 6.0);
+  } else if (coverMode === 'freestyle') {
+    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
+    player.pos.set(-10, 0, 462); player.vel.set(0, 0, 0); player.yaw = 0.65; player.pitch = 0.04;
   } else if (coverMode === 'breach') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
     player.pos.set(0, 16, 468); player.vel.set(0, 0, 0); player.yaw = Math.PI; player.pitch = 0.04;

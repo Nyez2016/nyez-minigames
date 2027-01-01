@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>ATTACK ON TITAN 3D — Eren Yeager: Birth to Death on Paradis Island | NYEZ MINIGAMES</title>
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
 </head>
 <body>
   <div id="game-wrap">
@@ -124,6 +124,11 @@
       <div id="npcQuote" class="npc-quote">"Eren, if we don't fight, we can't win."</div>
     </div>
 
+    <!-- In-World Freestyle Mission Start Prompt -->
+    <div id="missionPrompt" class="mission-prompt hidden">
+      <span id="missionPromptText">📋 Press <kbd>V</kbd> to Start Mission 2: Fall of Wall Maria</span>
+    </div>
+
     <!-- Bottom ODM Gear & Titan Shifter Instruments -->
     <div id="hudBottom" class="hud-bottom hidden">
       <div class="odm-card" id="gasCard">
@@ -165,9 +170,8 @@
         <span><kbd>L-Click</kbd> Slash/Punch</span>
         <span><kbd>T</kbd> Thunder Spear</span>
         <span><kbd>H</kbd> Warhorse</span>
-        <span><kbd>1</kbd>/<kbd>2</kbd> Flares</span>
-        <span><kbd>F</kbd> 15m Attack</span>
-        <span><kbd>G</kbd> 110m Founding</span>
+        <span><kbd>F</kbd>/<kbd>G</kbd> Attack/Founding</span>
+        <span><kbd>V</kbd> Start Nearby Mission</span>
         <span><kbd>Tab</kbd> Missions &amp; Titans</span>
       </div>
     </div>
@@ -177,13 +181,13 @@
       <span>🎯 Click anywhere on screen to lock mouse look &amp; explore Paradis Island</span>
     </div>
 
-    <!-- Title / Freestyle & Missions Briefing Overlay -->
+    <!-- Unified Freestyle + In-World Missions Title Overlay -->
     <section id="titleOverlay" class="overlay">
       <div class="modal-card wide-card">
-        <div class="eyebrow">PARADIS ISLAND FREESTYLE SANDBOX + 10 STORY MISSIONS</div>
+        <div class="eyebrow">PARADIS ISLAND OPEN-WORLD FREESTYLE • ALL 10 MISSIONS INSIDE</div>
         <h1>ATTACK ON <span>TITAN 3D</span></h1>
         <p class="lead">
-          Roam the entire 1:1 movie-scale <strong>Paradis Island</strong> (all 12 protruding 50m wall districts + outer biomes) in <strong>Freestyle Open World</strong> with ALL Movie Gear — <strong>Twin ODM Gear, Thunder Spears, Warhorse, Signal Flares, 15m Attack Titan &amp; 110m Skeletal Founding Titan</strong> — battle <strong>ALL 9 Titan Shifters</strong> with realtime wall-breaking attacks, and launch any of the <strong>10 Canon Story Missions</strong> anytime!
+          Explore the entire 1:1 movie-scale <strong>Paradis Island</strong> in <strong>Freestyle Open World</strong> with ALL Movie Gear unlocked from the start — <strong>Twin ODM Gear, Thunder Spears, Warhorse, Signal Flares, 15m Attack Titan &amp; 110m Skeletal Founding Titan</strong>. Walk up to glowing <strong>Mission Beacons</strong> anywhere on the island (press <kbd>V</kbd>) or open the <strong>Missions Board (<kbd>Tab</kbd>)</strong> to play all 10 canon events — including <strong>The Rumbling (28 Wall Titans → 80% → Fort Salta → The Paths!)</strong> — right inside Freestyle!
         </p>
 
         <div class="chapter-preview-strip">
@@ -200,19 +204,18 @@
 
         <div class="best-row">
           <span>🏆 High Score: <strong id="bestScoreText" class="mono">0</strong></span>
-          <span>📋 Missions Cleared: <strong id="bestChapText" class="mono">0 / 10</strong></span>
+          <span>✅ Missions Cleared: <strong id="bestChapText" class="mono">0 / 10</strong></span>
         </div>
 
         <div class="mode-btns">
-          <button id="btnFreeRoam" class="btn-primary">🪽 PLAY FREESTYLE (FULL ISLAND + ALL POWERS)</button>
-          <button id="btnStartStory" class="btn-secondary">📋 START MISSION 1 (EREN'S STORY)</button>
+          <button id="btnFreeRoam" class="btn-primary">▶ PLAY FREESTYLE (FULL ISLAND + ALL 10 MISSIONS)</button>
         </div>
 
         <div class="ctrl-grid">
           <div><kbd>Hold Shift</kbd> / <kbd>R-Click</kbd> ODM Grapple (Release = FLING!)</div>
           <div><kbd>L-Click</kbd> Slash/Punch &bull; <kbd>T</kbd> Thunder Spear &bull; <kbd>H</kbd> Horse</div>
-          <div><kbd>F</kbd> 15m Attack Titan &bull; <kbd>G</kbd> 110m Founding &bull; <kbd>1</kbd>/<kbd>2</kbd> Flares</div>
-          <div><kbd>Tab</kbd> Missions Board &amp; Spawn Any Titan Type &bull; <kbd>C</kbd> Cam</div>
+          <div><kbd>F</kbd> 15m Attack &bull; <kbd>G</kbd> 110m Founding &bull; <kbd>1</kbd>/<kbd>2</kbd> Flares</div>
+          <div><kbd>V</kbd> Start In-World Mission &bull; <kbd>Tab</kbd> Missions Board &amp; Spawn Titans</div>
         </div>
       </div>
     </section>
@@ -220,9 +223,9 @@
     <!-- Missions Board & Titan Spawner Modal (Tab) -->
     <section id="chapterModal" class="overlay hidden">
       <div class="modal-card wide-card">
-        <div class="eyebrow">PARADIS FREESTYLE COMMAND • MISSIONS &amp; ALL 9 TITAN TYPES</div>
-        <h2>MISSIONS BOARD &amp; TITAN SPAWNER</h2>
-        <p class="lead">Accept any canon Attack on Titan mission anytime while exploring freely, or spawn any of the 9 Titan Shifters right ahead of you!</p>
+        <div class="eyebrow">FREESTYLE MISSIONS BOARD • WALK TO BEACONS OR ACCEPT HERE</div>
+        <h2>MISSIONS &amp; TITAN SPAWNER</h2>
+        <p class="lead">All 10 canon AoT Missions live directly inside Freestyle — accept any mission below (or walk to its golden beacon on the island), keep ALL your gear, or spawn any of the 9 Titan Types!</p>
         <div id="chapterGrid" class="chapter-grid"></div>
         <div class="spawner-bar">
           <span class="spawner-lbl">⚡ SPAWN TITAN AHEAD:</span>
@@ -239,8 +242,8 @@
           <button id="btnRepairWalls" class="spawn-btn repair-btn">🧱 Repair Walls</button>
         </div>
         <div class="mode-btns" style="margin-top:12px;margin-bottom:0;">
-          <button id="btnResumePlay" class="btn-primary">▶ Resume Playing</button>
-          <button id="btnSwitchFreeRoam" class="btn-secondary">🪽 Return to Freestyle (Clear Mission)</button>
+          <button id="btnResumePlay" class="btn-primary">▶ Resume Freestyle</button>
+          <button id="btnSwitchFreeRoam" class="btn-secondary">✕ Cancel Active Mission (Keep Exploring)</button>
         </div>
       </div>
     </section>
@@ -267,6 +270,6 @@
   </div>
 
   <script src="../arcade_shared/vendor/three.min.js"></script>
-  <script src="game.js?v=20"></script>
+  <script src="game.js?v=21"></script>
 </body>
 </html>
