@@ -258,3 +258,196 @@ html, body {
   .arc-title { display: none; }
   .arc-top { padding: 0 10px; }
 }
+
+/* ============================================================
+   SHARED GAMEPLAY MOTION & FEEDBACK ANIMATIONS
+   ============================================================ */
+.arc-board-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.arc-float-pop {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 25;
+  font-weight: 900;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9), 0 0 18px currentColor;
+  animation: arcFloatUp 880ms cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+
+@keyframes arcFloatUp {
+  0%   { opacity: 0; transform: translate(-50%, -15%) scale(0.6); }
+  18%  { opacity: 1; transform: translate(-50%, -55%) scale(1.14); }
+  75%  { opacity: 1; transform: translate(-50%, -105%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(0.92); }
+}
+
+@keyframes arcStatBump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.3); color: var(--gold); }
+  100% { transform: scale(1); }
+}
+.arc-stat-bump {
+  display: inline-block;
+  animation: arcStatBump 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Gem Cascade: Gravity fall with crisp landing bounce */
+@keyframes arcGemFall {
+  0%   { transform: translateY(var(--drop-y, -60px)); opacity: 0.92; }
+  76%  { transform: translateY(4px) scaleY(0.94) scaleX(1.05); opacity: 1; }
+  90%  { transform: translateY(-3px) scaleY(1.03) scaleX(0.98); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.arc-gem-fall {
+  will-change: transform;
+  animation: arcGemFall var(--drop-dur, 300ms) cubic-bezier(0.32, 0.04, 0.62, 1) both;
+}
+
+/* Gem Cascade: Smooth swap slide */
+@keyframes arcGemSwap {
+  0%   { transform: translate(var(--swap-x, 0px), var(--swap-y, 0px)) scale(1.08); z-index: 4; }
+  100% { transform: translate(0, 0) scale(1); z-index: 1; }
+}
+.arc-gem-swap {
+  will-change: transform;
+  animation: arcGemSwap 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gem Cascade: Rejected swap bounce-back */
+@keyframes arcGemBadSwap {
+  0%   { transform: translate(0, 0); }
+  38%  { transform: translate(var(--swap-x, 12px), var(--swap-y, 0px)) scale(0.95); }
+  70%  { transform: translate(calc(var(--swap-x, 12px) * -0.18), calc(var(--swap-y, 0px) * -0.18)); }
+  100% { transform: translate(0, 0); }
+}
+.arc-gem-bad-swap {
+  will-change: transform;
+  animation: arcGemBadSwap 260ms ease-in-out both;
+}
+
+/* Gem Cascade: Match pop / burst */
+@keyframes arcGemPop {
+  0%   { transform: scale(1); filter: brightness(1); opacity: 1; }
+  35%  { transform: scale(1.26); filter: brightness(1.9) drop-shadow(0 0 10px #ffd166); opacity: 1; }
+  100% { transform: scale(0.08) rotate(14deg); filter: brightness(2.2); opacity: 0; }
+}
+.arc-gem-pop {
+  will-change: transform, opacity;
+  animation: arcGemPop 245ms cubic-bezier(0.36, 0, 0.66, -0.3) forwards;
+}
+
+/* Connect 4: Vertical disc drop with gravity bounce */
+@keyframes arcDiscDrop {
+  0%   { transform: translateY(var(--drop-y, -320px)); }
+  72%  { transform: translateY(3px) scaleY(0.94) scaleX(1.05); }
+  84%  { transform: translateY(-12px) scaleY(1.03) scaleX(0.98); }
+  94%  { transform: translateY(2px); }
+  100% { transform: translateY(0) scale(1); }
+}
+.arc-disc-drop {
+  will-change: transform;
+  animation: arcDiscDrop var(--drop-dur, 420ms) cubic-bezier(0.35, 0.04, 0.72, 1) both;
+}
+
+/* General tile spawn / piece arrival pop */
+@keyframes arcTilePop {
+  0%   { transform: scale(0.32); opacity: 0.25; }
+  65%  { transform: scale(1.13); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.arc-tile-pop {
+  will-change: transform;
+  animation: arcTilePop 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 2048 tile merge celebration */
+@keyframes arcTileMerge {
+  0%   { transform: scale(0.88); }
+  45%  { transform: scale(1.22); box-shadow: 0 0 22px rgba(255, 209, 102, 0.75); }
+  100% { transform: scale(1); }
+}
+.arc-tile-merge {
+  will-change: transform;
+  animation: arcTileMerge 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 2048 directional board nudge */
+@keyframes arcBoardNudge {
+  0%   { transform: translate(0, 0); }
+  45%  { transform: translate(var(--nudge-x, 0px), var(--nudge-y, 0px)); }
+  100% { transform: translate(0, 0); }
+}
+.arc-board-nudge {
+  animation: arcBoardNudge 150ms ease-out;
+}
+
+/* Card / Word tile 3D flip reveal */
+@keyframes arcCardFlip {
+  0%   { transform: perspective(480px) rotateY(90deg) scale(0.92); opacity: 0.45; }
+  65%  { transform: perspective(480px) rotateY(-8deg) scale(1.04); opacity: 1; }
+  100% { transform: perspective(480px) rotateY(0deg) scale(1); opacity: 1; }
+}
+.arc-card-flip {
+  will-change: transform;
+  animation: arcCardFlip 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Blackjack card deal slide-in */
+@keyframes arcCardDeal {
+  0%   { transform: translate(28px, -26px) rotate(8deg) scale(0.8); opacity: 0; }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+.arc-card-deal {
+  will-change: transform, opacity;
+  animation: arcCardDeal 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Block Blast row/column clear flash */
+@keyframes arcBlastClear {
+  0%   { transform: scale(1); filter: brightness(1); background: #ffd166; }
+  40%  { transform: scale(1.16); filter: brightness(1.85); box-shadow: 0 0 18px #38e8ff; }
+  100% { transform: scale(0.12); opacity: 0; }
+}
+.arc-blast-clear {
+  will-change: transform, opacity;
+  animation: arcBlastClear 260ms ease-out forwards;
+}
+
+/* Invalid move / mismatch / hit shake */
+@keyframes arcShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-6px); }
+  40%      { transform: translateX(6px); }
+  60%      { transform: translateX(-4px); }
+  80%      { transform: translateX(4px); }
+}
+.arc-shake {
+  animation: arcShake 280ms ease-in-out both;
+}
+
+/* Hit explosion burst (Battleship / Chess capture) */
+@keyframes arcHitBurst {
+  0%   { transform: scale(0.65); filter: brightness(2.2); box-shadow: 0 0 24px #ff5d7a; }
+  50%  { transform: scale(1.24); filter: brightness(1.5); box-shadow: 0 0 18px #ffd166; }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.arc-hit-burst {
+  animation: arcHitBurst 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Winning cells / matched pair pulse */
+@keyframes arcWinPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px #ffd166, 0 0 14px rgba(255, 209, 102, 0.7); }
+  50%      { transform: scale(1.09); box-shadow: 0 0 0 3px #ffffff, 0 0 24px rgba(56, 232, 255, 0.95); }
+}
+.arc-win-pulse {
+  animation: arcWinPulse 720ms ease-in-out infinite;
+}

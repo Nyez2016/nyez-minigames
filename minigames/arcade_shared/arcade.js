@@ -154,11 +154,28 @@
       setStat2(v) { stat2.textContent = String(v); },
       setStat3(v) { stat3.textContent = String(v); },
       updateScore(score, lowerIsBetter = false) {
+        const prevTxt = stat1.textContent;
         stat1.textContent = String(score);
+        if (String(score) !== prevTxt && score > 0) {
+          stat1.classList.remove('arc-stat-bump');
+          void stat1.offsetWidth;
+          stat1.classList.add('arc-stat-bump');
+        }
         if (score > 0) {
           const best = store.setBest(cfg.id, score, lowerIsBetter);
           stat2.textContent = String(best);
         }
+      },
+      popText(container, text, color = '#ffd166', xPct = 50, yPct = 45) {
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = 'arc-float-pop';
+        el.style.color = color;
+        el.style.left = `${xPct}%`;
+        el.style.top = `${yPct}%`;
+        el.textContent = text;
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 920);
       },
       showOverlay(title, text, btnText = '▶ Play Again', onBtn = null, eyebrow = null) {
         if (eyebrow) document.getElementById('arcOverEye').textContent = eyebrow;

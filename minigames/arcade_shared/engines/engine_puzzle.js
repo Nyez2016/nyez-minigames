@@ -17,7 +17,7 @@
       { m: [[0, 1, 1], [1, 1, 0]], c: '#00e08a' },
       { m: [[1, 1, 0], [0, 1, 1]], c: '#ff5d7a' },
     ];
-    let board, cur, score, lines, over, acc;
+    let board, cur, score, lines, over, acc, flashRows = [], flashT = 0, popups = [];
     const collide = (m, px, py) => m.some((row, y) => row.some((v, x) => v && (px + x < 0 || px + x >= COLS || py + y >= ROWS || (py + y >= 0 && board[py + y][px + x]))));
     const spawn = () => {
       const s = pick(SHAPES);
@@ -26,18 +26,23 @@
     };
     const lock = () => {
       cur.m.forEach((row, y) => row.forEach((v, x) => { if (v && cur.y + y >= 0) board[cur.y + y][cur.x + x] = cur.c; }));
-      let cleared = 0;
-      for (let r = ROWS - 1; r >= 0; r--) {
-        if (board[r].every(Boolean)) { board.splice(r, 1); board.unshift(Array(COLS).fill(null)); cleared++; r++; }
+      const full = [];
+      for (let r = ROWS - 1; r >= 0; r--) if (board[r].every(Boolean)) full.push(r);
+      if (full.length) {
+        flashRows = full; flashT = 0.24;
+        const pts = [0, 100, 300, 500, 800][full.length] || full.length * 200;
+        const avgY = (full.reduce((a, b) => a + b, 0) / full.length) * T;
+        popups.push({ text: full.length === 4 ? 'TETRIS! +800' : `+${pts}`, y: avgY, life: 0.9, max: 0.9 });
+        sfx.coin();
+      } else {
+        sfx.click();
+        spawn();
       }
-      if (cleared) { lines += cleared; score += [0, 100, 300, 500, 800][cleared]; sh.updateScore(score); sh.setStat3(lines); sfx.coin(); }
-      else sfx.click();
-      spawn();
     };
-    const reset = () => { board = Array.from({ length: ROWS }, () => Array(COLS).fill(null)); score = 0; lines = 0; over = false; acc = 0; sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); spawn(); };
+    const reset = () => { board = Array.from({ length: ROWS }, () => Array(COLS).fill(null)); score = 0; lines = 0; over = false; acc = 0; flashRows = []; flashT = 0; popups = []; sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); spawn(); };
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
-      if (over) return;
+      if (over || flashT > 0) return;
       if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) e.preventDefault();
       if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && !collide(cur.m, cur.x - 1, cur.y)) cur.x--;
       if ((e.code === 'ArrowRight' || e.code === 'KeyD') && !collide(cur.m, cur.x + 1, cur.y)) cur.x++;
@@ -53,23 +58,51 @@
     (function loop(now) {
       const dt = Math.min((now - lt) / 1000, 0.05); lt = now;
       if (!over) {
-        acc += dt;
-        const speed = Math.max(0.12, 0.62 - lines * 0.015);
-        if (acc >= speed) { acc = 0; if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); }
+        if (flashT > 0) {
+          flashT -= dt;
+          if (flashT <= 0) {
+            const cleared = flashRows.length;
+            flashRows.sort((a, b) => a - b).forEach(r => { board.splice(r, 1); board.unshift(Array(COLS).fill(null)); });
+            flashRows = [];
+            lines += cleared; score += [0, 100, 300, 500, 800][cleared] || cleared * 200;
+            sh.updateScore(score); sh.setStat3(lines);
+            spawn();
+          }
+        } else {
+          acc += dt;
+          const speed = Math.max(0.12, 0.62 - lines * 0.015);
+          if (acc >= speed) { acc = 0; if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); }
+        }
       }
       ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, w, h);
       const ox = (w - COLS * T) / 2;
       ctx.strokeStyle = 'rgba(255,255,255,0.06)';
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
         ctx.strokeRect(ox + c * T, r * T, T, T);
-        if (board[r][c]) { ctx.fillStyle = board[r][c]; ctx.fillRect(ox + c * T + 2, r * T + 2, T - 4, T - 4); }
+        if (board[r][c]) {
+          const isFlash = flashT > 0 && flashRows.includes(r);
+          ctx.fillStyle = isFlash ? (Math.floor(flashT * 30) % 2 === 0 ? '#ffffff' : '#38e8ff') : board[r][c];
+          const pad = isFlash ? 1 : 2;
+          ctx.fillRect(ox + c * T + pad, r * T + pad, T - pad * 2, T - pad * 2);
+        }
       }
-      // Ghost piece
-      let gy = cur.y; while (!collide(cur.m, cur.x, gy + 1)) gy++;
-      ctx.globalAlpha = 0.22; ctx.fillStyle = cur.c;
-      cur.m.forEach((row, y) => row.forEach((v, x) => { if (v) ctx.fillRect(ox + (cur.x + x) * T + 2, (gy + y) * T + 2, T - 4, T - 4); }));
-      ctx.globalAlpha = 1;
-      cur.m.forEach((row, y) => row.forEach((v, x) => { if (v) ctx.fillRect(ox + (cur.x + x) * T + 2, (cur.y + y) * T + 2, T - 4, T - 4); }));
+      if (flashT <= 0) {
+        // Ghost piece
+        let gy = cur.y; while (!collide(cur.m, cur.x, gy + 1)) gy++;
+        ctx.globalAlpha = 0.22; ctx.fillStyle = cur.c;
+        cur.m.forEach((row, y) => row.forEach((v, x) => { if (v) ctx.fillRect(ox + (cur.x + x) * T + 2, (gy + y) * T + 2, T - 4, T - 4); }));
+        ctx.globalAlpha = 1;
+        cur.m.forEach((row, y) => row.forEach((v, x) => { if (v) ctx.fillRect(ox + (cur.x + x) * T + 2, (cur.y + y) * T + 2, T - 4, T - 4); }));
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i]; p.life -= dt; p.y -= 42 * dt;
+        if (p.life <= 0) { popups.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+        ctx.font = '900 22px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffd166'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+        ctx.fillText(p.text, w / 2, p.y);
+        ctx.restore();
+      }
       requestAnimationFrame(loop);
     })(lt);
   });
@@ -78,48 +111,98 @@
   A.register('puzzle_2048', () => {
     const sh = A.createShell({ id: 'puzzle_2048', title: 'Neon 2048', genre: 'NUMBER PUZZLE', stat3Label: 'MAX TILE', hint: 'WASD / Arrows Slide & Merge matching tiles to reach 2048!' });
     const dom = sh.makeDomStage();
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
     gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(4,92px);gap:10px;padding:12px;background:#111829;border-radius:16px;border:1px solid rgba(130,185,255,0.22);';
-    dom.appendChild(gridEl);
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
     const PAL = { 0: '#192238', 2: '#1e3a5f', 4: '#0f5278', 8: '#087f8c', 16: '#00a878', 32: '#e07a24', 64: '#e63956', 128: '#9b5de5', 256: '#c77dff', 512: '#f4a261', 1024: '#ffd166', 2048: '#38e8ff' };
-    let b, score;
+    let b, score, spawnKey = null, mergedKeys = new Set();
     const addTile = () => {
       const emp = [];
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!b[r][c]) emp.push([r, c]);
-      if (emp.length) { const [r, c] = pick(emp); b[r][c] = Math.random() < 0.9 ? 2 : 4; }
+      if (emp.length) {
+        const [r, c] = pick(emp);
+        b[r][c] = Math.random() < 0.9 ? 2 : 4;
+        spawnKey = `${r},${c}`;
+      }
     };
     const draw = () => {
       gridEl.innerHTML = '';
       let mx = 0;
-      b.flat().forEach(v => {
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+        const v = b[r][c];
         mx = Math.max(mx, v);
+        const k = `${r},${c}`;
         const d = document.createElement('div');
         d.style.cssText = `height:92px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:${v >= 1024 ? '1.35rem' : '1.7rem'};background:${PAL[v] || '#ff5d7a'};color:${v >= 1024 ? '#08101c' : '#fff'};`;
+        if (k === spawnKey) d.className = 'arc-tile-pop';
+        else if (mergedKeys.has(k)) d.className = 'arc-tile-merge';
         d.textContent = v || '';
         gridEl.appendChild(d);
-      });
+      }
       sh.setStat3(mx);
     };
-    const slide = (arr) => {
+    const slideWithMeta = (arr) => {
       const f = arr.filter(Boolean);
-      for (let i = 0; i < f.length - 1; i++) if (f[i] === f[i + 1]) { f[i] *= 2; score += f[i]; f.splice(i + 1, 1); }
+      const mergedIdx = [];
+      let gain = 0;
+      for (let i = 0; i < f.length - 1; i++) {
+        if (f[i] === f[i + 1]) {
+          f[i] *= 2; score += f[i]; gain += f[i];
+          mergedIdx.push(i);
+          f.splice(i + 1, 1);
+        }
+      }
       while (f.length < 4) f.push(0);
-      return f;
+      return { arr: f, mergedIdx, gain };
     };
     const move = (dir) => {
       const prev = JSON.stringify(b);
-      if (dir === 'L') b = b.map(slide);
-      if (dir === 'R') b = b.map(r => slide([...r].reverse()).reverse());
-      if (dir === 'U' || dir === 'D') {
+      mergedKeys = new Set();
+      let totalGain = 0;
+      if (dir === 'L') {
+        for (let r = 0; r < 4; r++) {
+          const res = slideWithMeta(b[r]);
+          b[r] = res.arr; totalGain += res.gain;
+          res.mergedIdx.forEach(c => mergedKeys.add(`${r},${c}`));
+        }
+      } else if (dir === 'R') {
+        for (let r = 0; r < 4; r++) {
+          const res = slideWithMeta([...b[r]].reverse());
+          b[r] = res.arr.reverse(); totalGain += res.gain;
+          res.mergedIdx.forEach(i => mergedKeys.add(`${r},${3 - i}`));
+        }
+      } else if (dir === 'U' || dir === 'D') {
         for (let c = 0; c < 4; c++) {
-          let col = [b[0][c], b[1][c], b[2][c], b[3][c]];
-          col = dir === 'U' ? slide(col) : slide(col.reverse()).reverse();
-          for (let r = 0; r < 4; r++) b[r][c] = col[r];
+          const col = [b[0][c], b[1][c], b[2][c], b[3][c]];
+          const res = slideWithMeta(dir === 'U' ? col : [...col].reverse());
+          const out = dir === 'U' ? res.arr : res.arr.reverse();
+          for (let r = 0; r < 4; r++) b[r][c] = out[r];
+          totalGain += res.gain;
+          res.mergedIdx.forEach(i => mergedKeys.add(`${dir === 'U' ? i : 3 - i},${c}`));
         }
       }
-      if (JSON.stringify(b) !== prev) { addTile(); sh.updateScore(score); sfx.pop(520); draw(); }
+      if (JSON.stringify(b) !== prev) {
+        addTile();
+        sh.updateScore(score);
+        sfx[totalGain > 0 ? 'coin' : 'pop'](520);
+        const nudge = { L: [-7, 0], R: [7, 0], U: [0, -7], D: [0, 7] }[dir];
+        gridEl.style.setProperty('--nudge-x', `${nudge[0]}px`);
+        gridEl.style.setProperty('--nudge-y', `${nudge[1]}px`);
+        gridEl.classList.remove('arc-board-nudge');
+        void gridEl.offsetWidth;
+        gridEl.classList.add('arc-board-nudge');
+        if (totalGain >= 8) sh.popText(wrap, `+${totalGain}`, '#ffd166', 50, 42);
+        draw();
+      } else {
+        gridEl.classList.remove('arc-shake');
+        void gridEl.offsetWidth;
+        gridEl.classList.add('arc-shake');
+      }
     };
-    const reset = () => { b = Array.from({ length: 4 }, () => [0, 0, 0, 0]); score = 0; addTile(); addTile(); sh.setStat1(0); sh.hideOverlay(); draw(); };
+    const reset = () => { b = Array.from({ length: 4 }, () => [0, 0, 0, 0]); score = 0; spawnKey = null; mergedKeys = new Set(); addTile(); addTile(); sh.setStat1(0); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') move('L');
@@ -251,37 +334,57 @@
   A.register('memory_match', () => {
     const sh = A.createShell({ id: 'memory_match', title: 'Flip Matrix', genre: 'MEMORY PUZZLE', stat3Label: 'MOVES', hint: 'Flip two tiles to find matching pairs • Chain matches for combo points!' });
     const dom = sh.makeDomStage();
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
     gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(4,94px);gap:10px;';
-    dom.appendChild(gridEl);
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
     const ICONS = ['🚀', '💎', '🔥', '⚡', '🐉', '🌙', '🎯', '👑'];
-    let deck, flipped, matched, moves, score, lock;
+    let deck, flipped, matched, moves, score, lock, justFlipped = -1, justMatched = new Set(), mismatchSet = new Set(), animGen = 0;
     const draw = () => {
       gridEl.innerHTML = '';
       deck.forEach((ic, idx) => {
         const up = flipped.includes(idx) || matched.has(idx);
         const b = document.createElement('button');
-        b.style.cssText = `height:94px;border-radius:14px;border:2px solid ${matched.has(idx) ? '#00e08a' : up ? '#38e8ff' : 'rgba(130,185,255,0.22)'};background:${up ? '#182b47' : '#121a2d'};font-size:2.1rem;cursor:pointer;`;
+        b.style.cssText = `height:94px;border-radius:14px;border:2px solid ${matched.has(idx) ? '#00e08a' : mismatchSet.has(idx) ? '#ff5d7a' : up ? '#38e8ff' : 'rgba(130,185,255,0.22)'};background:${up ? '#182b47' : '#121a2d'};font-size:2.1rem;cursor:pointer;transition:border-color 0.16s ease,background 0.16s ease;`;
+        if (idx === justFlipped) b.className = 'arc-card-flip';
+        else if (justMatched.has(idx)) b.className = 'arc-tile-merge';
+        else if (mismatchSet.has(idx)) b.className = 'arc-shake';
         b.textContent = up ? ic : '?';
         b.onclick = () => {
           if (lock || up) return;
-          sfx.click(); flipped.push(idx); draw();
+          const gen = animGen;
+          sfx.click(); flipped.push(idx); justFlipped = idx; justMatched = new Set(); mismatchSet = new Set(); draw();
           if (flipped.length === 2) {
             moves++; sh.setStat3(moves); lock = true;
             const [a, c] = flipped;
             if (deck[a] === deck[c]) {
-              matched.add(a); matched.add(c); score += 50; sh.updateScore(score); sfx.coin();
-              flipped = []; lock = false; draw();
-              if (matched.size === deck.length) { sfx.win(); sh.showOverlay('MATRIX COMPLETE!', `Cleared in ${moves} moves · Score: ${score}`, '▶ Play Again', reset); }
+              setTimeout(() => {
+                if (gen !== animGen) return;
+                matched.add(a); matched.add(c); score += 50; sh.updateScore(score); sfx.coin();
+                justFlipped = -1; justMatched = new Set([a, c]); flipped = []; lock = false; draw();
+                sh.popText(wrap, 'MATCH! +50', '#00e08a', 50, 45);
+                if (matched.size === deck.length) {
+                  setTimeout(() => { if (gen !== animGen) return; sfx.win(); sh.showOverlay('MATRIX COMPLETE!', `Cleared in ${moves} moves · Score: ${score}`, '▶ Play Again', reset); }, 320);
+                }
+              }, 240);
             } else {
-              setTimeout(() => { flipped = []; lock = false; draw(); }, 650);
+              setTimeout(() => {
+                if (gen !== animGen) return;
+                justFlipped = -1; mismatchSet = new Set([a, c]); sfx.bounce(220); draw();
+              }, 280);
+              setTimeout(() => {
+                if (gen !== animGen) return;
+                flipped = []; mismatchSet = new Set(); lock = false; draw();
+              }, 700);
             }
           }
         };
         gridEl.appendChild(b);
       });
     };
-    const reset = () => { deck = [...ICONS, ...ICONS].sort(() => Math.random() - 0.5); flipped = []; matched = new Set(); moves = 0; score = 0; lock = false; sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); draw(); };
+    const reset = () => { animGen++; deck = [...ICONS, ...ICONS].sort(() => Math.random() - 0.5); flipped = []; matched = new Set(); justFlipped = -1; justMatched = new Set(); mismatchSet = new Set(); moves = 0; score = 0; lock = false; sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     reset();
   });
@@ -373,20 +476,31 @@
     const kbEl = document.createElement('div');
     kbEl.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;';
     dom.append(boardEl, kbEl);
-    let secret, rows, cur, streak = 0, over;
+    let secret, rows, cur, streak = 0, over, lastTyped = null, revealRow = -1, shakeRow = -1, animGen = 0;
     const submit = () => {
-      if (over || cur.length < 5) return;
+      if (over) return;
+      if (cur.length < 5) {
+        shakeRow = rows.length; lastTyped = null; revealRow = -1; sfx.bounce(210); draw();
+        return;
+      }
+      const gen = animGen;
+      revealRow = rows.length; shakeRow = -1; lastTyped = null;
       rows.push(cur); cur = ''; sfx.click();
       const last = rows[rows.length - 1];
       draw();
-      if (last === secret) { streak++; sh.updateScore(streak); over = true; sfx.win(); sh.showOverlay('BRILLIANT!', `You guessed ${secret} in ${rows.length}/6!`, '▶ Next Word', reset); }
-      else if (rows.length >= 6) { streak = 0; sh.setStat1(0); over = true; sfx.lose(); sh.showOverlay('OUT OF TRIES', `The word was ${secret}`, '▶ Try Another', reset); }
+      if (last === secret) {
+        streak++; sh.updateScore(streak); over = true;
+        setTimeout(() => { if (gen !== animGen) return; sfx.win(); sh.showOverlay('BRILLIANT!', `You guessed ${secret} in ${rows.length}/6!`, '▶ Next Word', reset); }, 560);
+      } else if (rows.length >= 6) {
+        streak = 0; sh.setStat1(0); over = true;
+        setTimeout(() => { if (gen !== animGen) return; sfx.lose(); sh.showOverlay('OUT OF TRIES', `The word was ${secret}`, '▶ Try Another', reset); }, 560);
+      }
     };
     const typeKey = (k) => {
       if (over) return;
       if (k === 'ENTER') submit();
-      else if (k === 'DEL') { cur = cur.slice(0, -1); draw(); }
-      else if (/^[A-Z]$/.test(k) && cur.length < 5) { cur += k; draw(); }
+      else if (k === 'DEL') { cur = cur.slice(0, -1); lastTyped = null; revealRow = -1; shakeRow = -1; draw(); }
+      else if (/^[A-Z]$/.test(k) && cur.length < 5) { lastTyped = `${rows.length},${cur.length}`; cur += k; revealRow = -1; shakeRow = -1; sfx.click(); draw(); }
     };
     ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((r, ri) => {
       const row = document.createElement('div'); row.className = 'dom-row';
@@ -399,19 +513,22 @@
       boardEl.innerHTML = ''; sh.setStat3(`${rows.length}/6`);
       for (let r = 0; r < 6; r++) {
         const line = document.createElement('div'); line.style.cssText = 'display:grid;grid-template-columns:repeat(5,54px);gap:6px;';
+        if (r === shakeRow) line.className = 'arc-shake';
         const word = r < rows.length ? rows[r] : (r === rows.length ? cur : '');
         for (let c = 0; c < 5; c++) {
           const ch = word[c] || '';
           let bg = '#121a2d';
           if (r < rows.length) bg = ch === secret[c] ? '#059669' : secret.includes(ch) ? '#d97706' : '#1e293b';
           const box = document.createElement('div');
-          box.style.cssText = `display:grid;place-items:center;border-radius:8px;border:2px solid rgba(140,185,255,0.22);background:${bg};font-weight:900;font-size:1.35rem;`;
+          box.style.cssText = `display:grid;place-items:center;border-radius:8px;border:2px solid ${ch ? 'rgba(56,232,255,0.45)' : 'rgba(140,185,255,0.22)'};background:${bg};font-weight:900;font-size:1.35rem;`;
+          if (`${r},${c}` === lastTyped) box.className = 'arc-tile-pop';
+          else if (r === revealRow) { box.className = 'arc-card-flip'; box.style.animationDelay = `${c * 90}ms`; }
           box.textContent = ch; line.appendChild(box);
         }
         boardEl.appendChild(line);
       }
     };
-    const reset = () => { secret = pick(WORDS); rows = []; cur = ''; over = false; sh.setStat1(streak); sh.hideOverlay(); draw(); };
+    const reset = () => { animGen++; secret = pick(WORDS); rows = []; cur = ''; over = false; lastTyped = null; revealRow = -1; shakeRow = -1; sh.setStat1(streak); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') typeKey('ENTER');
@@ -430,19 +547,27 @@
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,155px);gap:14px;';
     const pads = [];
-    let seq = [], idx = 0, playing = false;
+    let seq = [], idx = 0, playing = false, animGen = 0;
     const flash = (i, dur = 360) => {
-      pads[i].style.filter = 'brightness(1.7)'; pads[i].style.transform = 'scale(1.04)';
+      pads[i].style.filter = 'brightness(1.85)';
+      pads[i].style.transform = 'scale(1.07)';
+      pads[i].style.boxShadow = `0 0 34px ${COLORS[i]}, inset 0 0 18px rgba(255,255,255,0.6)`;
+      pads[i].style.opacity = '1';
       sfx.tone(FREQS[i], dur / 1000, 'triangle', 0.28);
-      setTimeout(() => { pads[i].style.filter = ''; pads[i].style.transform = ''; }, dur);
+      setTimeout(() => { pads[i].style.filter = ''; pads[i].style.transform = ''; pads[i].style.boxShadow = ''; pads[i].style.opacity = '0.82'; }, dur);
     };
     const playSeq = () => {
+      const gen = animGen;
       playing = true; idx = 0;
-      seq.forEach((p, k) => setTimeout(() => { flash(p, 320); if (k === seq.length - 1) setTimeout(() => { playing = false; }, 380); }, 420 + k * 480));
+      seq.forEach((p, k) => setTimeout(() => {
+        if (gen !== animGen) return;
+        flash(p, 320);
+        if (k === seq.length - 1) setTimeout(() => { if (gen === animGen) playing = false; }, 380);
+      }, 420 + k * 480));
     };
     for (let i = 0; i < 4; i++) {
       const b = document.createElement('button');
-      b.style.cssText = `height:155px;border-radius:24px;border:3px solid rgba(255,255,255,0.22);background:${COLORS[i]};opacity:0.86;cursor:pointer;transition:transform 0.1s,filter 0.1s;`;
+      b.style.cssText = `height:155px;border-radius:24px;border:3px solid rgba(255,255,255,0.22);background:${COLORS[i]};opacity:0.82;cursor:pointer;transition:transform 0.12s cubic-bezier(0.22,1,0.36,1),filter 0.12s,box-shadow 0.12s,opacity 0.12s;`;
       b.onclick = () => {
         if (playing) return;
         flash(i, 220);
@@ -450,13 +575,14 @@
           idx++; sh.setStat3(`${idx}/${seq.length}`);
           if (idx >= seq.length) { sh.updateScore(seq.length); seq.push(randInt(0, 3)); setTimeout(playSeq, 650); }
         } else {
+          grid.classList.remove('arc-shake'); void grid.offsetWidth; grid.classList.add('arc-shake');
           sfx.lose(); sh.showOverlay('WRONG PAD!', `You remembered ${seq.length - 1} steps!`, '▶ Try Again', reset);
         }
       };
       pads.push(b); grid.appendChild(b);
     }
     dom.appendChild(grid);
-    const reset = () => { seq = [randInt(0, 3)]; sh.setStat1(0); sh.setStat3('0/1'); sh.hideOverlay(); playSeq(); };
+    const reset = () => { animGen++; seq = [randInt(0, 3)]; sh.setStat1(0); sh.setStat3('0/1'); sh.hideOverlay(); playSeq(); };
     sh.onRestart = reset;
     reset();
   });
@@ -536,26 +662,41 @@
     reset();
   });
 
-  // 43. GEM CASCADE (MATCH-3)
+  // 43. GEM CASCADE (MATCH-3 — ANIMATED SWAP, POP, GRAVITY DROP & CHAIN CASCADES)
   A.register('match3_gems', () => {
-    const sh = A.createShell({ id: 'match3_gems', title: 'Gem Cascade', genre: 'MATCH-3 PUZZLE', stat3Label: 'MOVES', hint: 'Click two adjacent gems to swap & create 3+ in-a-row cascades!' });
+    const sh = A.createShell({ id: 'match3_gems', title: 'Gem Cascade', genre: 'MATCH-3 PUZZLE', stat3Label: 'MOVES', hint: 'Click two adjacent gems to swap & watch 3+ cascades drop and chain!' });
     const dom = sh.makeDomStage();
-    const N = 8, GEMS = ['💎', '🔴', '🟢', '🟡', '🟣', '🟠'];
+    const N = 8, CELL = 56, GAP = 5, STEP = CELL + GAP;
+    const GEMS = ['💎', '🔴', '🟢', '🟡', '🟣', '🟠'];
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
-    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${N},56px);gap:5px;padding:10px;background:#101728;border-radius:16px;`;
-    dom.appendChild(gridEl);
-    let b, sel, score, moves;
-    const clearMatches = () => {
+    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${N},${CELL}px);gap:${GAP}px;padding:10px;background:#101728;border-radius:16px;border:1px solid rgba(130,185,255,0.22);overflow:hidden;position:relative;`;
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
+
+    let b, sel, score, moves, busy = false, animGen = 0;
+    let swapAnim = new Map(), popSet = new Set(), fallMap = new Map();
+
+    const findMatches = () => {
       const rem = new Set();
       for (let r = 0; r < N; r++) for (let c = 0; c < N - 2; c++) {
-        if (b[r][c] && b[r][c] === b[r][c + 1] && b[r][c] === b[r][c + 2]) { rem.add(`${r},${c}`); rem.add(`${r},${c + 1}`); rem.add(`${r},${c + 2}`); }
+        if (b[r][c] && b[r][c] === b[r][c + 1] && b[r][c] === b[r][c + 2]) {
+          rem.add(`${r},${c}`); rem.add(`${r},${c + 1}`); rem.add(`${r},${c + 2}`);
+        }
       }
       for (let c = 0; c < N; c++) for (let r = 0; r < N - 2; r++) {
-        if (b[r][c] && b[r][c] === b[r + 1][c] && b[r][c] === b[r + 2][c]) { rem.add(`${r},${c}`); rem.add(`${r + 1},${c}`); rem.add(`${r + 2},${c}`); }
+        if (b[r][c] && b[r][c] === b[r + 1][c] && b[r][c] === b[r + 2][c]) {
+          rem.add(`${r},${c}`); rem.add(`${r + 1},${c}`); rem.add(`${r + 2},${c}`);
+        }
       }
+      return rem;
+    };
+
+    const clearMatchesSync = () => {
+      const rem = findMatches();
       if (!rem.size) return false;
       rem.forEach(k => { const [r, c] = k.split(',').map(Number); b[r][c] = null; });
-      score += rem.size * 15; sh.updateScore(score); sfx.coin();
       for (let c = 0; c < N; c++) {
         const col = [];
         for (let r = N - 1; r >= 0; r--) if (b[r][c]) col.push(b[r][c]);
@@ -564,32 +705,170 @@
       }
       return true;
     };
+
+    const applyGravityWithDrops = () => {
+      const drops = new Map();
+      for (let c = 0; c < N; c++) {
+        const survivors = [];
+        for (let r = N - 1; r >= 0; r--) {
+          if (b[r][c] !== null) survivors.push({ val: b[r][c], fromR: r });
+        }
+        const holes = N - survivors.length;
+        let writeR = N - 1;
+        for (const item of survivors) {
+          b[writeR][c] = item.val;
+          const dist = writeR - item.fromR;
+          if (dist > 0) drops.set(`${writeR},${c}`, dist);
+          writeR--;
+        }
+        for (let k = 0; k < holes; k++) {
+          b[writeR][c] = pick(GEMS);
+          // New gems drop in from above row 0!
+          drops.set(`${writeR},${c}`, holes + 0.6);
+          writeR--;
+        }
+      }
+      return drops;
+    };
+
+    const runCascade = (combo, gen) => {
+      if (gen !== animGen) return;
+      const rem = findMatches();
+      if (!rem.size) {
+        popSet = new Set(); fallMap = new Map(); swapAnim = new Map();
+        busy = false;
+        draw();
+        if (moves <= 0) {
+          setTimeout(() => {
+            if (gen !== animGen) return;
+            sfx.win();
+            sh.showOverlay('RUN COMPLETE!', `Gem Score: ${score}`, '▶ Play Again', reset);
+          }, 220);
+        }
+        return;
+      }
+
+      // Phase 1: Pop matched gems + floating score/combo callout
+      swapAnim = new Map();
+      fallMap = new Map();
+      popSet = rem;
+      const pts = rem.size * 15 * combo;
+      score += pts;
+      sh.updateScore(score);
+      if (combo > 1) sfx.note(combo + 2); else sfx.coin();
+
+      let sumR = 0, sumC = 0;
+      rem.forEach(k => { const [rr, cc] = k.split(',').map(Number); sumR += rr; sumC += cc; });
+      const xPct = clamp(((sumC / rem.size + 0.5) / N) * 100, 18, 82);
+      const yPct = clamp(((sumR / rem.size + 0.5) / N) * 100, 16, 84);
+      sh.popText(wrap, combo > 1 ? `COMBO x${combo}! +${pts}` : `+${pts}`, combo > 1 ? '#38e8ff' : '#ffd166', xPct, yPct);
+      draw();
+
+      // Phase 2: Clear popped cells & drop surviving + new gems with real gravity
+      setTimeout(() => {
+        if (gen !== animGen) return;
+        rem.forEach(k => { const [rr, cc] = k.split(',').map(Number); b[rr][cc] = null; });
+        popSet = new Set();
+        fallMap = applyGravityWithDrops();
+        sfx.bounce(320 + Math.min(combo, 5) * 40);
+        draw();
+
+        // Phase 3: Check for chain cascade after gems land
+        let maxDist = 1;
+        fallMap.forEach(d => { if (d > maxDist) maxDist = d; });
+        const landWait = Math.min(460, Math.round(230 + maxDist * 48));
+        setTimeout(() => {
+          if (gen !== animGen) return;
+          fallMap = new Map();
+          runCascade(combo + 1, gen);
+        }, landWait);
+      }, 250);
+    };
+
     const draw = () => {
       gridEl.innerHTML = '';
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const k = `${r},${c}`;
         const isSel = sel && sel[0] === r && sel[1] === c;
         const btn = document.createElement('button');
-        btn.style.cssText = `height:56px;border-radius:10px;border:2px solid ${isSel ? '#38e8ff' : 'rgba(255,255,255,0.1)'};background:${isSel ? '#1d3658' : '#162038'};font-size:1.6rem;cursor:pointer;`;
-        btn.textContent = b[r][c];
+        btn.style.cssText = `height:${CELL}px;border-radius:10px;border:2px solid ${isSel ? '#38e8ff' : popSet.has(k) ? '#ffd166' : 'rgba(255,255,255,0.1)'};background:${isSel ? '#1d3658' : popSet.has(k) ? '#3b2e10' : '#162038'};font-size:1.6rem;cursor:${busy ? 'default' : 'pointer'};position:relative;box-shadow:${isSel ? '0 0 14px rgba(56,232,255,0.55)' : 'none'};transform:${isSel ? 'scale(1.06)' : 'none'};transition:border-color 0.12s,background 0.12s;`;
+
+        const span = document.createElement('span');
+        span.style.cssText = 'display:inline-block;line-height:1;';
+        span.textContent = b[r][c] || '';
+
+        if (popSet.has(k)) {
+          span.className = 'arc-gem-pop';
+        } else if (swapAnim.has(k)) {
+          const sw = swapAnim.get(k);
+          span.style.setProperty('--swap-x', `${sw.dx}px`);
+          span.style.setProperty('--swap-y', `${sw.dy}px`);
+          span.className = sw.bad ? 'arc-gem-bad-swap' : 'arc-gem-swap';
+        } else if (fallMap.has(k)) {
+          const rows = fallMap.get(k);
+          const dur = Math.min(440, Math.round(190 + rows * 52));
+          span.style.setProperty('--drop-y', `${-Math.round(rows * STEP)}px`);
+          span.style.setProperty('--drop-dur', `${dur}ms`);
+          span.className = 'arc-gem-fall';
+        }
+
+        btn.appendChild(span);
         btn.onclick = () => {
-          if (moves <= 0) return;
+          if (busy || moves <= 0) return;
           if (!sel) { sel = [r, c]; sfx.click(); draw(); return; }
           const [sr, sc] = sel;
+          if (sr === r && sc === c) { sel = null; draw(); return; }
           if (Math.abs(sr - r) + Math.abs(sc - c) === 1) {
+            const gen = animGen;
+            sel = null;
             [b[sr][sc], b[r][c]] = [b[r][c], b[sr][sc]];
-            if (clearMatches()) { while (clearMatches()) {} moves--; sh.setStat3(moves); }
-            else { [b[sr][sc], b[r][c]] = [b[r][c], b[sr][sc]]; sfx.bounce(220); }
-            sel = null; draw();
-            if (moves <= 0) { sfx.win(); sh.showOverlay('RUN COMPLETE!', `Gem Score: ${score}`, '▶ Play Again', reset); }
-          } else { sel = [r, c]; draw(); }
+            const matches = findMatches();
+            if (matches.size > 0) {
+              busy = true;
+              moves--; sh.setStat3(moves);
+              swapAnim = new Map([
+                [`${sr},${sc}`, { dx: (c - sc) * STEP, dy: (r - sr) * STEP, bad: false }],
+                [`${r},${c}`, { dx: (sc - c) * STEP, dy: (sr - r) * STEP, bad: false }],
+              ]);
+              sfx.click();
+              draw();
+              setTimeout(() => runCascade(1, gen), 185);
+            } else {
+              // Bounce-back invalid swap animation
+              [b[sr][sc], b[r][c]] = [b[r][c], b[sr][sc]];
+              busy = true;
+              swapAnim = new Map([
+                [`${sr},${sc}`, { dx: (c - sc) * 20, dy: (r - sr) * 20, bad: true }],
+                [`${r},${c}`, { dx: (sc - c) * 20, dy: (sr - r) * 20, bad: true }],
+              ]);
+              sfx.bounce(220);
+              draw();
+              setTimeout(() => {
+                if (gen !== animGen) return;
+                swapAnim = new Map(); busy = false; draw();
+              }, 270);
+            }
+          } else {
+            sel = [r, c]; sfx.click(); draw();
+          }
         };
         gridEl.appendChild(btn);
       }
     };
+
     const reset = () => {
+      animGen++;
+      busy = false;
+      swapAnim = new Map(); popSet = new Set(); fallMap = new Map();
       b = Array.from({ length: N }, () => Array.from({ length: N }, () => pick(GEMS)));
-      while (clearMatches()) {}
-      score = 0; moves = 25; sel = null; sh.setStat1(0); sh.setStat3(moves); sh.hideOverlay(); draw();
+      while (clearMatchesSync()) {}
+      // Intro cascade drop on fresh board!
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) fallMap.set(`${r},${c}`, 2.5 + (N - r) * 0.35);
+      score = 0; moves = 25; sel = null;
+      sh.setStat1(0); sh.setStat3(moves); sh.hideOverlay();
+      draw();
+      const gen = animGen;
+      setTimeout(() => { if (gen === animGen) fallMap = new Map(); }, 480);
     };
     sh.onRestart = reset;
     reset();
@@ -731,44 +1010,77 @@
       { c: '#ff9f43', p: [[0,0]] },
       { c: '#fb7185', p: [[0,0],[0,1]] },
     ];
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
     gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${N},44px);gap:4px;padding:10px;background:#0e1526;border-radius:14px;`;
+    wrap.appendChild(gridEl);
     const trayEl = document.createElement('div'); trayEl.className = 'dom-row';
-    dom.append(gridEl, trayEl);
-    let b, tray, sel, score, clearedTotal;
+    dom.append(wrap, trayEl);
+    let b, tray, sel, score, clearedTotal, justPlaced = new Set(), clearingSet = new Set(), busy = false, animGen = 0;
     const canPlace = (shObj, r, c) => shObj.p.every(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && !b[r + dr][c + dc]);
     const anyFits = () => tray.some(shObj => shObj && Array.from({ length: N * N }).some((_, i) => canPlace(shObj, Math.floor(i / N), i % N)));
     const refill = () => { tray = [pick(SHAPES), pick(SHAPES), pick(SHAPES)]; sel = 0; };
     const draw = () => {
       gridEl.innerHTML = '';
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const k = `${r},${c}`;
         const d = document.createElement('button');
-        d.style.cssText = `height:44px;border-radius:7px;border:1px solid rgba(140,185,255,0.14);background:${b[r][c] || '#172138'};cursor:pointer;`;
+        d.style.cssText = `height:44px;border-radius:7px;border:1px solid rgba(140,185,255,0.14);background:${b[r][c] || '#172138'};cursor:${busy ? 'default' : 'pointer'};`;
+        if (clearingSet.has(k)) d.className = 'arc-blast-clear';
+        else if (justPlaced.has(k)) d.className = 'arc-tile-pop';
         d.onclick = () => {
-          const cur = tray[sel]; if (!cur || !canPlace(cur, r, c)) { sfx.bounce(200); return; }
-          cur.p.forEach(([dr, dc]) => { b[r + dr][c + dc] = cur.c; });
+          if (busy) return;
+          const cur = tray[sel];
+          if (!cur || !canPlace(cur, r, c)) {
+            sfx.bounce(200);
+            gridEl.classList.remove('arc-shake'); void gridEl.offsetWidth; gridEl.classList.add('arc-shake');
+            return;
+          }
+          const gen = animGen;
+          justPlaced = new Set();
+          clearingSet = new Set();
+          cur.p.forEach(([dr, dc]) => { b[r + dr][c + dc] = cur.c; justPlaced.add(`${r + dr},${c + dc}`); });
           score += cur.p.length * 5; tray[sel] = null; sfx.pop(540);
-          // Clear full rows & cols
+          // Check full rows & cols
           const fullR = [], fullC = [];
           for (let i = 0; i < N; i++) {
             if (b[i].every(Boolean)) fullR.push(i);
             if (b.every(row => row[i])) fullC.push(i);
           }
-          fullR.forEach(rr => { for (let cc = 0; cc < N; cc++) b[rr][cc] = null; });
-          fullC.forEach(cc => { for (let rr = 0; rr < N; rr++) b[rr][cc] = null; });
-          if (fullR.length + fullC.length) { clearedTotal += fullR.length + fullC.length; score += (fullR.length + fullC.length) * 60; sfx.coin(); }
-          sh.updateScore(score); sh.setStat3(clearedTotal);
-          if (tray.every(x => !x)) refill();
-          else sel = tray.findIndex(Boolean);
-          draw();
-          if (!anyFits()) { sfx.lose(); sh.showOverlay('NO SPACE LEFT!', `Final Score: ${score} · Lines: ${clearedTotal}`, '▶ Play Again', reset); }
+          const totalCleared = fullR.length + fullC.length;
+          if (totalCleared > 0) {
+            busy = true;
+            fullR.forEach(rr => { for (let cc = 0; cc < N; cc++) clearingSet.add(`${rr},${cc}`); });
+            fullC.forEach(cc => { for (let rr = 0; rr < N; rr++) clearingSet.add(`${rr},${cc}`); });
+            const bonus = totalCleared * 60;
+            clearedTotal += totalCleared; score += bonus;
+            sfx.coin(); sh.updateScore(score); sh.setStat3(clearedTotal);
+            sh.popText(wrap, totalCleared > 1 ? `MEGA CLEAR x${totalCleared}! +${bonus}` : `LINE CLEAR! +${bonus}`, '#38e8ff', 50, 45);
+            draw();
+            setTimeout(() => {
+              if (gen !== animGen) return;
+              clearingSet.forEach(key => { const [rr, cc] = key.split(',').map(Number); b[rr][cc] = null; });
+              clearingSet = new Set(); justPlaced = new Set(); busy = false;
+              if (tray.every(x => !x)) refill();
+              else sel = tray.findIndex(Boolean);
+              draw();
+              if (!anyFits()) { sfx.lose(); sh.showOverlay('NO SPACE LEFT!', `Final Score: ${score} · Lines: ${clearedTotal}`, '▶ Play Again', reset); }
+            }, 270);
+          } else {
+            sh.updateScore(score); sh.setStat3(clearedTotal);
+            if (tray.every(x => !x)) refill();
+            else sel = tray.findIndex(Boolean);
+            draw();
+            if (!anyFits()) { sfx.lose(); sh.showOverlay('NO SPACE LEFT!', `Final Score: ${score} · Lines: ${clearedTotal}`, '▶ Play Again', reset); }
+          }
         };
         gridEl.appendChild(d);
       }
       trayEl.innerHTML = '';
       tray.forEach((shObj, idx) => {
         const card = document.createElement('button');
-        card.style.cssText = `padding:10px 14px;border-radius:12px;border:2px solid ${sel === idx ? '#38e8ff' : 'rgba(255,255,255,0.12)'};background:#141e34;min-width:96px;min-height:76px;display:grid;place-items:center;cursor:pointer;opacity:${shObj ? 1 : 0.25};`;
+        card.style.cssText = `padding:10px 14px;border-radius:12px;border:2px solid ${sel === idx ? '#38e8ff' : 'rgba(255,255,255,0.12)'};background:#141e34;min-width:96px;min-height:76px;display:grid;place-items:center;cursor:pointer;opacity:${shObj ? 1 : 0.25};transform:${sel === idx && shObj ? 'translateY(-3px) scale(1.04)' : 'none'};transition:transform 0.14s,border-color 0.14s;`;
         if (shObj) {
           const mini = document.createElement('div');
           mini.style.cssText = 'display:grid;grid-template-columns:repeat(3,16px);gap:3px;';
@@ -778,12 +1090,12 @@
             mini.appendChild(sq);
           }
           card.appendChild(mini);
-          card.onclick = () => { sel = idx; sfx.click(); draw(); };
+          card.onclick = () => { if (busy) return; sel = idx; sfx.click(); draw(); };
         }
         trayEl.appendChild(card);
       });
     };
-    const reset = () => { b = Array.from({ length: N }, () => Array(N).fill(null)); score = 0; clearedTotal = 0; refill(); sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); draw(); };
+    const reset = () => { animGen++; busy = false; justPlaced = new Set(); clearingSet = new Set(); b = Array.from({ length: N }, () => Array(N).fill(null)); score = 0; clearedTotal = 0; refill(); sh.setStat1(0); sh.setStat3(0); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     reset();
   });

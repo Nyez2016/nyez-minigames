@@ -3,65 +3,118 @@
   const A = window.NyezArcade;
   const { randInt, pick, sfx } = A;
 
-  // 48. GRAVITY FOUR (CONNECT 4)
+  // 48. GRAVITY FOUR (CONNECT 4 — ANIMATED GRAVITY DISC DROP)
   A.register('connect_four', () => {
     const sh = A.createShell({ id: 'connect_four', title: 'Gravity Four', genre: 'BOARD STRATEGY', stat1Label: 'WINS', stat3Label: 'TURN', hint: 'Click any column to drop your Cyan disc • Connect 4 in a row vs AI!' });
     const dom = sh.makeDomStage();
-    const R = 6, C = 7;
+    const R = 6, C = 7, CELL = 64, GAP = 8, STEP = CELL + GAP;
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
-    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${C},64px);gap:8px;padding:14px;background:#12254a;border-radius:18px;border:2px solid rgba(56,232,255,0.35);`;
-    dom.appendChild(gridEl);
-    let b, over, wins = sh.store.getBest('connect_four', 0);
-    const checkWin = (p) => {
+    gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${C},${CELL}px);gap:${GAP}px;padding:14px;background:#12254a;border-radius:18px;border:2px solid rgba(56,232,255,0.35);overflow:hidden;position:relative;`;
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
+    let b, over, busy = false, lastDrop = null, winCells = new Set(), animGen = 0, wins = sh.store.getBest('connect_four', 0);
+    const findWinCells = (p) => {
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
         if (b[r][c] !== p) continue;
         for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
-          let ok = true;
-          for (let k = 1; k < 4; k++) { const nr = r + dr * k, nc = c + dc * k; if (nr < 0 || nr >= R || nc < 0 || nc >= C || b[nr][nc] !== p) ok = false; }
-          if (ok) return true;
+          const line = [`${r},${c}`];
+          for (let k = 1; k < 4; k++) {
+            const nr = r + dr * k, nc = c + dc * k;
+            if (nr < 0 || nr >= R || nc < 0 || nc >= C || b[nr][nc] !== p) break;
+            line.push(`${nr},${nc}`);
+          }
+          if (line.length === 4) return line;
         }
       }
-      return false;
+      return null;
     };
     const dropRow = (col) => { for (let r = R - 1; r >= 0; r--) if (b[r][col] === 0) return r; return -1; };
     const aiMove = () => {
       const valid = []; for (let c = 0; c < C; c++) if (dropRow(c) >= 0) valid.push(c);
-      if (!valid.length) return;
-      // Win if possible, else block, else prefer center
+      if (!valid.length) return null;
       for (const p of [2, 1]) {
         for (const c of valid) {
-          const r = dropRow(c); b[r][c] = p; const w = checkWin(p); b[r][c] = 0;
-          if (w) { b[r][c] = 2; return; }
+          const r = dropRow(c); b[r][c] = p; const w = !!findWinCells(p); b[r][c] = 0;
+          if (w) { b[r][c] = 2; return { r, c }; }
         }
       }
       valid.sort((a, z) => Math.abs(a - 3) - Math.abs(z - 3));
       const c = Math.random() < 0.72 ? valid[0] : pick(valid);
-      b[dropRow(c)][c] = 2;
+      const r = dropRow(c);
+      b[r][c] = 2;
+      return { r, c };
     };
     const draw = () => {
       gridEl.innerHTML = '';
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
         const v = b[r][c];
-        const d = document.createElement('button');
-        d.style.cssText = `width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.12);background:${v === 1 ? '#38e8ff' : v === 2 ? '#ff5d7a' : '#080e1d'};box-shadow:${v ? 'inset 0 -4px 8px rgba(0,0,0,0.35)' : 'none'};cursor:pointer;`;
-        d.onclick = () => {
-          if (over) return;
+        const k = `${r},${c}`;
+        const slot = document.createElement('button');
+        slot.style.cssText = `width:${CELL}px;height:${CELL}px;border-radius:50%;border:2px solid rgba(255,255,255,0.12);background:#080e1d;padding:0;position:relative;cursor:${busy || over ? 'default' : 'pointer'};overflow:visible;`;
+        if (v) {
+          const disc = document.createElement('span');
+          disc.style.cssText = `display:block;width:100%;height:100%;border-radius:50%;background:${v === 1 ? 'radial-gradient(circle at 35% 30%, #8bf5ff, #38e8ff 55%, #0284c7)' : 'radial-gradient(circle at 35% 30%, #ff9eb0, #ff5d7a 55%, #be123c)'};box-shadow:inset 0 -4px 8px rgba(0,0,0,0.35);`;
+          if (winCells.has(k)) {
+            disc.className = 'arc-win-pulse';
+          } else if (lastDrop && lastDrop.r === r && lastDrop.c === c) {
+            const dropPx = (r + 1.2) * STEP;
+            const dur = Math.min(540, Math.round(210 + (r + 1) * 52));
+            disc.style.setProperty('--drop-y', `${-Math.round(dropPx)}px`);
+            disc.style.setProperty('--drop-dur', `${dur}ms`);
+            disc.className = 'arc-disc-drop';
+          }
+          slot.appendChild(disc);
+        }
+        slot.onclick = () => {
+          if (over || busy) return;
           const dr = dropRow(c); if (dr < 0) return;
-          b[dr][c] = 1; sfx.pop(560); draw();
-          if (checkWin(1)) { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('YOU WIN!', 'Four in a row!', '▶ Play Again', reset); return; }
-          if (b[0].every(Boolean)) { over = true; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); return; }
+          const gen = animGen;
+          busy = true;
+          b[dr][c] = 1;
+          lastDrop = { r: dr, c };
+          sfx.pop(560);
+          const pWin = findWinCells(1);
+          if (pWin) {
+            over = true; winCells = new Set(pWin); wins++; sh.updateScore(wins);
+            draw();
+            sh.popText(wrap, 'CONNECT 4! 🏆', '#38e8ff', 50, 42);
+            setTimeout(() => { if (gen !== animGen) return; sfx.win(); sh.showOverlay('YOU WIN!', 'Four in a row!', '▶ Play Again', reset); }, 560);
+            return;
+          }
+          draw();
+          if (b[0].every(Boolean)) {
+            over = true;
+            setTimeout(() => { if (gen !== animGen) return; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); }, 450);
+            return;
+          }
           sh.setStat3('AI...');
           setTimeout(() => {
-            if (over) return;
-            aiMove(); sfx.pop(400); draw(); sh.setStat3('YOU');
-            if (checkWin(2)) { over = true; sfx.lose(); sh.showOverlay('AI WINS', 'Blocked and outmaneuvered!', '▶ Rematch', reset); }
-            else if (b[0].every(Boolean)) { over = true; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); }
-          }, 260);
+            if (over || gen !== animGen) return;
+            const mv = aiMove();
+            lastDrop = mv;
+            sfx.pop(400);
+            const aWin = findWinCells(2);
+            if (aWin) {
+              over = true; winCells = new Set(aWin);
+              draw();
+              sh.popText(wrap, 'AI CONNECT 4!', '#ff5d7a', 50, 42);
+              setTimeout(() => { if (gen !== animGen) return; sfx.lose(); sh.showOverlay('AI WINS', 'Blocked and outmaneuvered!', '▶ Rematch', reset); }, 560);
+            } else if (b[0].every(Boolean)) {
+              over = true; draw();
+              setTimeout(() => { if (gen !== animGen) return; sh.showOverlay('DRAW!', 'Full board!', '▶ Rematch', reset); }, 450);
+            } else {
+              draw();
+              const waitUnlock = mv ? Math.min(480, 210 + (mv.r + 1) * 45) : 250;
+              setTimeout(() => { if (gen !== animGen) return; busy = false; sh.setStat3('YOU'); }, waitUnlock);
+            }
+          }, 480);
         };
-        gridEl.appendChild(d);
+        gridEl.appendChild(slot);
       }
     };
-    const reset = () => { b = Array.from({ length: R }, () => Array(C).fill(0)); over = false; sh.setStat1(wins); sh.setStat3('YOU'); sh.hideOverlay(); draw(); };
+    const reset = () => { animGen++; b = Array.from({ length: R }, () => Array(C).fill(0)); over = false; busy = false; lastDrop = null; winCells = new Set(); sh.setStat1(wins); sh.setStat3('YOU'); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     reset();
   });
@@ -70,15 +123,18 @@
   A.register('tic_tac_ultra', () => {
     const sh = A.createShell({ id: 'tic_tac_ultra', title: 'Quantum Tic-Tac-Toe', genre: 'CLASSIC BOARD', stat1Label: 'WINS', stat3Label: 'DRAWS', hint: 'Click a cell to place X • Can you outsmart the tactical AI?' });
     const dom = sh.makeDomStage();
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
     gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(3,115px);gap:10px;padding:12px;background:#10172a;border-radius:18px;';
-    dom.appendChild(gridEl);
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
     const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    let b, over, wins = sh.store.getBest('tic_tac_ultra', 0), draws = 0;
-    const winner = (arr) => { for (const [a, c, d] of LINES) if (arr[a] && arr[a] === arr[c] && arr[a] === arr[d]) return arr[a]; return null; };
+    let b, over, busy = false, lastIdx = -1, winLine = new Set(), animGen = 0, wins = sh.store.getBest('tic_tac_ultra', 0), draws = 0;
+    const findWinner = (arr) => { for (const line of LINES) if (arr[line[0]] && arr[line[0]] === arr[line[1]] && arr[line[0]] === arr[line[2]]) return { who: arr[line[0]], line }; return null; };
     const aiPick = () => {
       const emp = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
-      for (const p of ['O', 'X']) for (const i of emp) { b[i] = p; const w = winner(b); b[i] = ''; if (w === p) return i; }
+      for (const p of ['O', 'X']) for (const i of emp) { b[i] = p; const w = findWinner(b); b[i] = ''; if (w && w.who === p) return i; }
       if (!b[4] && Math.random() < 0.85) return 4;
       return pick(emp);
     };
@@ -86,24 +142,48 @@
       gridEl.innerHTML = '';
       b.forEach((v, i) => {
         const btn = document.createElement('button');
-        btn.style.cssText = `height:115px;border-radius:14px;border:2px solid rgba(140,185,255,0.22);background:#16223c;font-size:3rem;font-weight:900;color:${v === 'X' ? '#38e8ff' : '#ff5d7a'};cursor:pointer;`;
-        btn.textContent = v;
+        btn.style.cssText = `height:115px;border-radius:14px;border:2px solid ${winLine.has(i) ? '#ffd166' : 'rgba(140,185,255,0.22)'};background:${winLine.has(i) ? '#1e3a5f' : '#16223c'};font-size:3rem;font-weight:900;color:${v === 'X' ? '#38e8ff' : '#ff5d7a'};cursor:${busy || over || v ? 'default' : 'pointer'};`;
+        if (winLine.has(i)) btn.className = 'arc-win-pulse';
+        const sp = document.createElement('span');
+        sp.style.display = 'inline-block';
+        sp.textContent = v;
+        if (i === lastIdx && v) sp.className = 'arc-tile-pop';
+        btn.appendChild(sp);
         btn.onclick = () => {
-          if (over || b[i]) return;
-          b[i] = 'X'; sfx.pop(600); draw();
-          if (winner(b) === 'X') { over = true; wins++; sh.updateScore(wins); sfx.win(); sh.showOverlay('YOU WIN!', 'Sharp tactics!', '▶ Play Again', reset); return; }
-          if (b.every(Boolean)) { over = true; draws++; sh.setStat3(draws); sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); return; }
+          if (over || busy || b[i]) return;
+          const gen = animGen;
+          b[i] = 'X'; lastIdx = i; sfx.pop(600);
+          const w1 = findWinner(b);
+          if (w1) {
+            over = true; winLine = new Set(w1.line); wins++; sh.updateScore(wins); draw();
+            sh.popText(wrap, 'YOU WIN! ⚡', '#38e8ff', 50, 45);
+            setTimeout(() => { if (gen !== animGen) return; sfx.win(); sh.showOverlay('YOU WIN!', 'Sharp tactics!', '▶ Play Again', reset); }, 480);
+            return;
+          }
+          draw();
+          if (b.every(Boolean)) { over = true; draws++; sh.setStat3(draws); setTimeout(() => { if (gen !== animGen) return; sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); }, 320); return; }
+          busy = true;
           setTimeout(() => {
-            if (over) return;
-            b[aiPick()] = 'O'; sfx.pop(420); draw();
-            if (winner(b) === 'O') { over = true; sfx.lose(); sh.showOverlay('AI WINS', 'Try a corner trap!', '▶ Rematch', reset); }
-            else if (b.every(Boolean)) { over = true; draws++; sh.setStat3(draws); sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); }
-          }, 220);
+            if (over || gen !== animGen) return;
+            const aiI = aiPick();
+            b[aiI] = 'O'; lastIdx = aiI; sfx.pop(420);
+            const w2 = findWinner(b);
+            if (w2) {
+              over = true; winLine = new Set(w2.line); draw();
+              sh.popText(wrap, 'AI WINS!', '#ff5d7a', 50, 45);
+              setTimeout(() => { if (gen !== animGen) return; sfx.lose(); sh.showOverlay('AI WINS', 'Try a corner trap!', '▶ Rematch', reset); }, 480);
+            } else if (b.every(Boolean)) {
+              over = true; draws++; sh.setStat3(draws); draw();
+              setTimeout(() => { if (gen !== animGen) return; sh.showOverlay('DRAW!', 'Evenly matched!', '▶ Play Again', reset); }, 320);
+            } else {
+              busy = false; draw();
+            }
+          }, 300);
         };
         gridEl.appendChild(btn);
       });
     };
-    const reset = () => { b = Array(9).fill(''); over = false; sh.setStat1(wins); sh.setStat3(draws); sh.hideOverlay(); draw(); };
+    const reset = () => { animGen++; b = Array(9).fill(''); over = false; busy = false; lastIdx = -1; winLine = new Set(); sh.setStat1(wins); sh.setStat3(draws); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     reset();
   });
@@ -477,7 +557,7 @@
       epSq = mv.dbl ? [(mv.sr + mv.dr) / 2, mv.sc] : null;
       // 50-move clock
       halfMove = (pc.toLowerCase() === 'p' || cap) ? 0 : halfMove + 1;
-      lastMv = { sr: mv.sr, sc: mv.sc, dr: mv.dr, dc: mv.dc };
+      lastMv = { sr: mv.sr, sc: mv.sc, dr: mv.dr, dc: mv.dc, fresh: true, cap: !!cap };
       return cap;
     };
 
@@ -630,9 +710,23 @@
         const isChkKing = (wKing && wKing[0] === r && wKing[1] === c) || (bKing && bKing[0] === r && bKing[1] === c);
         const bg = isChkKing ? '#dc2626' : mv ? (mv.castle ? '#0d9488' : '#196455') : sel && sel[0] === r && sel[1] === c ? '#2563eb' : isLast ? (light ? '#e2c978' : '#7a6932') : light ? '#cbd5e1' : '#334155';
         const btn = document.createElement('button');
-        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:${waitingAi ? 'wait' : 'pointer'};background:${bg};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};position:relative;`;
-        btn.textContent = SYM[pc] || (mv ? '•' : '');
-        if (!pc && mv) { btn.style.color = 'rgba(255,255,255,0.55)'; btn.style.fontSize = '1.4rem'; }
+        btn.style.cssText = `height:54px;border:none;font-size:2rem;cursor:${waitingAi ? 'wait' : 'pointer'};background:${bg};color:${isW(pc) ? '#ffffff' : '#0b0f19'};text-shadow:${isW(pc) ? '0 2px 4px rgba(0,0,0,0.85)' : '0 1px 2px rgba(255,255,255,0.35)'};position:relative;overflow:visible;`;
+        if (pc) {
+          const sp = document.createElement('span');
+          sp.style.cssText = 'display:inline-block;line-height:1;';
+          sp.textContent = SYM[pc];
+          if (lastMv && lastMv.fresh && lastMv.dr === r && lastMv.dc === c) {
+            sp.style.setProperty('--swap-x', `${(lastMv.sc - lastMv.dc) * 54}px`);
+            sp.style.setProperty('--swap-y', `${(lastMv.sr - lastMv.dr) * 54}px`);
+            sp.className = 'arc-gem-swap';
+            if (lastMv.cap) btn.className = 'arc-hit-burst';
+          }
+          btn.appendChild(sp);
+        } else if (mv) {
+          btn.textContent = '•';
+          btn.style.color = 'rgba(255,255,255,0.55)';
+          btn.style.fontSize = '1.4rem';
+        }
         btn.onclick = () => {
           if (over || waitingAi) return;
           if (mv) {
@@ -646,6 +740,7 @@
         };
         gridEl.appendChild(btn);
       }
+      if (lastMv) lastMv.fresh = false;
     };
 
     const startClock = () => {
@@ -735,10 +830,13 @@
     const sh = A.createShell({ id: 'battleship_fleet', title: 'Naval Strike', genre: 'NAVAL STRATEGY', stat1Label: 'HITS', stat3Label: 'SHOTS', hint: 'Click enemy radar waters to sink all 5 hidden warships (17 segments)!' });
     const dom = sh.makeDomStage();
     const N = 10;
+    const wrap = document.createElement('div');
+    wrap.className = 'arc-board-wrap';
     const gridEl = document.createElement('div');
     gridEl.style.cssText = `display:grid;grid-template-columns:repeat(${N},40px);gap:4px;padding:10px;background:#0a1c33;border-radius:14px;border:2px solid rgba(56,232,255,0.35);`;
-    dom.appendChild(gridEl);
-    let ships, state, hits, shots, over;
+    wrap.appendChild(gridEl);
+    dom.appendChild(wrap);
+    let ships, state, hits, shots, over, lastShot = null;
     const placeShips = () => {
       ships = Array.from({ length: N }, () => Array(N).fill(0));
       [5, 4, 3, 3, 2].forEach(len => {
@@ -756,20 +854,30 @@
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
         const s = state[r][c];
         const b = document.createElement('button');
-        b.style.cssText = `height:40px;border-radius:7px;border:1px solid rgba(56,232,255,0.2);background:${s === 2 ? '#dc2626' : s === 1 ? '#1e3a5f' : '#0f2847'};color:#fff;font-size:1.1rem;cursor:pointer;`;
+        b.style.cssText = `height:40px;border-radius:7px;border:1px solid rgba(56,232,255,0.2);background:${s === 2 ? '#dc2626' : s === 1 ? '#1e3a5f' : '#0f2847'};color:#fff;font-size:1.1rem;cursor:${s === 0 && !over ? 'pointer' : 'default'};`;
         b.textContent = s === 2 ? '💥' : s === 1 ? '•' : '';
+        if (lastShot && lastShot.r === r && lastShot.c === c) {
+          b.className = lastShot.hit ? 'arc-hit-burst' : 'arc-tile-pop';
+        }
         b.onclick = () => {
           if (over || s !== 0) return;
           shots++; sh.setStat3(shots);
-          if (ships[r][c]) { state[r][c] = 2; hits++; sh.setStat1(`${hits}/17`); sfx.boom(); }
-          else { state[r][c] = 1; sfx.pop(360); }
+          const xPct = ((c + 0.5) / N) * 100, yPct = ((r + 0.5) / N) * 100;
+          if (ships[r][c]) {
+            state[r][c] = 2; hits++; lastShot = { r, c, hit: true };
+            sh.setStat1(`${hits}/17`); sfx.boom();
+            gridEl.classList.remove('arc-shake'); void gridEl.offsetWidth; gridEl.classList.add('arc-shake');
+            sh.popText(wrap, 'HIT! 💥', '#ff5d7a', xPct, yPct);
+          } else {
+            state[r][c] = 1; lastShot = { r, c, hit: false }; sfx.pop(360);
+          }
           draw();
           if (hits >= 17) { over = true; sh.updateScore(Math.max(10, 120 - shots)); sfx.win(); sh.showOverlay('FLEET SUNK!', `Cleared the ocean in ${shots} salvos!`, '▶ New Fleet', reset); }
         };
         gridEl.appendChild(b);
       }
     };
-    const reset = () => { placeShips(); state = Array.from({ length: N }, () => Array(N).fill(0)); hits = 0; shots = 0; over = false; sh.setStat1('0/17'); sh.setStat3(0); sh.hideOverlay(); draw(); };
+    const reset = () => { placeShips(); state = Array.from({ length: N }, () => Array(N).fill(0)); hits = 0; shots = 0; over = false; lastShot = null; sh.setStat1('0/17'); sh.setStat3(0); sh.hideOverlay(); draw(); };
     sh.onRestart = reset;
     reset();
   });
@@ -782,7 +890,7 @@
     table.className = 'dom-panel';
     table.style.cssText = 'min-width:460px;background:#0b3b2c;border:2px solid #ffd166;text-align:center;display:flex;flex-direction:column;gap:14px;';
     dom.appendChild(table);
-    let chips = sh.store.load('bj_chips', 500), bet = 50, deck = [], pHand = [], dHand = [], inRound = false, msg = 'Place your bet & Deal!';
+    let chips = sh.store.load('bj_chips', 500), bet = 50, deck = [], pHand = [], dHand = [], inRound = false, msg = 'Place your bet & Deal!', animMode = 'none';
     const buildDeck = () => {
       const suits = ['♠', '♥', '♦', '♣'], ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
       deck = []; suits.forEach(s => ranks.forEach(r => deck.push({ s, r })));
@@ -794,18 +902,27 @@
       while (sum > 21 && aces > 0) { sum -= 10; aces--; }
       return sum;
     };
-    const cardHTML = (c, hide) => hide
-      ? `<span style="display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#1e3a8a;border:2px solid #93c5fd;font-weight:900;">?</span>`
-      : `<span style="display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#fff;color:${['♥','♦'].includes(c.s) ? '#dc2626' : '#0f172a'};font-weight:900;font-size:1.15rem;box-shadow:0 4px 10px rgba(0,0,0,0.35);">${c.r}${c.s}</span>`;
+    const cardHTML = (c, hide, cls = '', delayMs = 0) => hide
+      ? `<span class="${cls}" style="animation-delay:${delayMs}ms;display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#1e3a8a;border:2px solid #93c5fd;font-weight:900;">?</span>`
+      : `<span class="${cls}" style="animation-delay:${delayMs}ms;display:inline-grid;place-items:center;width:58px;height:82px;border-radius:8px;background:#fff;color:${['♥','♦'].includes(c.s) ? '#dc2626' : '#0f172a'};font-weight:900;font-size:1.15rem;box-shadow:0 4px 10px rgba(0,0,0,0.35);">${c.r}${c.s}</span>`;
     const render = () => {
       sh.updateScore(chips); sh.setStat3(`$${bet}`);
       table.innerHTML = `
         <div><div style="color:#99f6e4;font-size:0.8rem;font-weight:800;margin-bottom:6px">DEALER ${inRound ? '' : `(${val(dHand)})`}</div>
-        <div class="dom-row">${dHand.map((c, i) => cardHTML(c, inRound && i === 1)).join('')}</div></div>
+        <div class="dom-row">${dHand.map((c, i) => {
+          const cls = animMode === 'deal' ? 'arc-card-deal' : (animMode === 'stand' && i >= 1 ? (i === 1 ? 'arc-card-flip' : 'arc-card-deal') : '');
+          const del = animMode === 'deal' ? (i * 90 + 180) : (animMode === 'stand' && i >= 1 ? (i - 1) * 110 : 0);
+          return cardHTML(c, inRound && i === 1, cls, del);
+        }).join('')}</div></div>
         <div style="font-weight:800;color:#ffd166;font-size:1.05rem">${msg}</div>
         <div><div style="color:#99f6e4;font-size:0.8rem;font-weight:800;margin-bottom:6px">YOUR HAND (${val(pHand)})</div>
-        <div class="dom-row">${pHand.map(c => cardHTML(c, false)).join('')}</div></div>
+        <div class="dom-row">${pHand.map((c, i) => {
+          const cls = animMode === 'deal' ? 'arc-card-deal' : (animMode === 'hit' && i === pHand.length - 1 ? 'arc-card-deal' : '');
+          const del = animMode === 'deal' ? i * 90 : 0;
+          return cardHTML(c, false, cls, del);
+        }).join('')}</div></div>
         <div class="dom-row" id="bjBtns"></div>`;
+      animMode = 'none';
       const row = table.querySelector('#bjBtns');
       if (!inRound) {
         const deal = document.createElement('button'); deal.className = 'dom-btn gold'; deal.textContent = `Deal ($${bet})`;
@@ -813,20 +930,20 @@
           if (chips < 10) chips = 500;
           bet = Math.min(bet, chips); chips -= bet;
           if (deck.length < 15) buildDeck();
-          pHand = [deck.pop(), deck.pop()]; dHand = [deck.pop(), deck.pop()]; inRound = true; msg = 'Hit or Stand?'; sfx.click(); render();
+          pHand = [deck.pop(), deck.pop()]; dHand = [deck.pop(), deck.pop()]; inRound = true; msg = 'Hit or Stand?'; animMode = 'deal'; sfx.click(); render();
         };
         row.appendChild(deal);
       } else {
         const hit = document.createElement('button'); hit.className = 'dom-btn accent'; hit.textContent = 'Hit';
         hit.onclick = () => {
-          pHand.push(deck.pop()); sfx.pop(560);
+          pHand.push(deck.pop()); animMode = 'hit'; sfx.pop(560);
           if (val(pHand) > 21) { inRound = false; msg = 'BUST! Dealer wins.'; sfx.lose(); sh.store.save('bj_chips', chips); }
           render();
         };
         const stand = document.createElement('button'); stand.className = 'dom-btn'; stand.textContent = 'Stand';
         stand.onclick = () => {
           while (val(dHand) < 17) dHand.push(deck.pop());
-          const pv = val(pHand), dv = val(dHand); inRound = false;
+          const pv = val(pHand), dv = val(dHand); inRound = false; animMode = 'stand';
           if (dv > 21 || pv > dv) { chips += bet * 2; msg = `YOU WIN +$${bet}!`; sfx.win(); }
           else if (pv === dv) { chips += bet; msg = 'PUSH (Tie)'; sfx.click(); }
           else { msg = 'Dealer wins.'; sfx.lose(); }
@@ -835,7 +952,7 @@
         row.append(hit, stand);
       }
     };
-    const reset = () => { chips = 500; bet = 50; buildDeck(); pHand = []; dHand = []; inRound = false; msg = 'Ready to deal!'; sh.store.save('bj_chips', chips); render(); };
+    const reset = () => { chips = 500; bet = 50; buildDeck(); pHand = []; dHand = []; inRound = false; animMode = 'none'; msg = 'Ready to deal!'; sh.store.save('bj_chips', chips); render(); };
     sh.onRestart = reset;
     buildDeck(); render();
   });
