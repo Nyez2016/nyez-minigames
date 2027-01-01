@@ -16,8 +16,8 @@
       categories: ['3d', 'action', 'sim'],
       genre: '3D Realistic Action',
       rating: '99%',
-      tagline: '1:1 Movie-Scale Paradis Island (50m Walls, 60m Colossal, 110m Founding Titan) — Live Eren Yeager\'s entire life from Birth (835) to Death (854)!',
-      description: 'True 1:1 Attack on Titan movie scale across a 1.44 km open-world Paradis Island: 50m Wall Sina (Mitras), 50m Wall Rose (Trost & 104th Cadets), 50m Wall Maria (Shiganshina & 9m medieval houses), 80m Giant Redwood Forest, and The Ocean. Play all 10 chapters of Eren Yeager\'s life from 1.30m Child (Year 835) to 1.70m Scout, 15m Attack Titan, 1.83m Season 4 War Hammer Eren, 110m Founding Titan during The Rumbling, and his final rest beneath the Hilltop Tree (Year 854)!',
+      tagline: 'Full 1:1 Movie-Scale Paradis Island (Inside & Outside the 50m Walls), Solid World Collisions & 85+ Living AoT NPCs (Mikasa, Armin, Levi, Erwin & More)!',
+      description: 'Explore the ENTIRE 1.44 km Paradis Island in 1:1 movie scale — inside all 3 50m Walls (Mitras, Trost, Utopia, Karanese, Krolva, Shiganshina, Orvud, Utgard, 80m Giant Forest) AND all 360° outside Wall Maria (Southern Harbor Pier & Steamship, Eastern Spinning Windmill Farms & River, Northern Snow-Capped Mountains & Winter Lodge, Western Mountains, Outer Giant Redwoods & Ragako Village). Every house, tree, rock, bridge, pier, and hill is a solid 3D block, populated by 18 named AoT characters (Mikasa, Armin, Levi, Erwin, Hange, Historia, Sasha, Jean, Reiner, Carla, Grisha, Onyankopon) + 68+ animated citizens, scouts, guards, farmers & sailors!',
       controls: 'WASD Move • Hold Shift/R-Click ODM Grapple (Release = FLING!) • Space Boost/Crystal Spikes • L-Click Slash/Punch • F Attack/Founding Titan • Tab 10 Chapters',
     },
     {
