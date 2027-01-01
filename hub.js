@@ -10,7 +10,7 @@
       id: 'attack_on_titan',
       title: 'Attack on Titan 3D',
       folder: 'minigames/attack_on_titan',
-      thumb: 'thumbnails/attack_on_titan.jpg?v=16',
+      thumb: 'thumbnails/attack_on_titan.jpg?v=18',
       is3D: true,
       featured: true,
       categories: ['3d', 'action', 'sim'],

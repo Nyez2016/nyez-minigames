@@ -639,10 +639,33 @@
   oceanMesh.receiveShadow = true;
   scene.add(oceanMesh);
 
-  // EXPANDED PARADIS ISLAND LANDMASS (1.44 KILOMETERS ACROSS — Real Vast Wilderness Beyond Wall Maria!)
+  // AUTHENTIC PARADIS ISLAND SILHOUETTE (UPSIDE-DOWN MADAGASCAR CONTOUR — NOT A CIRCLE!)
   const ISLAND_R = 720;
+  function getIslandRadius(ang) {
+    // ang = atan2(x, z): 0 = South Harbor, PI/2 = East Farms, PI = North Snow Peaks, -PI/2 = West Mountains
+    return 685
+      + 62 * Math.cos(2 * ang)          // Elongated North-South (~747m N/S, ~623m E/W)
+      + 24 * Math.sin(3 * ang + 0.55)   // Organic Madagascar bays & peninsulas
+      + 18 * Math.cos(ang - 0.3)        // Fuller Southern Paradis Harbor cape
+      + 14 * Math.sin(5 * ang);         // Natural coastal coves
+  }
+
+  function makeIslandShape(extraR = 0, segs = 120) {
+    const sh = new THREE.Shape();
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const r = getIslandRadius(a) + extraR;
+      const px = Math.sin(a) * r;
+      const py = -Math.cos(a) * r; // Shape XY rotated -PI/2 around X maps shape +Y -> world -Z, so -cos(a) -> world +cos(a)!
+      if (i === 0) sh.moveTo(px, py);
+      else sh.lineTo(px, py);
+    }
+    return sh;
+  }
+
+  const sandRimGeo = new THREE.ShapeGeometry(makeIslandShape(24, 120));
   const sandRim = new THREE.Mesh(
-    new THREE.CircleGeometry(ISLAND_R + 30, 72),
+    sandRimGeo,
     new THREE.MeshStandardMaterial({ color: 0xd8c292, roughness: 0.92, envMapIntensity: 0.28 })
   );
   sandRim.rotation.x = -Math.PI / 2;
@@ -650,8 +673,17 @@
   sandRim.receiveShadow = true;
   scene.add(sandRim);
 
+  const islandGeo = new THREE.ShapeGeometry(makeIslandShape(-8, 120));
+  // Normalize UVs on ShapeGeometry so grass texture tiles cleanly across 1.5km!
+  const posAttr = islandGeo.attributes.position;
+  const uvArr = new Float32Array(posAttr.count * 2);
+  for (let i = 0; i < posAttr.count; i++) {
+    uvArr[i * 2] = (posAttr.getX(i) + 800) / 1600;
+    uvArr[i * 2 + 1] = (posAttr.getY(i) + 800) / 1600;
+  }
+  islandGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
   const islandGround = new THREE.Mesh(
-    new THREE.CircleGeometry(ISLAND_R - 10, 72),
+    islandGeo,
     new THREE.MeshStandardMaterial({ map: grassTex.map, bumpMap: grassTex.bump, bumpScale: 0.35, roughness: 0.94, envMapIntensity: 0.22 })
   );
   islandGround.rotation.x = -Math.PI / 2;
@@ -659,16 +691,24 @@
   islandGround.receiveShadow = true;
   scene.add(islandGround);
 
-  // White shimmering surf line along the Southern Ocean Beach (z ≈ 725)
+  // Shimmering Coastal Surf Ribbon following the exact Paradis Island coastline!
+  const surfOuter = makeIslandShape(30, 120);
+  const surfHole = new THREE.Path();
+  for (let i = 0; i <= 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    const r = getIslandRadius(a) + 18;
+    const px = Math.sin(a) * r, py = -Math.cos(a) * r;
+    if (i === 0) surfHole.moveTo(px, py); else surfHole.lineTo(px, py);
+  }
+  surfOuter.holes.push(surfHole);
   const surfLine = new THREE.Mesh(
-    new THREE.RingGeometry(ISLAND_R + 18, ISLAND_R + 28, 72),
+    new THREE.ShapeGeometry(surfOuter),
     new THREE.MeshBasicMaterial({ color: 0xdbf8ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
   );
   surfLine.rotation.x = -Math.PI / 2;
   surfLine.position.y = -0.05;
   scene.add(surfLine);
 
-  // Rolling emerald hills beyond Wall Maria (kept clear of roads/harbor — now solid!)
   const outerHillMat = new THREE.MeshStandardMaterial({ color: 0x3b562a, roughness: 0.96, envMapIntensity: 0.2 });
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x5d5b56, roughness: 0.94, envMapIntensity: 0.24 });
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.82, envMapIntensity: 0.45 });
@@ -678,7 +718,7 @@
   const riverMat = new THREE.MeshStandardMaterial({ map: oceanTex, color: 0x1f8fb5, roughness: 0.2, metalness: 0.3, envMapIntensity: 1.2 });
   const iceMat = new THREE.MeshStandardMaterial({ color: 0xbce6fa, roughness: 0.18, metalness: 0.22, envMapIntensity: 1.1 });
 
-  // Cobblestone plazas & Full Island Road Network (Inside all 3 Walls + Out to Harbor, Farms, Snow Lodge & Western Pass!)
+  // Cobblestone plazas & Full Island Road Network (Inside all 12 Protruding Districts + Out to Coast!)
   function addPlaza(x, z, w, d) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cobbleMat);
     m.rotation.x = -Math.PI / 2;
@@ -687,31 +727,30 @@
     scene.add(m);
   }
   addPlaza(0, 0, 128, 128);       // Mitras Royal Capital (Wall Sina)
-  addPlaza(0, 260, 124, 96);      // Trost District (Wall Rose South)
-  addPlaza(0, -260, 96, 84);      // Utopia District (Wall Rose North)
-  addPlaza(260, 0, 84, 96);       // Karanese District (Wall Rose East)
-  addPlaza(-260, 0, 84, 96);      // Krolva District (Wall Rose West)
-  addPlaza(0, 424, 126, 108);     // Shiganshina District (Wall Maria South)
-  addPlaza(0, -424, 98, 86);      // Orvud District (Wall Maria North)
-  addPlaza(424, 0, 86, 98);       // Eastern Wall Maria Outpost
-  addPlaza(-424, 0, 86, 98);      // Western Wall Maria Outpost
+  // 4 Wall Sina Protruding Districts (Ehrmich, Yarckel, Stohess, Hermiha)
+  addPlaza(0, 138, 62, 42); addPlaza(0, -138, 62, 42); addPlaza(138, 0, 42, 62); addPlaza(-138, 0, 42, 62);
+  // 4 Wall Rose Protruding Districts (Trost, Utopia, Karanese, Krolva)
+  addPlaza(0, 286, 88, 60); addPlaza(0, -286, 84, 56); addPlaza(286, 0, 56, 84); addPlaza(-286, 0, 56, 84);
+  // 4 Wall Maria Protruding Districts (Shiganshina, Orvud, East & West)
+  addPlaza(0, 474, 114, 72); addPlaza(0, -474, 104, 68); addPlaza(474, 0, 68, 104); addPlaza(-474, 0, 68, 104);
   addPlaza(175, -65, 84, 74);     // 104th Cadet Training Grounds
-  addPlaza(0, 692, 68, 36);       // Southern Paradis Harbor Quay
+  addPlaza(0, 722, 68, 36);       // Southern Paradis Harbor Quay
   addPlaza(365, 420, 74, 62);     // Ragako Outer Village Square
 
-  // Four Main Cardinal Highways across the ENTIRE 1.44km Island!
-  addPlaza(0, 345, 16, 690);      // South Highway: Mitras -> Trost -> Shiganshina -> Southern Harbor Pier!
-  addPlaza(0, -310, 14, 520);     // North Highway: Mitras -> Utopia -> Orvud -> Northern Winter Lodge!
-  addPlaza(320, 0, 560, 14);      // East Highway: Mitras -> Karanese -> East Outpost -> Eastern Windmill Farms!
-  addPlaza(-310, 0, 530, 14);     // West Highway: Mitras -> Krolva -> West Outpost -> Western Mountain Pass!
+  // Four Main Cardinal Highways across the ENTIRE Paradis Island!
+  addPlaza(0, 365, 16, 730);      // South Highway: Mitras -> Ehrmich -> Trost -> Shiganshina -> Southern Harbor!
+  addPlaza(0, -320, 14, 560);     // North Highway: Mitras -> Yarckel -> Utopia -> Orvud -> Winter Lodge!
+  addPlaza(320, 0, 580, 14);      // East Highway: Mitras -> Stohess -> Karanese -> East Outpost -> Windmill Farms!
+  addPlaza(-310, 0, 540, 14);     // West Highway: Mitras -> Hermiha -> Krolva -> West Outpost -> West Pass!
 
-  // Unified Solid-Block Collision Registry (ALL houses, trees, towers, hills, boulders, ships, piers, crates!)
-  const buildings = [];       // Solid AABB blocks: { minX, maxX, minZ, maxZ, roofY }
-  const solidCylinders = [];  // Solid cylindrical blocks: { x, z, r, topY, slope?: boolean }
-  const wallColliders = [];
+  // Unified Solid-Block Collision Registry (ALL houses, walls, 12 protruding districts, trees, hills, mountains, rocks, ships!)
+  const buildings = [];          // Solid AABB blocks: { minX, maxX, minZ, maxZ, roofY }
+  const solidCylinders = [];     // Solid cylindrical blocks: { x, z, r, topY, slope?: boolean }
+  const wallColliders = [];      // Main concentric 50m wall rings
+  const districtWallColliders = []; // 12 Protruding Semi-Circular 50m Outlying District Walls!
   const grappleMeshes = [];
   const worldAnchors = [];
-  const windmills = [];       // Animated spinning windmill blade groups
+  const windmills = [];
 
   function registerBoxCollider(cx, cz, w, d, h, addAnchors = true) {
     buildings.push({ minX: cx - w * 0.5, maxX: cx + w * 0.5, minZ: cz - d * 0.5, maxZ: cz + d * 0.5, roofY: h });
@@ -731,18 +770,65 @@
     }
   }
 
-  // Rolling emerald hills beyond Wall Maria (SOLID walkable hills!)
-  [[-135, 565, 82, 24], [140, 580, 88, 28], [-235, 515, 76, 22], [230, 525, 80, 25]].forEach(([hx, hz, hr, hh]) => {
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(hr, hh, 12), outerHillMat);
-    hill.position.set(hx, hh * 0.5, hz); hill.receiveShadow = true;
+  // Rolling emerald hills beyond Wall Maria (Multi-mound organic hills, NOT single cones — all SOLID!)
+  [[-150, 595, 76, 22], [155, 605, 82, 26], [-255, 540, 72, 20], [250, 550, 76, 23]].forEach(([hx, hz, hr, hh]) => {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), outerHillMat);
+    hill.scale.set(1, hh / hr, 1);
+    hill.position.set(hx, 0, hz); hill.receiveShadow = true;
     scene.add(hill);
     registerCylinderCollider(hx, hz, hr, hh, true, false);
   });
 
-  // --- THREE CONCENTRIC 50-METER CANON WALLS: SINA (120m), ROSE (260m), MARIA (440m) ---
+  // --- AUTHENTIC CANON WALLS: 3 CONCENTRIC 50M WALLS + ALL 12 PROTRUDING SEMI-CIRCULAR DISTRICTS! ---
   const R_SINA = 120, R_ROSE = 260, R_MARIA = 440;
+  const D_SINA = 40, D_ROSE = 56, D_MARIA = 68; // Protruding semi-circular bastion radii!
 
-  function buildConcentricWall(radius, height, thick, segments, gateIndices) {
+  function addWallSegment(cx, cz, segLen, height, thick, rotY, isGate = false, hasCannon = false) {
+    if (isGate) {
+      const topH = height - 16;
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(segLen, topH, thick), wallMat);
+      arch.position.set(cx, 16 + topH * 0.5, cz);
+      arch.rotation.y = rotY;
+      arch.castShadow = true; arch.receiveShadow = true;
+      scene.add(arch); grappleMeshes.push(arch);
+      // Heavy Iron Portcullis frame header
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(segLen * 0.92, 1.4, thick + 1.2), ironMat);
+      bar.position.set(cx, 16.2, cz); bar.rotation.y = rotY; scene.add(bar);
+      worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
+      return;
+    }
+
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(segLen, height, thick), wallMat);
+    seg.position.set(cx, height * 0.5, cz);
+    seg.rotation.y = rotY;
+    seg.castShadow = true; seg.receiveShadow = true;
+    scene.add(seg); grappleMeshes.push(seg);
+
+    // Real Stepped Battlements / Parapet Rim along top edge of the 50m Wall!
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(segLen, 2.2, 1.8), wallMat);
+    parapet.position.set(cx + Math.sin(rotY) * (thick * 0.44), height + 1.1, cz + Math.cos(rotY) * (thick * 0.44));
+    parapet.rotation.y = rotY;
+    scene.add(parapet);
+
+    // Flared Sloped Stone Base Buttress for authentic AoT wall profile!
+    const buttress = new THREE.Mesh(new THREE.BoxGeometry(segLen, 6.5, thick + 3.2), wallMat);
+    buttress.position.set(cx, 3.25, cz);
+    buttress.rotation.y = rotY;
+    buttress.receiveShadow = true;
+    scene.add(buttress);
+
+    worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
+
+    if (hasCannon) {
+      const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 3.6, 10), ironMat);
+      cannon.position.set(cx, height + 1.2, cz);
+      cannon.rotation.y = rotY;
+      cannon.rotation.x = Math.PI * 0.5;
+      scene.add(cannon);
+    }
+  }
+
+  function buildConcentricWallWithDistricts(radius, distR, height, thick, segments, gateIndices) {
     const segArc = (Math.PI * 2) / segments;
     const segLen = 2 * radius * Math.sin(segArc * 0.5) + 1.4;
     const gateAngles = [];
@@ -751,49 +837,59 @@
       const ang = i * segArc;
       const cx = Math.sin(ang) * radius;
       const cz = Math.cos(ang) * radius;
-
-      if (gateIndices.includes(i)) {
-        gateAngles.push(ang);
-        const topH = height - 16;
-        const arch = new THREE.Mesh(new THREE.BoxGeometry(segLen, topH, thick), wallMat);
-        arch.position.set(cx, 16 + topH * 0.5, cz);
-        arch.rotation.y = ang;
-        arch.castShadow = true; arch.receiveShadow = true;
-        scene.add(arch); grappleMeshes.push(arch);
-        worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
-        continue;
-      }
-
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(segLen, height, thick), wallMat);
-      seg.position.set(cx, height * 0.5, cz);
-      seg.rotation.y = ang;
-      seg.castShadow = true; seg.receiveShadow = true;
-      scene.add(seg); grappleMeshes.push(seg);
-      worldAnchors.push(new THREE.Vector3(cx, height - 2, cz));
-
-      if (i % 3 === 0) {
-        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 3.6, 10), ironMat);
-        cannon.position.set(cx, height + 1.0, cz);
-        cannon.rotation.y = ang;
-        cannon.rotation.x = Math.PI * 0.5;
-        scene.add(cannon);
-      }
+      const isGate = gateIndices.includes(i);
+      if (isGate) gateAngles.push(ang);
+      addWallSegment(cx, cz, segLen, height, thick, ang, isGate, !isGate && i % 3 === 0);
     }
-    wallColliders.push({ radius, halfThick: thick * 0.5 + 0.8, height, gateAngles, gateHalfArc: segArc * 0.52 });
+    wallColliders.push({ radius, halfThick: thick * 0.5 + 0.9, height, gateAngles, gateHalfArc: segArc * 0.54 });
+
+    // Build all 4 PROTRUDING SEMI-CIRCULAR OUTLYING DISTRICTS (North, South, East, West!)
+    const arcSegs = 12;
+    const subArc = Math.PI / arcSegs;
+    const subLen = 2 * distR * Math.sin(subArc * 0.5) + 1.6;
+    const dThick = Math.max(10, thick - 2);
+
+    gateAngles.forEach((baseAng) => {
+      const dcx = Math.sin(baseAng) * radius;
+      const dcz = Math.cos(baseAng) * radius;
+      for (let k = 0; k < arcSegs; k++) {
+        // Sweep from -PI/2 to +PI/2 around baseAng so the semi-circle juts cleanly OUTWARD from the main wall!
+        const localAng = -Math.PI * 0.5 + (k + 0.5) * subArc;
+        const worldAng = baseAng + localAng;
+        const wx = dcx + Math.sin(worldAng) * distR;
+        const wz = dcz + Math.cos(worldAng) * distR;
+        const isOuterGate = (k === 5 || k === 6); // Wide 16m-tall Outer Gate at the apex of each protruding district!
+        addWallSegment(wx, wz, subLen, height, dThick, worldAng, isOuterGate, !isOuterGate && k % 3 === 0);
+      }
+      districtWallColliders.push({
+        cx: dcx, cz: dcz, r: distR, baseAng,
+        halfThick: dThick * 0.5 + 0.9, height,
+        outerGateHalfArc: subArc * 1.08,
+      });
+    });
   }
 
-  // ALL 3 CANON WALLS ARE EXACTLY 50.0 METERS TALL!
-  buildConcentricWall(R_SINA, 50, 12, 28, [0, 7, 14, 21]);
-  buildConcentricWall(R_ROSE, 50, 14, 36, [0, 9, 18, 27]);
-  buildConcentricWall(R_MARIA, 50, 16, 48, [0, 12, 24, 36]);
+  // ALL 3 CANON 50-METER WALLS WITH ALL 12 PROTRUDING SEMI-CIRCULAR BASTION DISTRICTS!
+  buildConcentricWallWithDistricts(R_SINA, D_SINA, 50, 12, 28, [0, 7, 14, 21]);
+  buildConcentricWallWithDistricts(R_ROSE, D_ROSE, 50, 14, 36, [0, 9, 18, 27]);
+  buildConcentricWallWithDistricts(R_MARIA, D_MARIA, 50, 16, 48, [0, 12, 24, 36]);
 
-  // --- SOLID BUILDING & NATURE BUILDERS (EVERY SINGLE HOUSE, TREE, ROCK & PROP IS A SOLID BLOCK!) ---
-  const oakTrunkGeo = new THREE.CylinderGeometry(0.36, 0.62, 6.0, 7);
-  const oakCrownGeo = new THREE.IcosahedronGeometry(2.8, 1);
-  const pineTrunkGeo = new THREE.CylinderGeometry(0.32, 0.58, 5.5, 6);
-  const pineCone1Geo = new THREE.ConeGeometry(3.1, 7.5, 7);
-  const pineCone2Geo = new THREE.ConeGeometry(2.3, 6.0, 7);
+  // --- RIGHT SHAPES FOR EVERYTHING: GABLED NORDLINGEN HOUSES, LAYERED TREES, CRAGGY PEAKS & POINTED STEAMSHIP! ---
+  const oakTrunkGeo = new THREE.CylinderGeometry(0.38, 0.68, 5.4, 7);
+  const oakBranchGeo = new THREE.CylinderGeometry(0.18, 0.3, 2.8, 6);
+  const oakLeafGeo = new THREE.IcosahedronGeometry(2.3, 1);
+  const pineTrunkGeo = new THREE.CylinderGeometry(0.32, 0.58, 4.8, 6);
+  const pineTier1Geo = new THREE.ConeGeometry(3.4, 5.0, 8);
+  const pineTier2Geo = new THREE.ConeGeometry(2.7, 4.6, 8);
+  const pineTier3Geo = new THREE.ConeGeometry(1.9, 4.2, 8);
   const boulderGeo = new THREE.DodecahedronGeometry(1, 0);
+  const chimneyMat = new THREE.MeshStandardMaterial({ color: 0x6f392c, roughness: 0.92 });
+
+  // Build reusable Pitched Triangular Gable Roof geometry (width=1, height=1, depth=1 extruded along Z)
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-0.56, 0); gableShape.lineTo(0.56, 0); gableShape.lineTo(0, 1); gableShape.closePath();
+  const gableRoofGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 1.06, bevelEnabled: false });
+  gableRoofGeo.translate(0, 0, -0.53);
 
   function createHouse(x, z, w, d, h, style = 'normal') {
     const grp = new THREE.Group();
@@ -806,19 +902,27 @@
     body.castShadow = true; body.receiveShadow = true;
     grp.add(body); grappleMeshes.push(body);
 
-    const roofH = Math.min(4.0, Math.max(2.4, Math.min(w, d) * 0.3));
+    // True Medieval German Pitched Gable Roof (NOT a pyramid cone!) + Brick Chimney!
+    const roofH = Math.min(4.4, Math.max(2.6, Math.min(w, d) * 0.36));
     let rMat = Math.random() < 0.78 ? roofMat : darkRoofMat;
     if (style === 'royal') rMat = new THREE.MeshStandardMaterial({ color: 0x2d4e78, roughness: 0.55 });
     else if (style === 'snow') rMat = snowMat;
     else if (style === 'barn') rMat = darkRoofMat;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.54, roofH, 4), rMat);
-    roof.rotation.y = Math.PI * 0.25;
-    roof.position.y = h + roofH * 0.5;
+
+    const roof = new THREE.Mesh(gableRoofGeo, rMat);
+    roof.scale.set(w, roofH, d);
+    roof.position.y = h;
     roof.castShadow = true; roof.receiveShadow = true;
     grp.add(roof); grappleMeshes.push(roof);
 
+    // Brick Chimney on roof slope
+    const chim = new THREE.Mesh(new THREE.BoxGeometry(1.1, roofH * 0.85 + 1.1, 1.1), chimneyMat);
+    chim.position.set(w * 0.24, h + roofH * 0.55, d * 0.18);
+    chim.castShadow = true;
+    grp.add(chim);
+
     scene.add(grp);
-    registerBoxCollider(x, z, w, d, h + roofH * 0.34, true);
+    registerBoxCollider(x, z, w, d, h + roofH * 0.38, true);
   }
 
   function createWatchtower(x, z, h = 21, stone = true) {
@@ -826,34 +930,41 @@
     base.position.set(x, h * 0.5, z); base.castShadow = true; base.receiveShadow = true;
     scene.add(base); grappleMeshes.push(base);
     if (stone) {
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(4.7, 6.5, 4), roofMat);
-      spire.rotation.y = Math.PI * 0.25; spire.position.set(x, h + 3.25, z); spire.castShadow = true;
+      // Belfry overhang & steep 4-sided church/belltower roof
+      const belfry = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.2, 6.8), wallMat);
+      belfry.position.set(x, h + 1.1, z); scene.add(belfry);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(4.9, 7.2, 4), roofMat);
+      spire.rotation.y = Math.PI * 0.25; spire.position.set(x, h + 5.8, z); spire.castShadow = true;
       scene.add(spire); grappleMeshes.push(spire);
     }
-    registerBoxCollider(x, z, 6.0, 6.0, h + 1.0, true);
+    registerBoxCollider(x, z, 6.0, 6.0, h + 1.5, true);
   }
 
   function createOakTree(tx, tz, sc = 1.0) {
     const g = new THREE.Group(); g.position.set(tx, 0, tz); g.scale.setScalar(sc);
     const tr = new THREE.Mesh(oakTrunkGeo, barkMat);
-    tr.position.y = 3.0; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
-    const cr = new THREE.Mesh(oakCrownGeo, leafMat);
-    cr.position.y = 7.1; cr.scale.set(1.15, 0.9, 1.1); cr.castShadow = true; g.add(cr); grappleMeshes.push(cr);
+    tr.position.y = 2.7; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
+    // Forked branches + multi-cluster organic leafy canopy (NOT a single lollipop ball!)
+    const b1 = new THREE.Mesh(oakBranchGeo, barkMat); b1.position.set(-0.7, 5.2, 0.3); b1.rotation.z = 0.55; g.add(b1);
+    const b2 = new THREE.Mesh(oakBranchGeo, barkMat); b2.position.set(0.7, 5.3, -0.3); b2.rotation.z = -0.5; g.add(b2);
+    [[0, 7.4, 0, 1.25], [-1.7, 6.5, 0.7, 0.92], [1.6, 6.7, -0.6, 0.95], [0.2, 8.6, 0.4, 0.85]].forEach(([cx, cy, cz, cs]) => {
+      const cl = new THREE.Mesh(oakLeafGeo, leafMat);
+      cl.position.set(cx, cy, cz); cl.scale.set(cs * 1.15, cs * 0.85, cs * 1.1); cl.castShadow = true;
+      g.add(cl); grappleMeshes.push(cl);
+    });
     scene.add(g);
-    // Solid tree trunk cylinder + solid grappleable canopy!
-    registerCylinderCollider(tx, tz, 0.85 * sc, 9.6 * sc, false, true);
+    registerCylinderCollider(tx, tz, 0.88 * sc, 10.2 * sc, false, true);
   }
 
   function createPineTree(tx, tz, sc = 1.0, snowy = false) {
     const g = new THREE.Group(); g.position.set(tx, 0, tz); g.scale.setScalar(sc);
     const tr = new THREE.Mesh(pineTrunkGeo, barkMat);
-    tr.position.y = 2.75; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
-    const c1 = new THREE.Mesh(pineCone1Geo, pineLeafMat);
-    c1.position.y = 7.2; c1.castShadow = true; g.add(c1); grappleMeshes.push(c1);
-    const c2 = new THREE.Mesh(pineCone2Geo, snowy ? snowMat : pineLeafMat);
-    c2.position.y = 11.4; c2.castShadow = true; g.add(c2);
+    tr.position.y = 2.4; tr.castShadow = true; g.add(tr); grappleMeshes.push(tr);
+    const t1 = new THREE.Mesh(pineTier1Geo, pineLeafMat); t1.position.y = 6.2; t1.castShadow = true; g.add(t1); grappleMeshes.push(t1);
+    const t2 = new THREE.Mesh(pineTier2Geo, pineLeafMat); t2.position.y = 9.2; t2.castShadow = true; g.add(t2);
+    const t3 = new THREE.Mesh(pineTier3Geo, snowy ? snowMat : pineLeafMat); t3.position.y = 12.0; t3.castShadow = true; g.add(t3);
     scene.add(g);
-    registerCylinderCollider(tx, tz, 1.05 * sc, 14.0 * sc, false, true);
+    registerCylinderCollider(tx, tz, 1.05 * sc, 14.2 * sc, false, true);
   }
 
   function createBoulder(bx, bz, rad = 3.2, h = 2.8) {
@@ -867,20 +978,28 @@
   }
 
   function createMountainPeak(mx, mz, rad, h, snowy = false) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), rockMat);
-    m.position.set(mx, h * 0.5, mz); m.castShadow = true; m.receiveShadow = true;
-    scene.add(m); grappleMeshes.push(m);
+    // Craggy multi-ridge mountain massif (central jagged peak + 2 shoulder ridges, NOT a single smooth cone!)
+    const grp = new THREE.Group(); grp.position.set(mx, 0, mz);
+    const main = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), rockMat);
+    main.position.y = h * 0.5; main.rotation.y = mx * 0.05; main.castShadow = true; main.receiveShadow = true;
+    grp.add(main); grappleMeshes.push(main);
+    const sub1 = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.68, h * 0.66, 6), rockMat);
+    sub1.position.set(rad * 0.36, h * 0.33, rad * 0.18); sub1.rotation.y = 0.7; grp.add(sub1);
+    const sub2 = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.6, h * 0.56, 6), rockMat);
+    sub2.position.set(-rad * 0.34, h * 0.28, -rad * 0.22); sub2.rotation.y = 1.4; grp.add(sub2);
     if (snowy) {
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.46, h * 0.44, 8), snowMat);
-      cap.position.set(mx, h * 0.78, mz);
-      scene.add(cap);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.45, h * 0.44, 7), snowMat);
+      cap.position.y = h * 0.78; cap.rotation.y = mx * 0.05; grp.add(cap);
+      const cap1 = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.28, h * 0.26, 6), snowMat);
+      cap1.position.set(rad * 0.36, h * 0.54, rad * 0.18); cap1.rotation.y = 0.7; grp.add(cap1);
     }
-    registerCylinderCollider(mx, mz, rad * 0.92, h, true, true);
+    scene.add(grp);
+    registerCylinderCollider(mx, mz, rad * 0.94, h, true, true);
   }
 
   function createWindmill(wx, wz) {
     const grp = new THREE.Group(); grp.position.set(wx, 0, wz);
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.6, 17, 10), houseFacMats[0]);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 4.7, 17, 10), houseFacMats[0]);
     tower.position.y = 8.5; tower.castShadow = true; tower.receiveShadow = true;
     grp.add(tower); grappleMeshes.push(tower);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(3.8, 3.8, 10), darkRoofMat);
@@ -901,74 +1020,96 @@
   }
 
   function createGiantRedwood(tx, tz, h) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 4.8, h, 8), barkMat);
-    trunk.position.set(tx, h * 0.5, tz);
-    trunk.castShadow = true; trunk.receiveShadow = true;
-    scene.add(trunk); grappleMeshes.push(trunk);
+    const grp = new THREE.Group(); grp.position.set(tx, 0, tz);
+    // Flared buttress roots + massive towering trunk + multi-cluster branch canopy!
+    const rootFlare = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 6.8, 12, 8), barkMat);
+    rootFlare.position.y = 6; rootFlare.receiveShadow = true; grp.add(rootFlare);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 4.6, h, 8), barkMat);
+    trunk.position.y = h * 0.5; trunk.castShadow = true; trunk.receiveShadow = true;
+    grp.add(trunk); grappleMeshes.push(trunk);
 
-    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(16 + (Math.abs(Math.round(tx)) % 3) * 3.5, 1), redwoodLeafMat);
-    canopy.scale.set(1.25, 0.72, 1.25);
-    canopy.position.set(tx, h + 4, tz);
-    canopy.castShadow = true;
-    scene.add(canopy); grappleMeshes.push(canopy);
-
+    [[0, h + 4, 0, 16], [-11, h - 2, 6, 12], [11, h - 1, -5, 12.5]].forEach(([cx, cy, cz, cr]) => {
+      const can = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 1), redwoodLeafMat);
+      can.scale.set(1.28, 0.65, 1.25); can.position.set(cx, cy, cz); can.castShadow = true;
+      grp.add(can); grappleMeshes.push(can);
+    });
+    scene.add(grp);
     worldAnchors.push(new THREE.Vector3(tx, 38, tz));
     worldAnchors.push(new THREE.Vector3(tx, 62, tz));
-    registerCylinderCollider(tx, tz, 4.7, h + 2, false, false);
+    registerCylinderCollider(tx, tz, 4.8, h + 2, false, false);
   }
 
   // =========================================================================
-  // 4B. INSIDE THE 3 WALLS — ALL 9 DISTRICTS & LANDMARKS
+  // 4B. INSIDE ALL 3 WALLS + ALL 12 PROTRUDING SEMI-CIRCULAR DISTRICTS
   // =========================================================================
-  // 1. MITRAS ROYAL CAPITAL (Wall Sina Center)
+  // 1. MITRAS ROYAL CAPITAL (Wall Sina Center) + Ehrmich / Yarckel / Stohess / Hermiha
   const palace = new THREE.Mesh(new THREE.BoxGeometry(26, 16, 22), marbleMat);
   palace.position.set(0, 8, -22); palace.castShadow = true; palace.receiveShadow = true;
   scene.add(palace); grappleMeshes.push(palace);
   registerBoxCollider(0, -22, 26, 22, 17, true);
   const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(8.5, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.32, metalness: 0.78 }));
   palaceDome.position.set(0, 16, -22); palaceDome.castShadow = true; scene.add(palaceDome);
-  // Solid Royal Plaza Fountain
   const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.2, 1.5, 14), marbleMat);
   fountainBase.position.set(0, 0.75, 18); fountainBase.castShadow = true; fountainBase.receiveShadow = true; scene.add(fountainBase);
   const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 1.6, 14), riverMat);
   fountainWater.position.set(0, 0.8, 18); scene.add(fountainWater);
   registerCylinderCollider(0, 18, 6.1, 1.7, false, false);
-  [[-38, -26, 11, 10, 8.5], [38, -26, 11, 10, 8.5], [-40, 16, 12, 10, 8.2], [40, 16, 12, 10, 8.2], [-24, 48, 11, 10, 7.8], [24, 48, 11, 10, 7.8], [-44, -52, 11, 10, 8.2], [44, -52, 11, 10, 8.2]]
-    .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'royal'));
-
-  // 2. TROST (Wall Rose South), UTOPIA (North), KARANESE (East), KROLVA (West)
   [
-    [-24, 232, 11, 9.5, 7.5], [-44, 236, 12, 10, 8.6], [24, 232, 11, 10, 8.0], [44, 236, 12, 10, 7.4],
-    [-24, 258, 10.5, 10, 9.0], [-44, 262, 12, 10, 7.6], [24, 258, 11, 10, 8.4], [44, 262, 12, 10, 9.2],
-    [-26, 286, 11, 10, 7.4], [26, 286, 11, 10, 8.2],
-    // Utopia District (Wall Rose North)
-    [-24, -235, 11, 10, 7.8], [24, -235, 11, 10, 8.2], [-42, -260, 12, 10, 8.4], [42, -260, 12, 10, 7.6], [-24, -284, 11, 10, 8.0], [24, -284, 11, 10, 8.6],
-    // Karanese District (Wall Rose East)
-    [235, -24, 10, 11, 7.8], [235, 24, 10, 11, 8.4], [260, -40, 11, 11, 8.2], [260, 40, 11, 11, 7.6], [284, -24, 10, 11, 8.0], [284, 24, 10, 11, 8.2],
-    // Krolva District (Wall Rose West)
-    [-235, -24, 10, 11, 7.8], [-235, 24, 10, 11, 8.4], [-260, -40, 11, 11, 8.0], [-260, 40, 11, 11, 7.6], [-284, -24, 10, 11, 8.2], [-284, 24, 10, 11, 7.8],
-  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
-  createWatchtower(28, -245, 20, true);
-  createWatchtower(248, -32, 20, true);
-  createWatchtower(-248, 32, 20, true);
+    [-38, -26, 11, 10, 8.5], [38, -26, 11, 10, 8.5], [-40, 16, 12, 10, 8.2], [40, 16, 12, 10, 8.2],
+    [-24, 48, 11, 10, 7.8], [24, 48, 11, 10, 7.8], [-44, -52, 11, 10, 8.2], [44, -52, 11, 10, 8.2],
+    // Wall Sina Protruding Districts (Ehrmich S, Yarckel N, Stohess E, Hermiha W)
+    [-18, 138, 10, 9, 8.2], [18, 138, 10, 9, 8.2], [-18, -138, 10, 9, 8.2], [18, -138, 10, 9, 8.2],
+    [138, -18, 9, 10, 8.2], [138, 18, 9, 10, 8.2], [-138, -18, 9, 10, 8.2], [-138, 18, 9, 10, 8.2],
+  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'royal'));
 
-  // 3. SHIGANSHINA (Wall Maria South), ORVUD (North), EAST & WEST OUTPOSTS
-  createHouse(-22, 412, 10, 9, 7.2, 'yeager'); // The Yeager Family Home (~9.8m total!)
+  // 2. WALL ROSE PROTRUDING DISTRICTS: TROST (South z=266..310), UTOPIA (North), KARANESE (East), KROLVA (West)
   [
-    [-44, 392, 11, 10, 7.8], [-22, 390, 10, 9.5, 7.4], [22, 390, 11, 10, 8.4], [44, 392, 11, 10, 7.6],
-    [-44, 414, 12, 10, 9.0], [44, 414, 12, 10, 8.2],
-    [-24, 456, 11, 10, 7.6], [-46, 458, 12, 10, 8.4], [24, 456, 11, 10, 8.8], [46, 458, 12, 10, 7.8],
-    // Orvud District (Wall Maria North)
-    [-24, -400, 11, 10, 8.0], [24, -400, 11, 10, 8.4], [-44, -424, 12, 10, 7.8], [44, -424, 12, 10, 8.2], [-24, -456, 11, 10, 7.6], [24, -456, 11, 10, 8.0],
-    // Eastern Wall Maria Outpost
-    [400, -24, 10, 11, 7.8], [400, 24, 10, 11, 8.2], [424, -44, 11, 11, 8.4], [424, 44, 11, 11, 7.6], [456, -24, 10, 11, 7.8], [456, 24, 10, 11, 8.0],
-    // Western Wall Maria Outpost
-    [-400, -24, 10, 11, 7.8], [-400, 24, 10, 11, 8.2], [-424, -44, 11, 11, 8.0], [-424, 44, 11, 11, 7.8], [-456, -24, 10, 11, 7.6], [-456, 24, 10, 11, 8.2],
+    // Trost District INSIDE its protruding semi-circular Wall Rose bastion (z = 274..304) + inner side (z=234)
+    [-24, 236, 11, 9.5, 7.8], [24, 236, 11, 9.5, 8.0],
+    [-22, 276, 11, 9.5, 8.2], [-40, 274, 11, 9.5, 7.6], [22, 276, 11, 9.5, 8.4], [40, 274, 11, 9.5, 7.8],
+    [-20, 296, 10.5, 9, 8.6], [20, 296, 10.5, 9, 8.2],
+    // Utopia District (Wall Rose North Bastion)
+    [-20, -276, 11, 9.5, 8.0], [20, -276, 11, 9.5, 8.2], [-36, -276, 10, 9, 7.6], [36, -276, 10, 9, 7.8], [-18, -295, 10, 9, 8.0], [18, -295, 10, 9, 8.4],
+    // Karanese District (Wall Rose East Bastion)
+    [276, -20, 9.5, 11, 8.0], [276, 20, 9.5, 11, 8.4], [295, -18, 9, 10, 7.8], [295, 18, 9, 10, 8.0],
+    // Krolva District (Wall Rose West Bastion)
+    [-276, -20, 9.5, 11, 8.0], [-276, 20, 9.5, 11, 8.2], [-295, -18, 9, 10, 7.8], [-295, 18, 9, 10, 8.0],
   ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
-  createWatchtower(23, 410, 21, true); // Shiganshina Bell Tower (27.5m!)
-  createWatchtower(-26, -412, 22, true);
-  createWatchtower(412, 26, 20, true);
-  createWatchtower(-412, -26, 20, true);
+  createWatchtower(32, -280, 20, true);
+  createWatchtower(280, -32, 20, true);
+  createWatchtower(-280, 32, 20, true);
+
+  // ICONIC TROST 14-METER GIANT GRANITE BOULDER (Chapter 4 — Eren carries this to plug Outer Trost Gate z=316!)
+  const trostBoulder = new THREE.Group();
+  const tbMain = new THREE.Mesh(new THREE.DodecahedronGeometry(6.8, 1), rockMat);
+  tbMain.scale.set(1.08, 0.92, 1.02); tbMain.castShadow = true; tbMain.receiveShadow = true;
+  trostBoulder.add(tbMain);
+  const tbSub = new THREE.Mesh(new THREE.DodecahedronGeometry(4.4, 0), rockMat);
+  tbSub.position.set(3.4, 2.2, -1.8); tbSub.castShadow = true; trostBoulder.add(tbSub);
+  trostBoulder.position.set(-14, 5.8, 286);
+  trostBoulder.visible = false;
+  scene.add(trostBoulder);
+
+  // 3. WALL MARIA PROTRUDING DISTRICTS: SHIGANSHINA (South z=448..502!), ORVUD (North), EAST & WEST
+  createHouse(-22, 468, 10, 9, 7.2, 'yeager'); // The Yeager Family Home inside Shiganshina!
+  [
+    // Shiganshina District INSIDE the protruding semi-circular Wall Maria bastion (z = 456..496)!
+    [-46, 458, 11, 9.5, 7.8], [-22, 452, 10, 9, 7.4], [22, 452, 11, 9.5, 8.4], [46, 458, 11, 9.5, 7.6],
+    [-44, 478, 11, 9.5, 8.6], [44, 478, 11, 9.5, 8.2],
+    [-22, 490, 10.5, 9, 7.6], [22, 490, 10.5, 9, 8.0],
+    // Inner side just North of Inner Wall Maria Gate (z = 414)
+    [-24, 414, 11, 9.5, 7.8], [24, 414, 11, 9.5, 8.0],
+    // Orvud District (Wall Maria North Bastion)
+    [-22, -460, 11, 9.5, 8.0], [22, -460, 11, 9.5, 8.4], [-44, -472, 11, 9.5, 7.8], [44, -472, 11, 9.5, 8.2], [-22, -488, 10, 9, 7.6], [22, -488, 10, 9, 8.0],
+    // Eastern Wall Maria Bastion
+    [460, -22, 9.5, 11, 7.8], [460, 22, 9.5, 11, 8.2], [478, -40, 10, 10, 8.0], [478, 40, 10, 10, 7.6], [488, -20, 9.5, 10, 7.8], [488, 20, 9.5, 10, 8.0],
+    // Western Wall Maria Bastion
+    [-460, -22, 9.5, 11, 7.8], [-460, 22, 9.5, 11, 8.2], [-478, -40, 10, 10, 8.0], [-478, 40, 10, 10, 7.8], [-488, -20, 9.5, 10, 7.6], [-488, 20, 9.5, 10, 8.2],
+  ].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
+  createWatchtower(25, 470, 21, true); // Shiganshina Bell Tower inside the protruding bastion!
+  createWatchtower(-26, -472, 22, true);
+  createWatchtower(470, 26, 20, true);
+  createWatchtower(-470, -26, 20, true);
 
   // 4. 104TH CADET TRAINING GROUNDS (x=175, z=-65)
   [[148, -88, 11, 9, 7.2], [202, -88, 11, 9, 7.2], [148, -42, 11, 9, 7.2], [202, -42, 11, 9, 7.2]].forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
@@ -992,117 +1133,120 @@
   scene.add(utgardKeep); grappleMeshes.push(utgardKeep);
   registerCylinderCollider(330, 115, 13, 28.5, false, true);
 
-  // 7. THE ICONIC GREAT TREE ON SHIGANSHINA'S HILL (Now 100% Solid Mound + Solid Trunk!)
-  const HILL_TREE_POS = new THREE.Vector3(-68, 0, 368);
+  // 7. THE ICONIC GREAT TREE ON SHIGANSHINA'S HILL (Episode 1 Dream & Chapter 10 Final Rest!)
+  const HILL_TREE_POS = new THREE.Vector3(-68, 0, 382);
   const hillTreeGrp = new THREE.Group();
   hillTreeGrp.position.copy(HILL_TREE_POS);
-  const hillMound = new THREE.Mesh(new THREE.CylinderGeometry(14, 24, 3.6, 16), new THREE.MeshStandardMaterial({ map: grassTex.map, roughness: 0.94 }));
-  hillMound.position.y = 1.4; hillMound.receiveShadow = true;
+  const hillMound = new THREE.Mesh(new THREE.SphereGeometry(24, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ map: grassTex.map, roughness: 0.94 }));
+  hillMound.scale.set(1, 0.16, 1); hillMound.receiveShadow = true;
   hillTreeGrp.add(hillMound);
-  const greatTrunk = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.7, 17, 10), barkMat);
-  greatTrunk.position.y = 10; greatTrunk.castShadow = true; greatTrunk.receiveShadow = true;
+  const greatTrunk = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.9, 17, 10), barkMat);
+  greatTrunk.position.y = 10.5; greatTrunk.castShadow = true; greatTrunk.receiveShadow = true;
   hillTreeGrp.add(greatTrunk); grappleMeshes.push(greatTrunk);
-  [[0, 20, 0, 8.6], [-5.4, 17.5, 2.4, 5.8], [5.6, 18, -2.2, 6.0], [1.2, 23, -1.6, 5.4]].forEach(([cx, cy, cz, cr]) => {
+  [[0, 20.5, 0, 8.6], [-5.4, 18.0, 2.4, 5.8], [5.6, 18.5, -2.2, 6.0], [1.2, 23.5, -1.6, 5.4]].forEach(([cx, cy, cz, cr]) => {
     const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), leafMat);
     crown.scale.set(1.22, 0.78, 1.18); crown.position.set(cx, cy, cz); crown.castShadow = true;
     hillTreeGrp.add(crown); grappleMeshes.push(crown);
   });
   const restStone = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.5), wallMat);
-  restStone.position.set(2.4, 3.6, 2.2); restStone.rotation.y = 0.5; restStone.visible = false;
+  restStone.position.set(2.4, 4.2, 2.2); restStone.rotation.y = 0.5; restStone.visible = false;
   hillTreeGrp.add(restStone);
   scene.add(hillTreeGrp);
-  registerCylinderCollider(HILL_TREE_POS.x, HILL_TREE_POS.z, 22, 3.2, true, false); // Solid walkable hill mound!
-  registerCylinderCollider(HILL_TREE_POS.x, HILL_TREE_POS.z, 2.7, 22, false, true); // Solid Great Oak trunk!
+  registerCylinderCollider(HILL_TREE_POS.x, HILL_TREE_POS.z, 23, 3.8, true, false);
+  registerCylinderCollider(HILL_TREE_POS.x, HILL_TREE_POS.z, 2.9, 22, false, true);
 
   // =========================================================================
-  // 4C. ENTIRE OUTER PARADIS ISLAND — ALL 360° OUTSIDE WALL MARIA (r=455..720m!)
+  // 4C. ENTIRE OUTER PARADIS ISLAND — ALL 360° OUTSIDE WALL MARIA!
   // =========================================================================
-
-  // --- OUTER SOUTH: PARADIS HARBOR, OCEAN PIER, LIGHTHOUSE & DOCKED STEAMSHIP ---
-  // Solid wooden pier extending out over the Ocean (z = 706..766)
-  const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(16, 2.4, 62), woodMat);
-  pierDeck.position.set(0, 1.1, 736); pierDeck.castShadow = true; pierDeck.receiveShadow = true;
+  // --- OUTER SOUTH: PARADIS HARBOR, OCEAN PIER, LIGHTHOUSE & POINTED-BOW STEAMSHIP ---
+  const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(16, 2.4, 66), woodMat);
+  pierDeck.position.set(0, 1.1, 766); pierDeck.castShadow = true; pierDeck.receiveShadow = true;
   scene.add(pierDeck); grappleMeshes.push(pierDeck);
-  registerBoxCollider(0, 736, 16, 62, 2.35, true);
+  registerBoxCollider(0, 766, 16, 66, 2.35, true);
   const pierStep = new THREE.Mesh(new THREE.BoxGeometry(16, 1.15, 6), woodMat);
-  pierStep.position.set(0, 0.55, 703); pierStep.receiveShadow = true; scene.add(pierStep);
-  registerBoxCollider(0, 703, 16, 6, 1.15, false);
-  // Harbor Warehouses & Coastal Cottages
-  [[-26, 686, 14, 11, 7.6], [26, 686, 14, 11, 7.6], [-48, 668, 11, 9, 7.0], [48, 668, 11, 9, 7.0], [-22, 540, 10, 9, 7.2], [22, 595, 10, 9, 7.2]]
+  pierStep.position.set(0, 0.55, 731); pierStep.receiveShadow = true; scene.add(pierStep);
+  registerBoxCollider(0, 731, 16, 6, 1.15, false);
+  [[-26, 714, 14, 11, 7.6], [26, 714, 14, 11, 7.6], [-48, 696, 11, 9, 7.0], [48, 696, 11, 9, 7.0], [-24, 575, 10, 9, 7.2], [24, 630, 10, 9, 7.2]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
-  // 28m Solid Striped Harbor Lighthouse (x=42, z=706)
+
+  // 28m Solid Striped Harbor Lighthouse (x=42, z=736)
   const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.0, 26, 12), marbleMat);
-  lhTower.position.set(42, 13, 706); lhTower.castShadow = true; lhTower.receiveShadow = true;
+  lhTower.position.set(42, 13, 736); lhTower.castShadow = true; lhTower.receiveShadow = true;
   scene.add(lhTower); grappleMeshes.push(lhTower);
   const lhStripe = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 6.5, 12), barnRedMat);
-  lhStripe.position.set(42, 15, 706); scene.add(lhStripe);
+  lhStripe.position.set(42, 15, 736); scene.add(lhStripe);
   const lhLamp = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.6, 10), new THREE.MeshBasicMaterial({ color: 0xfff099 }));
-  lhLamp.position.set(42, 27.6, 706); scene.add(lhLamp);
-  registerCylinderCollider(42, 706, 4.0, 29, false, true);
-  // Docked 38m Paradis / Marleyan Steamship beside the Pier (x=-22, z=748)!
-  const shipGrp = new THREE.Group(); shipGrp.position.set(-22, 0, 748);
-  const shipHull = new THREE.Mesh(new THREE.BoxGeometry(12, 6.2, 38), ironMat);
-  shipHull.position.y = 2.8; shipHull.castShadow = true; shipHull.receiveShadow = true; shipGrp.add(shipHull); grappleMeshes.push(shipHull);
-  const shipCabin = new THREE.Mesh(new THREE.BoxGeometry(9.2, 5.2, 14), marbleMat);
-  shipCabin.position.set(0, 8.2, -3); shipCabin.castShadow = true; shipGrp.add(shipCabin); grappleMeshes.push(shipCabin);
-  const shipStack = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 9.5, 10), barnRedMat);
-  shipStack.position.set(0, 12.5, 4); shipStack.castShadow = true; shipGrp.add(shipStack); grappleMeshes.push(shipStack);
-  const shipMast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 22, 8), woodMat);
+  lhLamp.position.set(42, 27.6, 736); scene.add(lhLamp);
+  registerCylinderCollider(42, 736, 4.0, 29, false, true);
+
+  // REAL POINTED-BOW 42m MARLEYAN/PARADIS STEAMSHIP beside the Pier (x=-22, z=776)!
+  const shipGrp = new THREE.Group(); shipGrp.position.set(-22, 0, 776);
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-6.2, -16); hullShape.lineTo(6.2, -16); hullShape.lineTo(6.2, 10); hullShape.lineTo(0, 22); hullShape.lineTo(-6.2, 10); hullShape.closePath();
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 5.8, bevelEnabled: false });
+  hullGeo.rotateX(Math.PI / 2);
+  const shipHull = new THREE.Mesh(hullGeo, ironMat);
+  shipHull.position.y = 5.8; shipHull.castShadow = true; shipHull.receiveShadow = true; shipGrp.add(shipHull); grappleMeshes.push(shipHull);
+  const shipDeck = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.5, 28), woodMat);
+  shipDeck.position.set(0, 5.9, -2); shipGrp.add(shipDeck);
+  const shipCabin = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.8, 13), marbleMat);
+  shipCabin.position.set(0, 8.4, -3); shipCabin.castShadow = true; shipGrp.add(shipCabin); grappleMeshes.push(shipCabin);
+  const shipBridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.6, 6.2), marbleMat);
+  shipBridge.position.set(0, 12.1, -1.5); shipBridge.castShadow = true; shipGrp.add(shipBridge);
+  [-2.5, 3.2].forEach(sz => {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 8.8, 10), barnRedMat);
+    stack.position.set(0, 13.0, sz); stack.castShadow = true; shipGrp.add(stack); grappleMeshes.push(stack);
+  });
+  const shipMast = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 22, 8), woodMat);
   shipMast.position.set(0, 14, -12); shipGrp.add(shipMast); grappleMeshes.push(shipMast);
   scene.add(shipGrp);
-  registerBoxCollider(-22, 748, 12, 38, 6.0, true);
-  registerBoxCollider(-22, 745, 9.2, 14, 11.0, true);
+  registerBoxCollider(-22, 776, 12, 36, 6.1, true);
+  registerBoxCollider(-22, 773, 8.8, 13, 10.9, true);
 
   // --- OUTER EAST: ROLLING FARMLANDS, SPINNING WINDMILLS, BARNS & EASTERN RIVER ---
-  // Golden wheat fields
-  [[525, -75, 76, 56], [595, -60, 66, 52], [535, 85, 78, 60], [610, 70, 62, 54]].forEach(([fx, fz, fw, fd]) => {
+  [[545, -75, 76, 56], [610, -60, 62, 52], [545, 85, 78, 60], [615, 70, 58, 54]].forEach(([fx, fz, fw, fd]) => {
     const field = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), wheatMat);
     field.rotation.x = -Math.PI / 2; field.position.set(fx, 0.05, fz); field.receiveShadow = true;
     scene.add(field);
   });
-  // Shimmering Eastern River + Solid Stone Bridge (crossing at x=520, z=0)
-  const eastRiver = new THREE.Mesh(new THREE.PlaneGeometry(290, 26), riverMat);
-  eastRiver.rotation.x = -Math.PI / 2; eastRiver.position.set(585, 0.06, 28); scene.add(eastRiver);
+  const eastRiver = new THREE.Mesh(new THREE.PlaneGeometry(250, 26), riverMat);
+  eastRiver.rotation.x = -Math.PI / 2; eastRiver.position.set(600, 0.06, 28); scene.add(eastRiver);
   const stoneBridge = new THREE.Mesh(new THREE.BoxGeometry(16, 2.2, 34), wallMat);
-  stoneBridge.position.set(520, 1.0, 28); stoneBridge.castShadow = true; stoneBridge.receiveShadow = true;
+  stoneBridge.position.set(540, 1.0, 28); stoneBridge.castShadow = true; stoneBridge.receiveShadow = true;
   scene.add(stoneBridge); grappleMeshes.push(stoneBridge);
-  registerBoxCollider(520, 28, 16, 34, 2.2, false);
+  registerBoxCollider(540, 28, 16, 34, 2.2, false);
   [9, 47].forEach(bz => {
     const step = new THREE.Mesh(new THREE.BoxGeometry(16, 1.1, 5), wallMat);
-    step.position.set(520, 0.55, bz); step.receiveShadow = true; scene.add(step);
-    registerBoxCollider(520, bz, 16, 5, 1.1, false);
+    step.position.set(540, 0.55, bz); step.receiveShadow = true; scene.add(step);
+    registerBoxCollider(540, bz, 16, 5, 1.1, false);
   });
-  // 3 Spinning Solid Windmills + Red Barns + Stone Farmhouses!
-  [[515, -42], [585, -35], [560, 115]].forEach(([wx, wz]) => createWindmill(wx, wz));
-  [[498, -82, 14, 10, 7.6], [575, -88, 15, 11, 8.0], [508, 92, 14, 10, 7.6], [625, 42, 13, 10, 7.4]]
+  [[535, -42], [595, -35], [570, 115]].forEach(([wx, wz]) => createWindmill(wx, wz));
+  [[528, -82, 14, 10, 7.6], [585, -88, 15, 11, 8.0], [530, 92, 14, 10, 7.6], [625, 42, 13, 10, 7.4]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'barn'));
-  [[490, -18, 10, 9, 7.0], [545, -18, 11, 9, 7.2], [608, -12, 10, 9, 7.0], [492, 58, 10, 9, 7.2], [578, 65, 11, 9, 7.4]]
+  [[518, -18, 10, 9, 7.0], [562, -18, 11, 9, 7.2], [612, -12, 10, 9, 7.0], [520, 58, 10, 9, 7.2], [585, 65, 11, 9, 7.4]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
 
   // --- OUTER NORTH: SNOW-CAPPED MOUNTAINS, FROZEN LAKE & 104TH WINTER TRAINING LODGE ---
   const snowPatch = new THREE.Mesh(new THREE.CircleGeometry(210, 28), snowMat);
-  snowPatch.rotation.x = -Math.PI / 2; snowPatch.position.set(0, 0.05, -575); snowPatch.receiveShadow = true;
+  snowPatch.rotation.x = -Math.PI / 2; snowPatch.position.set(0, 0.05, -605); snowPatch.receiveShadow = true;
   scene.add(snowPatch);
   const frozenLake = new THREE.Mesh(new THREE.CircleGeometry(46, 20), iceMat);
-  frozenLake.rotation.x = -Math.PI / 2; frozenLake.position.set(82, 0.08, -565); frozenLake.receiveShadow = true;
+  frozenLake.rotation.x = -Math.PI / 2; frozenLake.position.set(82, 0.08, -595); frozenLake.receiveShadow = true;
   scene.add(frozenLake);
-  // Solid Snow-Capped Northern Mountains
   [
-    [-195, -595, 58, 72], [-115, -635, 64, 86], [-25, -655, 54, 76], [65, -650, 62, 84],
-    [165, -620, 60, 78], [240, -560, 56, 68], [-265, -525, 52, 64], [270, -485, 48, 56],
+    [-195, -625, 58, 72], [-115, -665, 64, 86], [-25, -685, 54, 76], [65, -680, 62, 84],
+    [165, -645, 60, 78], [240, -585, 56, 68], [-265, -550, 52, 64], [270, -515, 48, 56],
   ].forEach(([mx, mz, mr, mh]) => createMountainPeak(mx, mz, mr, mh, true));
-  // 104th Winter Training Lodge & Snowy Cabins (x=0, z=-555)
-  createHouse(0, -570, 18, 12, 8.6, 'snow');
-  [[-26, -548, 10, 9, 6.8], [26, -548, 10, 9, 6.8], [-32, -576, 10, 9, 7.0], [32, -576, 10, 9, 7.0]]
+  createHouse(0, -598, 18, 12, 8.6, 'snow');
+  [[-26, -576, 10, 9, 6.8], [26, -576, 10, 9, 6.8], [-32, -604, 10, 9, 7.0], [32, -604, 10, 9, 7.0]]
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h, 'snow'));
-  createWatchtower(-22, -526, 18, false);
+  createWatchtower(-22, -552, 18, false);
 
   // --- OUTER WEST: ROCKY MOUNTAIN RANGE, PINE FOREST & WESTERN RANGER OUTPOST ---
   [
-    [-620, -145, 56, 68], [-645, -55, 62, 78], [-638, 65, 58, 72], [-605, 165, 54, 62],
-    [-555, -245, 52, 60], [-525, -335, 50, 58], [-580, 260, 48, 54],
+    [-610, -145, 54, 68], [-625, -55, 58, 78], [-618, 65, 56, 72], [-595, 165, 52, 62],
+    [-555, -245, 50, 60], [-525, -335, 48, 58], [-580, 260, 48, 54],
   ].forEach(([mx, mz, mr, mh]) => createMountainPeak(mx, mz, mr, mh, false));
-  // Western Ranger Outpost (x=-555, z=0)
   createHouse(-558, -18, 12, 10, 7.4);
   createHouse(-558, 18, 11, 9, 7.2);
   createWatchtower(-534, 0, 20, false);
@@ -1110,7 +1254,7 @@
   // --- OUTER SOUTHWEST: GIANT REDWOOD EXTENSION & ABANDONED SCOUT EXPEDITION CAMP ---
   for (let i = 0; i < 16; i++) {
     const ang = 3.82 + (i / 16) * 0.92;
-    const rad = 475 + ((i * 53) % 165);
+    const rad = 495 + ((i * 53) % 145);
     createGiantRedwood(Math.sin(ang) * rad, Math.cos(ang) * rad, 74 + (i % 4) * 4);
   }
   createHouse(-395, 412, 13, 10, 7.4);
@@ -1122,36 +1266,35 @@
     .forEach(([x, z, w, d, h]) => createHouse(x, z, w, d, h));
   createWatchtower(365, 386, 18, true);
 
-  // --- ISLAND-WIDE SOLID OAK TREES, PINE WOODS & ROCKY BOULDERS (INSIDE + ALL 360° OUTSIDE!) ---
+  // --- ISLAND-WIDE SOLID OAK TREES, PINE WOODS & ROCKY BOULDERS ---
   const townTrees = [
-    [-16, 402], [16, 402], [-16, 428], [16, 428], [-16, 246], [16, 246], [-16, 274], [16, 274],
+    [-14, 462], [14, 462], [-14, 484], [14, 484], [-14, 280], [14, 280], [-14, 300], [14, 300],
     [-22, 18], [22, 18], [205, -60], [168, -94], [-115, 360], [115, 360], [260, 170],
-    [-95, 515], [95, 515], [-45, 585], [65, 595], [-165, -145], [155, 165], [-175, 175], [215, 295],
+    [-95, 545], [95, 545], [-45, 615], [65, 625], [-165, -145], [155, 165], [-175, 175], [215, 295],
     [-245, -165], [245, -185], [140, -340], [-140, -340], [340, -240], [-340, -240],
   ];
   townTrees.forEach(([tx, tz]) => createOakTree(tx, tz, 1.0));
 
-  // Outer Island Dense Forests (Solid Oaks in South/East, Solid Pines in North/West!)
   for (let i = 0; i < 64; i++) {
     const ang = (i / 64) * Math.PI * 2 + 0.08;
-    const rad = 478 + ((i * 71) % 192);
+    const maxLandR = getIslandRadius(ang) - 42;
+    const rad = 512 + ((i * 71) % Math.max(40, Math.floor(maxLandR - 512)));
     const tx = Math.sin(ang) * rad;
     const tz = Math.cos(ang) * rad;
-    // Keep cardinal highways, harbor, lake, and village plazas clear
-    if (Math.abs(tx) < 26 || Math.abs(tz) < 26) continue;
+    if (Math.abs(tx) < 28 || Math.abs(tz) < 28) continue;
     if (Math.hypot(tx - 365, tz - 420) < 55 || Math.hypot(tx + 382, tz - 410) < 48) continue;
-    if (Math.hypot(tx - 82, tz + 565) < 58 || Math.hypot(tx, tz + 560) < 56) continue;
-    if (Math.hypot(tx, tz - 690) < 62) continue;
+    if (Math.hypot(tx - 82, tz + 595) < 58 || Math.hypot(tx, tz + 590) < 56) continue;
+    if (Math.hypot(tx, tz - 715) < 62) continue;
     const sc = 0.95 + (i % 4) * 0.16;
     if (tz < -320) createPineTree(tx, tz, sc, true);
     else if (tx < -340) createPineTree(tx, tz, sc, false);
     else createOakTree(tx, tz, sc);
   }
 
-  // Outer Island Solid Boulders & Cliff Outcrops (360° around the island)
   for (let i = 0; i < 36; i++) {
     const ang = (i / 36) * Math.PI * 2 + 0.14;
-    const rad = 490 + ((i * 83) % 185);
+    const maxLandR = getIslandRadius(ang) - 38;
+    const rad = 515 + ((i * 83) % Math.max(40, Math.floor(maxLandR - 515)));
     const bx = Math.sin(ang) * rad;
     const bz = Math.cos(ang) * rad;
     if (Math.abs(bx) < 22 || Math.abs(bz) < 22) continue;
@@ -1161,15 +1304,15 @@
 
   // Survey Corps Supply Stations across the ENTIRE Island (Inside + Outside Walls!)
   const supplyStations = [
-    new THREE.Vector3(0, 0, 398),     // Shiganshina
-    new THREE.Vector3(0, 0, 254),     // Trost
+    new THREE.Vector3(0, 0, 462),     // Shiganshina Protruding District
+    new THREE.Vector3(0, 0, 282),     // Trost Protruding District
     new THREE.Vector3(175, 0, -65),   // 104th Cadet Grounds
     new THREE.Vector3(-310, 0, 155),  // Forest of Giant Trees
     new THREE.Vector3(0, 0, 24),      // Mitras Royal Plaza
-    new THREE.Vector3(0, 0, 682),     // Southern Paradis Harbor
+    new THREE.Vector3(0, 0, 712),     // Southern Paradis Harbor
     new THREE.Vector3(-382, 0, 412),  // Outer SW Scout Camp
-    new THREE.Vector3(0, 0, -542),    // Northern Winter Lodge
-    new THREE.Vector3(518, 0, -4),    // Eastern Farms Bridge
+    new THREE.Vector3(0, 0, -568),    // Northern Winter Lodge
+    new THREE.Vector3(538, 0, -4),    // Eastern Farms Bridge
   ];
   const supplyRings = [];
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x1e4d3a, roughness: 0.65, metalness: 0.25 });
@@ -1313,18 +1456,18 @@
 
   // --- 18 ICONIC NAMED CANON ATTACK ON TITAN CHARACTERS ---
   const NAMED_CAST = [
-    // Shiganshina (Right outside Yeager Home & Gate!)
-    { name: 'MIKASA ACKERMAN', shortName: 'MIKASA', role: '104TH SCOUT • 1.70M', x: -13, z: 410, height: 1.70, shirt: 0x7b5434, pants: 0xe6dfd2, hair: 0x151518, scarf: 0xb91c1c, cloak: 0x1a4735, patrolR: 4, tagColor: '#f87171', faction: 'scout', quote: '"Eren, no matter where you go, I\'ll stay by your side and protect you."' },
-    { name: 'ARMIN ARLERT', shortName: 'ARMIN', role: 'STRATEGIST • 1.63M', x: -6, z: 406, height: 1.63, shirt: 0x7b5434, pants: 0xe6dfd2, hair: 0xeac969, cloak: 0x1a4735, patrolR: 5, tagColor: '#67e8f9', faction: 'scout', quote: '"Beyond these 50-meter walls, there\'s flaming water, fields of sand, and a giant salt ocean!"' },
-    { name: 'CARLA YEAGER', shortName: 'CARLA', role: 'YEAGER HOME • 1.65M', x: -17, z: 415, height: 1.65, shirt: 0xb48464, pants: 0xf4eee2, hair: 0x261a14, patrolR: 2.5, tagColor: '#fde047', faction: 'civilian', quote: '"Eren! Don\'t go wandering too close to the Wall — come home before dinner!"' },
-    { name: 'GRISHA YEAGER', shortName: 'GRISHA', role: 'DOCTOR • 1.82M', x: -26, z: 406, height: 1.82, shirt: 0x4b3b2c, pants: 0x302924, hair: 0x231a15, patrolR: 3, tagColor: '#fde047', faction: 'civilian', quote: '"Eren, when I return, I\'ll show you the truth locked inside our basement."' },
-    { name: 'HANNES', shortName: 'HANNES', role: 'GARRISON • 1.90M', x: 7, z: 428, height: 1.90, shirt: 0x8a3028, pants: 0xd8d0c0, hair: 0xd4b264, patrolR: 6, tagColor: '#fb923c', faction: 'garrison', quote: '"Calm down kids! Nothing\'s breached Wall Maria in a hundred years!"' },
+    // Shiganshina Protruding District (Right outside Yeager Home & Gates!)
+    { name: 'MIKASA ACKERMAN', shortName: 'MIKASA', role: '104TH SCOUT • 1.70M', x: -13, z: 468, height: 1.70, shirt: 0x7b5434, pants: 0xe6dfd2, hair: 0x151518, scarf: 0xb91c1c, cloak: 0x1a4735, patrolR: 4, tagColor: '#f87171', faction: 'scout', quote: '"Eren, no matter where you go, I\'ll stay by your side and protect you."' },
+    { name: 'ARMIN ARLERT', shortName: 'ARMIN', role: 'STRATEGIST • 1.63M', x: -6, z: 464, height: 1.63, shirt: 0x7b5434, pants: 0xe6dfd2, hair: 0xeac969, cloak: 0x1a4735, patrolR: 5, tagColor: '#67e8f9', faction: 'scout', quote: '"Beyond these 50-meter walls, there\'s flaming water, fields of sand, and a giant salt ocean!"' },
+    { name: 'CARLA YEAGER', shortName: 'CARLA', role: 'YEAGER HOME • 1.65M', x: -17, z: 472, height: 1.65, shirt: 0xb48464, pants: 0xf4eee2, hair: 0x261a14, patrolR: 2.5, tagColor: '#fde047', faction: 'civilian', quote: '"Eren! Don\'t go wandering too close to the Outer Gate — come home before dinner!"' },
+    { name: 'GRISHA YEAGER', shortName: 'GRISHA', role: 'DOCTOR • 1.82M', x: -26, z: 462, height: 1.82, shirt: 0x4b3b2c, pants: 0x302924, hair: 0x231a15, patrolR: 3, tagColor: '#fde047', faction: 'civilian', quote: '"Eren, when I return, I\'ll show you the truth locked inside our basement."' },
+    { name: 'HANNES', shortName: 'HANNES', role: 'GARRISON • 1.90M', x: 7, z: 486, height: 1.90, shirt: 0x8a3028, pants: 0xd8d0c0, hair: 0xd4b264, patrolR: 5, tagColor: '#fb923c', faction: 'garrison', quote: '"Calm down kids! Nothing\'s breached Wall Maria in a hundred years!"' },
 
-    // Trost District HQ (Survey Corps Command!)
-    { name: 'CAPTAIN LEVI', shortName: 'LEVI', role: 'HUMANITY\'S STRONGEST • 1.60M', x: -7, z: 248, height: 1.60, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0x121316, scarf: 0xf8fafc, cloak: 0x1a4735, patrolR: 4, tagColor: '#34d399', faction: 'scout', quote: '"Tch. Don\'t get cocky, Eren. Keep your blades sharp and aim clean for the nape."' },
-    { name: 'COMMANDER ERWIN', shortName: 'ERWIN', role: '13TH COMMANDER • 1.88M', x: 7, z: 248, height: 1.88, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0xdcb858, cloak: 0x1a4735, patrolR: 4, tagColor: '#fde047', faction: 'scout', quote: '"SHINZOU WO SASAGEYO! Dedicate your hearts — advance toward the truth!"' },
-    { name: 'HANGE ZOË', shortName: 'HANGE', role: 'SECTION COMMANDER • 1.70M', x: 13, z: 266, height: 1.70, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0x4b2f1c, scarf: 0x38bdf8, cloak: 0x1a4735, patrolR: 6, tagColor: '#67e8f9', faction: 'scout', quote: '"Eren!! Can I run just ONE more experiment on your 15-meter Attack Titan?!"' },
-    { name: 'COMMANDER PIXIS', shortName: 'PIXIS', role: 'GARRISON CHIEF • 1.80M', x: -12, z: 270, height: 1.80, shirt: 0x8a3028, pants: 0xd8d0c0, hair: null, patrolR: 5, tagColor: '#fb923c', faction: 'garrison', quote: '"The fate of Trost rests on your shoulders, young Yeager!"' },
+    // Trost Protruding District HQ (Survey Corps Command!)
+    { name: 'CAPTAIN LEVI', shortName: 'LEVI', role: 'HUMANITY\'S STRONGEST • 1.60M', x: -7, z: 278, height: 1.60, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0x121316, scarf: 0xf8fafc, cloak: 0x1a4735, patrolR: 4, tagColor: '#34d399', faction: 'scout', quote: '"Tch. Don\'t get cocky, Eren. Keep your blades sharp and aim clean for the nape."' },
+    { name: 'COMMANDER ERWIN', shortName: 'ERWIN', role: '13TH COMMANDER • 1.88M', x: 7, z: 278, height: 1.88, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0xdcb858, cloak: 0x1a4735, patrolR: 4, tagColor: '#fde047', faction: 'scout', quote: '"SHINZOU WO SASAGEYO! Dedicate your hearts — advance toward the truth!"' },
+    { name: 'HANGE ZOË', shortName: 'HANGE', role: 'SECTION COMMANDER • 1.70M', x: 13, z: 292, height: 1.70, shirt: 0x6f4e32, pants: 0xebe6dc, hair: 0x4b2f1c, scarf: 0x38bdf8, cloak: 0x1a4735, patrolR: 5, tagColor: '#67e8f9', faction: 'scout', quote: '"Eren!! Can I run just ONE more experiment on your 15-meter Attack Titan?!"' },
+    { name: 'COMMANDER PIXIS', shortName: 'PIXIS', role: 'GARRISON CHIEF • 1.80M', x: -11, z: 294, height: 1.80, shirt: 0x8a3028, pants: 0xd8d0c0, hair: null, patrolR: 4, tagColor: '#fb923c', faction: 'garrison', quote: '"Lift that 14-meter boulder and seal Trost\'s Outer Gate, young Yeager!"' },
 
     // 104th Cadet Training Grounds
     { name: 'JEAN KIRSTEIN', shortName: 'JEAN', role: '104TH CADET • 1.75M', x: 168, z: -61, height: 1.75, shirt: 0x7b5434, pants: 0xe4ddd0, hair: 0x8c7054, patrolR: 6, tagColor: '#fde047', faction: 'scout', quote: '"Quit showing off with that ODM gear, suicidal maniac!"' },
@@ -1334,10 +1477,10 @@
     { name: 'BERTHOLDT', shortName: 'BERTHOLDT', role: '104TH CADET • 1.92M', x: 168, z: -76, height: 1.92, shirt: 0x7b5434, pants: 0xe4ddd0, hair: 0x1e1b18, patrolR: 4, tagColor: '#fb923c', faction: 'scout', quote: '"...Stay careful out there, Eren. The walls aren\'t as safe as everyone thinks."' },
     { name: 'ANNIE LEONHART', shortName: 'ANNIE', role: '104TH CADET • 1.53M', x: 186, z: -54, height: 1.53, shirt: 0xd6d3cd, pants: 0x4b5563, hair: 0xe6cf7c, patrolR: 5, tagColor: '#67e8f9', faction: 'scout', quote: '"Hand-to-hand technique matters just as much as ODM blades. Watch my stance."' },
 
-    // Mitras Royal Capital, Utgard Ruins, & Southern Paradis Harbor!
+    // Mitras Royal Capital, Utgard Ruins, & Southern Paradis Harbor Pier!
     { name: 'QUEEN HISTORIA', shortName: 'HISTORIA', role: 'QUEEN OF PARADIS • 1.45M', x: 0, z: -5, height: 1.45, shirt: 0xeef2f6, pants: 0x2a4572, hair: 0xf2d56e, cloak: 0x1e40af, patrolR: 5, tagColor: '#fde047', faction: 'royal', quote: '"Welcome to Mitras, Eren! All of Paradis Island is counting on the Survey Corps!"' },
     { name: 'YMIR', shortName: 'YMIR', role: 'SCOUT REGIMENT • 1.72M', x: 314, z: 118, height: 1.72, shirt: 0x6f4e32, pants: 0xe4ddd0, hair: 0x241c18, cloak: 0x1a4735, patrolR: 6, tagColor: '#34d399', faction: 'scout', quote: '"Utgard Castle held out all night. Live a life you\'re proud of, Historia..."' },
-    { name: 'ONYANKOPON', shortName: 'ONYANKOPON', role: 'PARADIS HARBOR • 1.80M', x: 0, y: 2.35, z: 716, height: 1.80, shirt: 0x243447, pants: 0x1c2530, skin: 0x5c3a24, hair: 0x121010, patrolR: 4, tagColor: '#67e8f9', faction: 'scout', quote: '"Welcome to Paradis Southern Harbor! Our steamship is docked right beside the pier!"' },
+    { name: 'ONYANKOPON', shortName: 'ONYANKOPON', role: 'PARADIS HARBOR • 1.80M', x: 0, y: 2.35, z: 746, height: 1.80, shirt: 0x243447, pants: 0x1c2530, skin: 0x5c3a24, hair: 0x121010, patrolR: 4, tagColor: '#67e8f9', faction: 'scout', quote: '"Welcome to Paradis Southern Harbor! Our steamship is docked right beside the pier!"' },
   ];
   NAMED_CAST.forEach(c => spawnNpc({ ...c, named: true }));
 
@@ -1387,22 +1530,22 @@
     }
   }
 
-  // Populate EVERY District Inside the Walls + EVERY Settlement Outside the Walls!
-  spawnCrowdCluster(0, 412, 10, 26, 'civilian');     // Shiganshina Townspeople
-  spawnCrowdCluster(0, 434, 4, 14, 'garrison');      // Shiganshina Gate Guards
-  spawnCrowdCluster(0, 258, 8, 24, 'civilian');      // Trost Citizens
-  spawnCrowdCluster(0, 244, 5, 16, 'scout');         // Trost Survey Corps
+  // Populate EVERY Protruding Walled District + EVERY Settlement Outside the Walls!
+  spawnCrowdCluster(0, 472, 10, 24, 'civilian');     // Shiganshina Bastion Townspeople
+  spawnCrowdCluster(0, 492, 4, 12, 'garrison');      // Shiganshina Outer Gate Guards
+  spawnCrowdCluster(0, 286, 8, 20, 'civilian');      // Trost Bastion Citizens
+  spawnCrowdCluster(0, 276, 5, 14, 'scout');         // Trost Survey Corps
   spawnCrowdCluster(0, 10, 7, 26, 'civilian');       // Mitras Nobles & Citizens
   spawnCrowdCluster(0, -10, 4, 18, 'mp');            // Mitras Military Police
   spawnCrowdCluster(175, -65, 5, 16, 'scout');       // 104th Cadets
-  spawnCrowdCluster(0, -260, 4, 18, 'garrison');     // Utopia District
-  spawnCrowdCluster(260, 0, 4, 18, 'garrison');      // Karanese District
-  spawnCrowdCluster(-260, 0, 4, 18, 'garrison');     // Krolva District
-  spawnCrowdCluster(0, -424, 4, 18, 'garrison');     // Orvud District
+  spawnCrowdCluster(0, -284, 4, 14, 'garrison');     // Utopia District
+  spawnCrowdCluster(284, 0, 4, 14, 'garrison');      // Karanese District
+  spawnCrowdCluster(-284, 0, 4, 14, 'garrison');     // Krolva District
+  spawnCrowdCluster(0, -474, 4, 16, 'garrison');     // Orvud District
   // OUTSIDE WALL MARIA — Full Outer Island Life!
-  spawnCrowdCluster(0, 684, 6, 13, 'sailor');        // Southern Paradis Harbor Sailors (on stone quay!)
-  spawnCrowdCluster(540, -15, 6, 28, 'farmer');      // Eastern Windmill Farmers
-  spawnCrowdCluster(0, -552, 5, 18, 'scout');        // Northern Snowy Winter Lodge Scouts
+  spawnCrowdCluster(0, 712, 6, 13, 'sailor');        // Southern Paradis Harbor Sailors
+  spawnCrowdCluster(555, -15, 6, 26, 'farmer');      // Eastern Windmill Farmers
+  spawnCrowdCluster(0, -580, 5, 16, 'scout');        // Northern Snowy Winter Lodge Scouts
   spawnCrowdCluster(-548, 0, 4, 16, 'scout');        // Western Mountain Pass Rangers
   spawnCrowdCluster(-382, 410, 4, 16, 'scout');      // SW Giant Forest Expedition Camp
   spawnCrowdCluster(365, 420, 5, 18, 'civilian');    // SE Ragako Outer Village
@@ -1590,33 +1733,38 @@
   const titans = [];
   const titanHitMeshes = [];
 
+  const armoredPlateMat = new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.44, metalness: 0.14, envMapIntensity: 0.45 });
+  const warHammerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0xbae6fd, emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.2 });
+  const blondeHairMat = new THREE.MeshStandardMaterial({ color: 0xe8cc6c, roughness: 0.85 });
+
   function spawnTitan(type = 'pure', x = 0, z = 320, patrolCenter = null) {
     const isBoss = type === 'colossal';
+    const isArmored = type === 'armored';
+    const isFemale = type === 'female';
+    const isWarHammer = type === 'warhammer';
     const isAbnormal = type === 'abnormal';
     const isDummy = type === 'dummy';
-    // EXACT 1:1 CANON MOVIE HEIGHTS (Rig base height = 14.24 units -> scale = meters / 14.24!)
-    // Colossal Titan = 60.0m (peeks 10 full meters OVER 50m Wall Maria!)
-    // Pure Titans = 4m, 7m, 10m, 12m, 15m canon class sizes! Abnormal = 10m-14m! Dummies = 13m!
+    // EXACT 1:1 CANON MOVIE HEIGHTS: Colossal 60m, Armored 15m, Female 14m, War Hammer 15m, Pure 4–15m!
     const pureClasses = [4, 7, 10, 12, 15];
-    const targetMeters = isBoss ? 60.0 : (isDummy ? 13.0 : (isAbnormal ? (10.5 + Math.random() * 3.5) : pureClasses[Math.floor(Math.random() * pureClasses.length)]));
+    const targetMeters = isBoss ? 60.0 : (isArmored || isWarHammer ? 15.0 : (isFemale ? 14.0 : (isDummy ? 13.0 : (isAbnormal ? (10.5 + Math.random() * 3.5) : pureClasses[Math.floor(Math.random() * pureClasses.length)]))));
     const scale = targetMeters / 14.24;
     const baseHeight = targetMeters;
 
     const root = new THREE.Group();
     root.position.set(x, 0, z);
-    const bodyMat = isDummy ? dummyWoodMat : (isBoss ? colossalMat : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)]);
+    const bodyMat = isDummy ? dummyWoodMat : (isBoss || isArmored || isFemale ? colossalMat : (isWarHammer ? warHammerMat : titanSkinMats[Math.floor(Math.random() * titanSkinMats.length)]));
 
     const pelvis = new THREE.Group(); pelvis.position.y = 6.2 * scale; root.add(pelvis);
-    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42 * scale, 14, 12), bodyMat);
+    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42 * scale, 14, 12), isArmored ? armoredPlateMat : bodyMat);
     hipMesh.scale.set(1.16, 0.88, 0.84); hipMesh.castShadow = true; pelvis.add(hipMesh);
 
     const torso = new THREE.Group(); torso.position.y = 0.72 * scale; pelvis.add(torso);
     const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(1.46 * scale, 1.18 * scale, 2.5 * scale, 14), bodyMat);
-    abdomen.position.y = 1.1 * scale; abdomen.scale.set(1.06, 1, 0.8); abdomen.castShadow = true; torso.add(abdomen);
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.88 * scale, 16, 14), bodyMat);
-    chest.scale.set(1.26, 1.08, 0.82); chest.position.y = 3.05 * scale; chest.castShadow = true; torso.add(chest);
+    abdomen.position.y = 1.1 * scale; abdomen.scale.set(isFemale ? 0.88 : 1.06, 1, 0.8); abdomen.castShadow = true; torso.add(abdomen);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.88 * scale, 16, 14), isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat));
+    chest.scale.set(isFemale ? 1.08 : 1.26, 1.08, 0.82); chest.position.y = 3.05 * scale; chest.castShadow = true; torso.add(chest);
 
-    const traps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * scale, 1.9 * scale, 12), bodyMat);
+    const traps = new THREE.Mesh(new THREE.ConeGeometry(2.05 * scale, 1.9 * scale, 12), isArmored ? armoredPlateMat : bodyMat);
     traps.scale.set(1.12, 1, 0.62); traps.position.set(0, 4.35 * scale, -0.05 * scale); torso.add(traps);
 
     if (isBoss) {
@@ -1626,6 +1774,14 @@
         const rib = new THREE.Mesh(new THREE.TorusGeometry((1.72 - i * 0.14) * scale, 0.13 * scale, 8, 16, Math.PI * 1.1), boneArmorMat);
         rib.position.set(0, (3.65 - i * 0.52) * scale, 0.16 * scale); rib.rotation.x = Math.PI * 0.5; torso.add(rib);
       }
+    } else if (isArmored) {
+      // Reiner's Heavy Hardened Armor Chest & Shoulder Plates!
+      [-1.7, 1.7].forEach(sx => {
+        const paul = new THREE.Mesh(new THREE.BoxGeometry(1.4 * scale, 1.3 * scale, 1.5 * scale), armoredPlateMat);
+        paul.position.set(sx * scale, 3.8 * scale, 0.1 * scale); torso.add(paul);
+      });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(2.8 * scale, 2.3 * scale, 0.55 * scale), armoredPlateMat);
+      plate.position.set(0, 3.1 * scale, 1.38 * scale); torso.add(plate);
     }
 
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.88 * scale, 1.35 * scale, 12), bodyMat);
@@ -1634,18 +1790,18 @@
     napeMesh.position.set(0, 5.0 * scale, -0.58 * scale); torso.add(napeMesh);
 
     const head = new THREE.Group(); head.position.set(0, 6.0 * scale, 0.22 * scale); torso.add(head);
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 16, 14), bodyMat);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.06 * scale, 16, 14), isArmored ? armoredPlateMat : (isFemale ? titanSkinMats[0] : bodyMat));
     cranium.scale.set(0.86, 1.08, 0.98); cranium.position.y = 0.18 * scale; cranium.castShadow = true; head.add(cranium);
-    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 10), bodyMat);
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * scale, 0.54 * scale, 0.92 * scale, 10), isArmored ? armoredPlateMat : bodyMat);
     jaw.position.set(0, -0.44 * scale, 0.18 * scale); head.add(jaw);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(1.26 * scale, 0.24 * scale, 0.42 * scale), isBoss ? boneArmorMat : bodyMat);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(1.26 * scale, 0.24 * scale, 0.42 * scale), isBoss || isArmored ? boneArmorMat : bodyMat);
     brow.position.set(0, 0.34 * scale, 0.86 * scale); head.add(brow);
 
     [-0.34, 0.34].forEach(ex => {
       const sock = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 8, 8), darkSocketMat);
       sock.position.set(ex * scale, 0.14 * scale, 0.88 * scale); head.add(sock);
       if (!isDummy) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), eyeGlowMat);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), isArmored ? new THREE.MeshBasicMaterial({ color: 0xffe066 }) : (isFemale ? new THREE.MeshBasicMaterial({ color: 0x7dd3fc }) : eyeGlowMat));
         eye.position.set(ex * scale, 0.14 * scale, 1.03 * scale); head.add(eye);
       }
     });
@@ -1655,27 +1811,34 @@
       const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.13 * scale, 0.14 * scale), teethMat);
       tUp.position.set(ti * 0.13 * scale, -0.36 * scale, 1.02 * scale); head.add(tUp);
     }
-    if (!isBoss && !isDummy) {
-      const hMat = hairMats[Math.floor(Math.random() * hairMats.length)];
+    if (!isBoss && !isDummy && !isWarHammer) {
+      const hMat = isArmored || isFemale ? blondeHairMat : hairMats[Math.floor(Math.random() * hairMats.length)];
       const hair = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hMat);
       hair.position.set(0, 0.24 * scale, -0.08 * scale); head.add(hair);
     }
 
     function buildArm(side) {
       const sh = new THREE.Group(); sh.position.set(side * 2.15 * scale, 3.8 * scale, 0); torso.add(sh);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * scale, 10), bodyMat);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.44 * scale, 3.15 * scale, 10), isArmored ? armoredPlateMat : bodyMat);
       upper.position.y = -1.55 * scale; upper.castShadow = true; sh.add(upper);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * scale, 10), bodyMat);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.32 * scale, 3.05 * scale, 10), isFemale ? atHardMat : (isArmored ? armoredPlateMat : bodyMat));
       fore.position.set(0, -4.45 * scale, 0.34 * scale); fore.rotation.x = -0.22; fore.castShadow = true; sh.add(fore);
+      if (isWarHammer && side > 0) {
+        // Giant 18-Meter Crystal War Hammer Polearm!
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.22 * scale, 13 * scale, 8), warHammerMat);
+        shaft.position.set(0, -5.2 * scale, 4.4 * scale); shaft.rotation.x = Math.PI * 0.45; sh.add(shaft);
+        const hHead = new THREE.Mesh(new THREE.BoxGeometry(2.6 * scale, 1.4 * scale, 1.5 * scale), atHardMat);
+        hHead.position.set(0, -6.2 * scale, 10.6 * scale); sh.add(hHead);
+      }
       return sh;
     }
     const leftArm = buildArm(-1), rightArm = buildArm(1);
 
     function buildLeg(side) {
       const hip = new THREE.Group(); hip.position.set(side * 0.9 * scale, 0, 0); pelvis.add(hip);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * scale, 0.56 * scale, 3.35 * scale, 12), bodyMat);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.82 * scale, 0.56 * scale, 3.35 * scale, 12), isArmored ? armoredPlateMat : bodyMat);
       thigh.position.y = -1.65 * scale; thigh.castShadow = true; hip.add(thigh);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * scale, 0.36 * scale, 3.1 * scale, 12), bodyMat);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * scale, 0.36 * scale, 3.1 * scale, 12), isArmored ? armoredPlateMat : bodyMat);
       shin.position.y = -4.7 * scale; shin.castShadow = true; hip.add(shin);
       return hip;
     }
@@ -1688,11 +1851,18 @@
     const titan = {
       id: Math.random().toString(36).slice(2),
       type,
-      name: isDummy ? '13M TRAINING DUMMY' : isBoss ? '60M COLOSSAL TITAN' : isAbnormal ? `${Math.round(baseHeight)}M ABNORMAL` : `${Math.round(baseHeight)}M TITAN`,
+      name: isDummy ? '13M TRAINING DUMMY'
+        : isBoss ? '60M COLOSSAL TITAN'
+        : isArmored ? '15M ARMORED TITAN'
+        : isFemale ? '14M FEMALE TITAN'
+        : isWarHammer ? '15M WAR HAMMER TITAN'
+        : isAbnormal ? `${Math.round(baseHeight)}M ABNORMAL`
+        : `${Math.round(baseHeight)}M TITAN`,
       root, pelvis, torso, head, napeMesh, leftArm, rightArm, leftLeg, rightLeg,
       scale, height: baseHeight,
-      hp: isBoss ? 340 : 100, maxHp: isBoss ? 340 : 100,
-      speed: isDummy ? 0 : (isBoss ? 4.2 : (isAbnormal ? 11.2 : 6.0)),
+      hp: isBoss ? 340 : (isArmored || isWarHammer ? 240 : (isFemale ? 200 : 100)),
+      maxHp: isBoss ? 340 : (isArmored || isWarHammer ? 240 : (isFemale ? 200 : 100)),
+      speed: isDummy ? 0 : (isBoss ? 4.2 : (isFemale ? 13.8 : (isArmored ? 12.6 : (isWarHammer ? 9.5 : (isAbnormal ? 11.2 : 6.0))))),
       patrolCenter: patrolCenter ? patrolCenter.clone() : new THREE.Vector3(x, 0, z),
       phase: Math.random() * Math.PI * 2,
       stompCd: 0, staggerT: 0, steamT: 0, dying: false, deathT: 0,
@@ -1700,8 +1870,8 @@
     };
     titan.hitBoxMeshes.forEach(m => { m.userData.titan = titan; titanHitMeshes.push(m); });
     titans.push(titan);
-    if (!isDummy) spawnSteam(new THREE.Vector3(x, baseHeight * 0.5, z), isBoss ? 24 : 8, 5 * scale, 6 * scale, 6, 0xf2ebe2, 2.0);
-    if (isBoss) audio.roar();
+    if (!isDummy) spawnSteam(new THREE.Vector3(x, baseHeight * 0.5, z), isBoss ? 24 : 10, 5 * scale, 6 * scale, 6, 0xf2ebe2, 2.0);
+    if (isBoss || isArmored || isFemale || isWarHammer) audio.roar();
     return titan;
   }
 
@@ -1883,6 +2053,65 @@
   }
   const atLegL = buildAtLeg(-1), atLegR = buildAtLeg(1);
 
+  // --- TRUE CANON 110-METER SKELETAL RIBCAGE "DOOMSDAY" FOUNDING TITAN RIG (CHAPTER 9: THE RUMBLING!) ---
+  const foundingTitan = new THREE.Group();
+  foundingTitan.visible = false;
+  scene.add(foundingTitan);
+  const doomBoneMat = new THREE.MeshStandardMaterial({ color: 0xf4eee2, emissive: 0xffd080, emissiveIntensity: 0.22, roughness: 0.45 });
+  const doomRibs = [];
+  // Towering arched skeletal spine (110m apex arching backward for 95m!)
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    const zPos = -34 + t * 92;
+    const yApex = 110 * Math.sin(t * Math.PI * 0.85 + 0.16);
+    const vert = new THREE.Mesh(new THREE.BoxGeometry(5.5, 6.2, 6.0), doomBoneMat);
+    vert.position.set(0, yApex, zPos); vert.castShadow = true; foundingTitan.add(vert);
+    // Towering spiked dorsal fin along spine
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(2.4, 14, 5), doomBoneMat);
+    fin.position.set(0, yApex + 8, zPos); foundingTitan.add(fin);
+    // Paired Giant Arching Ribs reaching all the way down to the earth like mammoth skeletal stilts!
+    if (i >= 1 && i <= 11) {
+      const span = 22 + Math.sin(t * Math.PI) * 28;
+      const ribH = Math.max(24, yApex);
+      [-1, 1].forEach(side => {
+        const ribGrp = new THREE.Group();
+        const upperRib = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, ribH * 0.56, 7), doomBoneMat);
+        upperRib.position.set(side * span * 0.45, yApex - ribH * 0.22, zPos);
+        upperRib.rotation.z = side * 0.52; upperRib.castShadow = true; ribGrp.add(upperRib);
+        const lowerRib = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.1, ribH * 0.62, 7), doomBoneMat);
+        lowerRib.position.set(side * span * 0.86, ribH * 0.31, zPos);
+        lowerRib.rotation.z = -side * 0.14; lowerRib.castShadow = true; ribGrp.add(lowerRib);
+        foundingTitan.add(ribGrp);
+        doomRibs.push({ grp: ribGrp, idx: i, side });
+      });
+    }
+  }
+  // Rear massive skeletal pelvis & legs anchoring the Rumbling titan
+  const doomPelvis = new THREE.Mesh(new THREE.BoxGeometry(28, 14, 18), doomBoneMat);
+  doomPelvis.position.set(0, 44, 56); foundingTitan.add(doomPelvis);
+  [-12, 12].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 2.8, 46, 10), doomBoneMat);
+    leg.position.set(lx, 23, 58); leg.castShadow = true; foundingTitan.add(leg);
+  });
+  // Suspended Iconic Attack Titan Head + Long Cascading Black Hair hanging under the front ribs!
+  const doomHeadGrp = new THREE.Group();
+  doomHeadGrp.position.set(0, 44, -40);
+  foundingTitan.add(doomHeadGrp);
+  const doomNeck = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.6, 18, 8), doomBoneMat);
+  doomNeck.position.set(0, 9, 4); doomNeck.rotation.x = 0.45; doomHeadGrp.add(doomNeck);
+  const doomSkull = new THREE.Mesh(new THREE.SphereGeometry(5.6, 14, 12), atSkinMat);
+  doomSkull.scale.set(0.84, 1.14, 0.96); doomSkull.castShadow = true; doomHeadGrp.add(doomSkull);
+  [-1.8, 1.8].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), atEyeMat);
+    eye.position.set(ex, 0.6, -5.2); doomHeadGrp.add(eye);
+  });
+  for (let hi = -4; hi <= 4; hi++) {
+    const strand = new THREE.Mesh(new THREE.ConeGeometry(1.4, 28, 6), atHairMat);
+    strand.position.set(hi * 1.25, -10, -0.5 + Math.abs(hi) * 0.4);
+    strand.rotation.x = Math.PI;
+    doomHeadGrp.add(strand);
+  }
+
   // Golden Lightning Bolt Transformation FX
   const lightningGrp = new THREE.Group();
   lightningGrp.visible = false;
@@ -1966,84 +2195,84 @@
   // =========================================================================
   const CHAPTERS = [
     {
-      id: 1, year: 'YEAR 835 • AGE 0–9', rank: 'CHILD (1.30M)', title: 'Birth & Childhood Dream',
-      zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
-      spawn: new THREE.Vector3(-12, 0, 404), yaw: 0.78,
+      id: 1, year: 'YEAR 835–844 • AGE 9', rank: 'CHILD (1.30M)', title: 'Birth & Childhood Dream',
+      zone: 'SHIGANSHINA HILL', tod: 'golden', ageStage: 'child',
+      spawn: new THREE.Vector3(-60, 0, 388), yaw: 0.78,
       canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
-      quote: '"March 30, Year 835 — Born into this world. Because I was born... I am free!"',
-      sub: 'Walk up to Shiganshina\'s Hilltop Oak Tree to dream of the world beyond the 50m walls.',
+      quote: '"Why are you crying, Eren?" — Episode 1: To You, in 2000 Years.',
+      sub: 'Wake beneath Shiganshina\'s Hilltop Oak Tree, then walk through the Inner Gate home to Shiganshina!',
     },
     {
       id: 2, year: 'YEAR 845 • AGE 10', rank: 'SURVIVOR (1.30M)', title: 'Fall of Wall Maria',
       zone: 'SHIGANSHINA', tod: 'golden', ageStage: 'child',
-      spawn: new THREE.Vector3(-10, 0, 406), yaw: 0.9,
+      spawn: new THREE.Vector3(-10, 0, 466), yaw: Math.PI,
       canODM: false, canBlade: false, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
       quote: '"That day, humanity received a grim reminder..."',
-      sub: 'Grab Grisha\'s Basement Key & escape the 60m Colossal Titan breaching 50m Wall Maria!',
+      sub: 'The 60m Colossal Titan breaches Shiganshina\'s Outer Gate — grab Grisha\'s Key & outrun the Armored Titan!',
     },
     {
       id: 3, year: 'YEAR 847 • AGE 12', rank: '104TH CADET (1.70M)', title: '104th Training Corps',
       zone: 'CADET GROUNDS', tod: 'golden', ageStage: 'teen',
       spawn: new THREE.Vector3(175, 0, -65), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: false, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: false,
-      quote: 'UNLOCKED: TWIN ODM GRAPPLE & STEEL BLADES!',
-      sub: 'Hold Shift / Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!',
+      quote: 'UNLOCKED: TWIN ODM GRAPPLE & ULTRAHARD BLADES!',
+      sub: 'Train with Mikasa, Armin, Jean, Sasha & Reiner: fling through 4 Rings & slice 3 Wooden Dummies!',
     },
     {
-      id: 4, year: 'YEAR 850 • AGE 15', rank: 'SCOUT (1.70M)', title: 'Battle of Trost',
-      zone: 'TROST DISTRICT', tod: 'overcast', ageStage: 'teen',
-      spawn: new THREE.Vector3(0, 14, 236), yaw: Math.PI,
+      id: 4, year: 'YEAR 850 • AGE 15', rank: 'SCOUT (1.70M)', title: 'Battle of Trost: The Boulder',
+      zone: 'TROST BASTION', tod: 'overcast', ageStage: 'teen',
+      spawn: new THREE.Vector3(0, 14, 274), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: false, hardened: false, warHammer: false, founding: false, hasCloak: true,
       quote: '⚡ AWAKENED: 15-METER ATTACK TITAN (PRESS F)!',
-      sub: 'Trost is under siege! Slay 4 Titans with ODM Gear or unleash the 15m Attack Titan!',
+      sub: 'Clear Trost, transform (F), LIFT the 14m Giant Boulder & carry it to SEAL Outer Trost Gate!',
     },
     {
       id: 5, year: 'YEAR 850 • AGE 15', rank: 'LEVI SQUAD (1.70M)', title: 'Forest of Giant Trees',
       zone: 'GIANT FOREST', tod: 'golden', ageStage: 'teen',
       spawn: new THREE.Vector3(-310, 42, 115), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: true,
-      quote: 'UNLOCKED: PRO ODM THRUSTERS (220 KM/H)!',
-      sub: '57th Expedition! Swing across the 80m Giant Redwoods & hunt 5 Abnormal Titans!',
+      quote: '57TH EXPEDITION — THE 14M FEMALE TITAN AMBUSH!',
+      sub: 'Swing through the 80m Giant Redwoods & defeat Annie\'s 14m Female Titan and her escort!',
     },
     {
       id: 6, year: 'YEAR 850 • AGE 16', rank: 'HERO (1.70M)', title: 'Return to Shiganshina',
-      zone: 'WALL MARIA', tod: 'crimson', ageStage: 'teen',
-      spawn: new THREE.Vector3(22, 23, 398), yaw: Math.PI,
+      zone: 'SHIGANSHINA', tod: 'crimson', ageStage: 'teen',
+      spawn: new THREE.Vector3(0, 26, 464), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
-      quote: 'UNLOCKED: CRYSTAL HARDENED KNUCKLES (2× POWER)!',
-      sub: 'Defeat the towering 60m Colossal Titan Boss & reclaim Shiganshina!',
+      quote: 'UNLOCKED: HARDENED KNUCKLES! COLOSSAL + ARMORED SHOWDOWN!',
+      sub: 'Defeat Bertholdt (60m Colossal) & Reiner (15m Armored), then unlock Yeager\'s Basement!',
     },
     {
       id: 7, year: 'YEAR 851 • AGE 16', rank: 'FREEDOM (1.70M)', title: 'Beyond the Walls: The Ocean',
       zone: 'SOUTHERN PLAINS', tod: 'golden', ageStage: 'teen',
-      spawn: new THREE.Vector3(0, 51, 442), yaw: Math.PI,
+      spawn: new THREE.Vector3(0, 51, 510), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: false, founding: false, hasCloak: true,
       quote: '"If we kill all our enemies over there... will we finally be free?"',
-      sub: 'Fling off 50m Wall Maria across the green wilderness & hills to reach The Ocean!',
+      sub: 'Ride South beyond Wall Maria\'s Outer Gate to Paradis Southern Ocean Beach!',
     },
     {
-      id: 8, year: 'YEAR 854 • AGE 19', rank: 'SEASON 4 (1.83M)', title: 'War Hammer Awakening',
+      id: 8, year: 'YEAR 854 • AGE 19', rank: 'SEASON 4 (1.83M)', title: 'Raid: The War Hammer Titan',
       zone: 'MITRAS ROYAL PLAZA', tod: 'crimson', ageStage: 's4',
       spawn: new THREE.Vector3(0, 12, 36), yaw: 0,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: false, hasCloak: false,
-      quote: '💎 SEASON 4 EREN (1.83M) • WAR HAMMER CRYSTAL SPIKES!',
-      sub: 'Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Elite Titans!',
+      quote: '💎 SEASON 4 EREN (1.83M) — DUEL THE 15M WAR HAMMER TITAN!',
+      sub: 'Clash with the 15m War Hammer Titan & Armored Titan! Press F + Space for Crystal Spikes!',
     },
     {
       id: 9, year: 'YEAR 854 • AGE 19', rank: 'FOUNDING (110M)', title: 'The Rumbling',
       zone: 'BEYOND WALL MARIA', tod: 'crimson', ageStage: 's4',
-      spawn: new THREE.Vector3(0, 26, 470), yaw: Math.PI,
+      spawn: new THREE.Vector3(0, 26, 540), yaw: Math.PI,
       canODM: true, canBlade: true, canTitan: true, proODM: true, hardened: true, warHammer: true, founding: true, hasCloak: false,
-      quote: '👑 THE RUMBLING — 110-METER FOUNDING TITAN UNLEASHED!',
-      sub: 'Press F for the towering 110m Founding Titan towering over 60m Wall Titans!',
+      quote: '👑 THE RUMBLING — 110M SKELETAL FOUNDING TITAN UNLEASHED!',
+      sub: 'Press F for Eren\'s 110m Skeletal Ribcage Founding Titan marching with 60m Colossal Wall Titans!',
     },
     {
       id: 10, year: 'YEAR 854 • AGE 19', rank: 'FINAL REST (1.83M)', title: 'The Tree on the Hill',
       zone: 'SHIGANSHINA HILL', tod: 'golden', ageStage: 's4',
-      spawn: new THREE.Vector3(-24, 0, 402), yaw: 0.72,
+      spawn: new THREE.Vector3(-24, 0, 424), yaw: 0.72,
       canODM: true, canBlade: false, canTitan: false, proODM: true, hardened: false, warHammer: false, founding: false, hasCloak: false,
-      quote: '"See you later, Eren..." — The Power of the Titans fades forever.',
-      sub: 'Return peacefully to the Great Oak Tree on Shiganshina\'s Hill where your dream began.',
+      quote: '"See you later, Eren..." — The Power of the Titans vanishes forever.',
+      sub: 'Walk peacefully back up to the Great Oak Tree on Shiganshina\'s Hill where your story began.',
     },
   ];
 
@@ -2107,12 +2336,13 @@
 
   let mode = 'title'; // 'title' | 'story' | 'freeroam' | 'over'
   let camMode = '3rd';
-  let curChapterIdx = 0; // 0..5
+  let curChapterIdx = 0; // 0..9
   let chapterStep = 0;
   let chapterKills = 0;
   let chapterTargetKills = 0;
   let ringsCollected = 0;
-  let activeObjPos = new THREE.Vector3(-24, 0, 294);
+  let carryingBoulder = false;
+  let activeObjPos = new THREE.Vector3(-24, 0, 468);
   let score = 0, kills = 0, combo = 0, comboTimer = 0, hitstopT = 0, shakeMag = 0, bannerTimer = 0;
   let chapterTransitioning = false;
 
@@ -2181,9 +2411,9 @@
     odmGearGroup.visible = player.canODM;
     cloakPivot.visible = player.hasCloak;
     basementKey.visible = true;
-    // Canon 15.0m Attack Titan (1.0x) vs 110.0m Doomsday Founding Titan during The Rumbling (7.33x — towers almost 2x OVER 60m Wall Titans!)
-    foundingSpineGrp.visible = player.founding;
-    attackTitan.scale.setScalar(player.founding ? (110.0 / 15.0) : 1.0);
+    // 15.0m Attack Titan stays 1.0x; Chapter 9 uses the dedicated 110m Skeletal Ribcage Founding Titan rig!
+    foundingSpineGrp.visible = false;
+    attackTitan.scale.setScalar(1.0);
 
     document.getElementById('gasCard').classList.toggle('locked', !player.canODM);
     document.getElementById('bladeCard').classList.toggle('locked', !player.canBlade);
@@ -2192,6 +2422,9 @@
 
   function loadChapter(idx) {
     chapterTransitioning = false;
+    carryingBoulder = false;
+    trostBoulder.visible = false;
+    trostBoulder.position.set(-14, 5.8, 286);
     curChapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
     const ch = CHAPTERS[curChapterIdx];
     mode = 'story';
@@ -2205,6 +2438,7 @@
     clearTrainingRings();
     player.isTitan = false;
     attackTitan.visible = false;
+    foundingTitan.visible = false;
     lightningGrp.visible = false; lightningT = 0;
     player.hookL = null; player.hookR = null;
     player.pos.copy(ch.spawn);
@@ -2235,10 +2469,12 @@
     restStone.visible = ch.id === 10;
 
     if (ch.id === 1) {
+      // Episode 1: Wake under the Hilltop Oak Tree, then walk through Inner Gate home to Shiganshina!
       activeObjPos.copy(HILL_TREE_POS);
       chapterTargetKills = 0;
     } else if (ch.id === 2) {
-      activeObjPos.set(-18, 0, 412);
+      // Fall of Wall Maria: Colossal Titan peers OVER Shiganshina's Outer 50m Wall (z=508) & breaches!
+      activeObjPos.set(-18, 0, 468);
       keyPropMesh.visible = true;
       chapterTargetKills = 0;
     } else if (ch.id === 3) {
@@ -2249,56 +2485,58 @@
       chapterTargetKills = 3;
       activeObjPos.copy(trainingRings[0].pos);
     } else if (ch.id === 4) {
-      const tc = new THREE.Vector3(0, 0, 268);
-      spawnTitan('pure', -14, 266, tc);
-      spawnTitan('pure', 14, 276, tc);
-      spawnTitan('pure', -8, 294, tc);
-      spawnTitan('pure', 10, 302, tc);
-      chapterTargetKills = 4;
-      activeObjPos.set(0, 12, 274);
-    } else if (ch.id === 5) {
-      const fc = new THREE.Vector3(-310, 0, 155);
-      spawnTitan('abnormal', -295, 145, fc);
-      spawnTitan('abnormal', -325, 165, fc);
-      spawnTitan('abnormal', -300, 188, fc);
-      spawnTitan('pure', -335, 130, fc);
-      spawnTitan('abnormal', -280, 172, fc);
-      chapterTargetKills = 5;
-      activeObjPos.set(-310, 16, 160);
-    } else if (ch.id === 6) {
-      const sc = new THREE.Vector3(0, 0, 435);
-      spawnTitan('colossal', 0, 456, sc);
-      spawnTitan('pure', -16, 428, sc);
-      spawnTitan('abnormal', 16, 432, sc);
-      spawnTitan('pure', 0, 418, sc);
-      chapterTargetKills = 4;
-      activeObjPos.set(0, 52, 456);
-    } else if (ch.id === 7) {
-      spawnTitan('pure', -16, 540, new THREE.Vector3(0, 0, 545));
-      chapterTargetKills = 0;
-      activeObjPos.set(0, 0, 722);
-    } else if (ch.id === 8) {
-      const mc = new THREE.Vector3(0, 0, -4);
-      spawnTitan('abnormal', -22, 6, mc);
-      spawnTitan('abnormal', 22, 6, mc);
-      spawnTitan('pure', -16, -24, mc);
-      spawnTitan('pure', 16, -24, mc);
-      spawnTitan('colossal', 0, -46, mc);
-      chapterTargetKills = 5;
-      activeObjPos.set(0, 52, -46);
-    } else if (ch.id === 9) {
-      const rc = new THREE.Vector3(0, 0, 560);
-      spawnTitan('colossal', -72, 580, new THREE.Vector3(-72, 0, 620));
-      spawnTitan('colossal', 72, 580, new THREE.Vector3(72, 0, 620));
-      spawnTitan('colossal', 0, 575, rc);
-      spawnTitan('abnormal', -26, 530, rc);
-      spawnTitan('abnormal', 26, 530, rc);
+      // Battle of Trost: Slay invading Titans, transform into 15m Attack Titan, LIFT the 14m Giant Boulder & seal Outer Trost Gate (z=316)!
+      const tc = new THREE.Vector3(0, 0, 290);
+      spawnTitan('pure', -14, 286, tc);
+      spawnTitan('pure', 14, 292, tc);
+      spawnTitan('pure', 0, 304, tc);
+      trostBoulder.visible = true;
       chapterTargetKills = 3;
-      activeObjPos.set(0, 52, 575);
+      activeObjPos.set(0, 12, 292);
+    } else if (ch.id === 5) {
+      // 57th Expedition: 14m Female Titan (Annie Leonhart!) + Abnormal ambush in 80m Giant Redwoods!
+      const fc = new THREE.Vector3(-310, 0, 160);
+      spawnTitan('female', -310, 175, fc);
+      spawnTitan('abnormal', -292, 148, fc);
+      spawnTitan('abnormal', -328, 168, fc);
+      spawnTitan('abnormal', -296, 192, fc);
+      chapterTargetKills = 4;
+      activeObjPos.set(-310, 16, 175);
+    } else if (ch.id === 6) {
+      // Return to Shiganshina: Bertholdt's 60m Colossal Titan + Reiner's 15m Armored Titan + Yeager Basement!
+      const sc = new THREE.Vector3(0, 0, 476);
+      spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
+      spawnTitan('armored', 18, 476, sc);
+      spawnTitan('pure', -16, 482, sc);
+      chapterTargetKills = 3;
+      activeObjPos.set(0, 52, 515);
+    } else if (ch.id === 7) {
+      // Beyond the Walls: Crawling Pure Titan on the road South to The Ocean Beach (z=738)!
+      spawnTitan('pure', -14, 600, new THREE.Vector3(0, 0, 605));
+      chapterTargetKills = 0;
+      activeObjPos.set(0, 0, 740);
+    } else if (ch.id === 8) {
+      // Season 4 Raid: 15m War Hammer Titan (Lara Tybur) + 15m Armored Titan in Mitras Plaza!
+      const mc = new THREE.Vector3(0, 0, -6);
+      spawnTitan('warhammer', 0, -10, mc);
+      spawnTitan('armored', -22, 6, mc);
+      spawnTitan('abnormal', 22, 6, mc);
+      chapterTargetKills = 3;
+      activeObjPos.set(0, 16, -10);
+    } else if (ch.id === 9) {
+      // The Rumbling: Eren's 110m Skeletal Founding Titan + 60m Colossal Wall Titans + Armored/War Hammer opposition!
+      const rc = new THREE.Vector3(0, 0, 615);
+      spawnTitan('colossal', -78, 625, new THREE.Vector3(-78, 0, 665));
+      spawnTitan('colossal', 78, 625, new THREE.Vector3(78, 0, 665));
+      spawnTitan('armored', -22, 595, rc);
+      spawnTitan('warhammer', 22, 595, rc);
+      spawnTitan('colossal', 0, 635, rc);
+      chapterTargetKills = 3;
+      activeObjPos.set(0, 52, 635);
     } else if (ch.id === 10) {
       activeObjPos.copy(HILL_TREE_POS);
       chapterTargetKills = 0;
-      spawnSteam(new THREE.Vector3(0, 18, 430), 18, 30, 10, 6, 0xfff8eb, 4.0);
+      spawnSteam(new THREE.Vector3(0, 22, 474), 20, 32, 10, 6, 0xfff8eb, 4.0);
     }
 
     objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
@@ -2318,9 +2556,11 @@
 
   function startFreeRoamIsland() {
     mode = 'freeroam';
+    carryingBoulder = false;
+    trostBoulder.visible = true;
     clearAllTitans();
     clearTrainingRings();
-    player.isTitan = false; attackTitan.visible = false;
+    player.isTitan = false; attackTitan.visible = false; foundingTitan.visible = false;
     player.canODM = true; player.canBlade = true; player.canTitan = true;
     player.proODM = true; player.hardened = true; player.warHammer = true; player.founding = true; player.hasCloak = true;
     player.ageStage = 's4';
@@ -2328,16 +2568,16 @@
     restStone.visible = false;
     syncErenGearVisuals();
 
-    player.pos.set(0, 38, 365);
+    player.pos.set(0, 38, 425);
     player.vel.set(0, 0, 14);
     player.yaw = Math.PI;
     objBeaconGrp.visible = false;
 
-    spawnTitan('colossal', 0, 456, new THREE.Vector3(0, 0, 456));
-    spawnTitan('pure', -15, 418, new THREE.Vector3(0, 0, 420));
-    spawnTitan('pure', 14, 268, new THREE.Vector3(0, 0, 265));
-    spawnTitan('abnormal', -310, 155, new THREE.Vector3(-310, 0, 155));
-    spawnTitan('abnormal', -295, 182, new THREE.Vector3(-310, 0, 155));
+    spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
+    spawnTitan('armored', 18, 476, new THREE.Vector3(0, 0, 476));
+    spawnTitan('pure', -14, 286, new THREE.Vector3(0, 0, 286));
+    spawnTitan('female', -310, 165, new THREE.Vector3(-310, 0, 165));
+    spawnTitan('warhammer', 0, -10, new THREE.Vector3(0, 0, -10));
     spawnTitan('pure', 330, 125, new THREE.Vector3(330, 0, 115));
 
     elTitleOverlay.classList.add('hidden');
@@ -2349,7 +2589,7 @@
     elMinimapWrap.classList.remove('hidden');
     elCrosshairWrap.classList.remove('hidden');
 
-    showBanner('PARADIS ISLAND — FREE ROAM', 'All Powers Unlocked (ODM + Attack + War Hammer + Founding Titan)!', 3.4);
+    showBanner('PARADIS ISLAND — FREE ROAM', 'All 12 Protruding Wall Districts + Full Outer Island + All Powers Unlocked!', 3.4);
     try { canvas.requestPointerLock(); } catch {}
   }
 
@@ -2362,7 +2602,6 @@
     audio.fanfare();
 
     if (curChapterIdx >= CHAPTERS.length - 1) {
-      // Completed Eren Yeager's Entire Life (Birth 835 -> Death 854 beneath the Hilltop Tree)
       mode = 'over';
       audio.setGasBoost(0);
       if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -2386,31 +2625,47 @@
 
     if (ch.id === 1) {
       if (chapterStep === 0) {
-        if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 13) {
+        if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 14) {
           chapterStep = 1;
           score += 400;
           audio.fanfare();
-          activeObjPos.set(-18, 0, 412);
-          objBeaconGrp.position.set(-18, 0, 412);
-          showBanner('"WHY AM I CRYING...?"', 'You woke from a long dream under the tree. Return home to Shiganshina!', 3.8);
+          activeObjPos.set(-18, 0, 468);
+          objBeaconGrp.position.set(-18, 0, 468);
+          showBanner('"WHY AM I CRYING...?"', 'You woke from a long dream under the Hilltop Tree. Walk through the Inner Gate to Shiganshina!', 4.0);
         }
-      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 10) {
+      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 12) {
         advanceChapter();
       }
     } else if (ch.id === 2) {
+      // EXACT CANON FALL OF WALL MARIA: Colossal breaches Outer Shiganshina Gate (z=508) -> Armored smashes Inner Gate (z=440)!
       if (chapterStep === 0) {
         keyPropMesh.rotation.y += dt * 2.5;
-        if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 7.5) {
+        if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 8.5) {
           chapterStep = 1;
           keyPropMesh.visible = false;
-          audio.fanfare(); score += 500;
-          spawnTitan('colossal', 0, 452, new THREE.Vector3(0, 0, 452));
-          applyTimeOfDay('crimson'); shakeMag = 1.25;
-          activeObjPos.set(0, 0, 372);
-          objBeaconGrp.position.set(0, 0, 372);
-          showBanner('⚠️ THE 60M COLOSSAL TITAN APPEARED!', 'Wall Maria is breached! Run NORTH to the Evacuation Gate!', 4.2);
+          audio.lightningTransform(); score += 500;
+          spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515));
+          spawnTitan('pure', -14, 495, new THREE.Vector3(0, 0, 476));
+          spawnTitan('pure', 14, 496, new THREE.Vector3(0, 0, 476));
+          applyTimeOfDay('crimson'); shakeMag = 1.65;
+          elLightningFlash.style.opacity = '0.92';
+          setTimeout(() => { elLightningFlash.style.opacity = '0'; }, 300);
+          spawnSteam(new THREE.Vector3(0, 14, 504), 28, 16, 12, 8, 0xfff3d4, 2.8);
+          activeObjPos.set(0, 0, 444);
+          objBeaconGrp.position.set(0, 0, 444);
+          showBanner('⚡ 60M COLOSSAL TITAN BREACHED OUTER SHIGANSHINA!', 'Outer Gate kicked open! Run NORTH to Inner Wall Maria Gate!', 4.4);
         }
-      } else if (Math.hypot(player.pos.x - activeObjPos.x, player.pos.z - activeObjPos.z) < 14) {
+      } else if (chapterStep === 1) {
+        if (Math.hypot(player.pos.x - 0, player.pos.z - 444) < 18) {
+          chapterStep = 2;
+          audio.roar(); shakeMag = 1.5;
+          spawnTitan('armored', 0, 472, new THREE.Vector3(0, 0, 440));
+          spawnSteam(new THREE.Vector3(0, 10, 444), 22, 12, 9, 6, 0xffe4b8, 2.2);
+          activeObjPos.set(0, 0, 405);
+          objBeaconGrp.position.set(0, 0, 405);
+          showBanner('🔥 THE 15M ARMORED TITAN SMASHED INNER WALL MARIA!', 'Sprint NORTH through the Inner Gate to reach the Evacuation Boat!', 4.2);
+        }
+      } else if (Math.hypot(player.pos.x - 0, player.pos.z - 405) < 16) {
         advanceChapter();
       }
     } else if (ch.id === 3) {
@@ -2431,7 +2686,65 @@
         if (aliveDummy) { activeObjPos.copy(aliveDummy.root.position); objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z); }
       }
       if (ringsCollected >= 4 && chapterKills >= chapterTargetKills) advanceChapter();
-    } else if (ch.id === 4 || ch.id === 5 || ch.id === 6 || ch.id === 8 || ch.id === 9) {
+    } else if (ch.id === 4) {
+      // EXACT CANON BATTLE OF TROST: Step 0 Clear Titans -> Step 1 Lift 14m Giant Boulder as 15m Attack Titan -> Step 2 Plug Outer Trost Gate (z=314)!
+      if (chapterStep === 0) {
+        const alive = titans.find(t => !t.dying);
+        if (alive) {
+          activeObjPos.copy(alive.root.position);
+          objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
+        }
+        if (chapterKills >= chapterTargetKills || !alive) {
+          chapterStep = 1;
+          player.shiftGauge = 100;
+          activeObjPos.set(-14, 0, 286);
+          objBeaconGrp.position.set(-14, 0, 286);
+          showBanner('🪨 PLUG THE BREACH! LIFT THE 14M BOULDER!', 'Transform into 15m Attack Titan (F) & walk to the Giant Boulder in Trost Plaza!', 4.4);
+        }
+      } else if (chapterStep === 1) {
+        if (Math.hypot(player.pos.x - (-14), player.pos.z - 286) < 13) {
+          if (!player.isTitan) {
+            showBanner('PRESS F TO SHIFT INTO 15M ATTACK TITAN!', 'Only Eren\'s 15m Attack Titan is strong enough to lift the 14m Giant Boulder!', 2.6);
+          } else {
+            chapterStep = 2;
+            carryingBoulder = true;
+            audio.roar(); shakeMag = 1.1;
+            activeObjPos.set(0, 0, 314);
+            objBeaconGrp.position.set(0, 0, 314);
+            showBanner('⚡ BOULDER HOISTED ONTO ATTACK TITAN SHOULDERS!', 'Carry the Giant Boulder SOUTH to SEAL Trost\'s Breached Outer Gate!', 4.2);
+          }
+        }
+      } else if (chapterStep === 2) {
+        if (carryingBoulder && Math.hypot(player.pos.x - 0, player.pos.z - 314) < 14) {
+          carryingBoulder = false;
+          trostBoulder.position.set(0, 6.2, 316);
+          audio.stomp(0.7); audio.fanfare(); shakeMag = 1.6;
+          spawnSteam(new THREE.Vector3(0, 8, 315), 26, 12, 8, 6, 0xfff8eb, 2.4);
+          showBanner('🏆 WALL ROSE SEALED — HUMANITY\'S FIRST VICTORY!', 'Eren plugged the Trost Gate breach with the 14-meter boulder!', 3.6);
+          advanceChapter();
+        }
+      }
+    } else if (ch.id === 6) {
+      // Return to Shiganshina: Step 0 Defeat Colossal & Armored -> Step 1 Unlock Grisha's Basement!
+      if (chapterStep === 0) {
+        const alive = titans.find(t => !t.dying);
+        if (alive) {
+          activeObjPos.copy(alive.root.position);
+          objBeaconGrp.position.set(activeObjPos.x, 0, activeObjPos.z);
+        }
+        if (chapterKills >= chapterTargetKills || !alive) {
+          chapterStep = 1;
+          keyPropMesh.visible = true;
+          activeObjPos.set(-22, 0, 468);
+          objBeaconGrp.position.set(-22, 0, 468);
+          showBanner('🔑 SHIGANSHINA RECLAIMED! UNLOCK THE BASEMENT!', 'Walk to the Yeager Family Home to uncover Grisha\'s hidden journals!', 4.4);
+        }
+      } else if (Math.hypot(player.pos.x - (-22), player.pos.z - 468) < 11) {
+        keyPropMesh.visible = false;
+        showBanner('📖 THE TRUTH OF THE BASEMENT!', '"Humanity outside the walls has not perished!"', 3.8);
+        advanceChapter();
+      }
+    } else if (ch.id === 5 || ch.id === 8 || ch.id === 9) {
       const alive = titans.find(t => !t.dying);
       if (alive) {
         activeObjPos.copy(alive.root.position);
@@ -2439,13 +2752,16 @@
       }
       if (chapterKills >= chapterTargetKills || !alive) advanceChapter();
     } else if (ch.id === 7) {
-      activeObjPos.set(0, 0, 722);
-      objBeaconGrp.position.set(0, 0, 722);
-      if (Math.hypot(player.pos.x, player.pos.z) >= ISLAND_R - 14 && player.pos.z > 500) advanceChapter();
+      activeObjPos.set(0, 0, 740);
+      objBeaconGrp.position.set(0, 0, 740);
+      if (Math.hypot(player.pos.x, player.pos.z) >= 725 && player.pos.z > 650) {
+        showBanner('🌊 THE OCEAN — BEYOND THE WALLS!', '"If we kill all our enemies over there... will we finally be free?"', 4.0);
+        advanceChapter();
+      }
     } else if (ch.id === 10) {
       activeObjPos.copy(HILL_TREE_POS);
       objBeaconGrp.position.set(HILL_TREE_POS.x, 0, HILL_TREE_POS.z);
-      if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 12) {
+      if (Math.hypot(player.pos.x - HILL_TREE_POS.x, player.pos.z - HILL_TREE_POS.z) < 13) {
         showBanner('"SEE YOU LATER, EREN..."', 'Beneath the tree on Shiganshina\'s hill, Eren\'s journey ends in peace.', 4.0);
         advanceChapter();
       }
@@ -2481,12 +2797,12 @@
     }
   }
 
-  // Title Showcase: ICONIC 1:1 MOVIE SCALE — 1.70m Eren soaring over 9m Shiganshina roofs toward 50m Wall Maria & 60m Colossal Titan peering OVER the wall!
+  // Title Showcase: ICONIC 1:1 MOVIE SCALE — 1.70m Eren soaring inside Shiganshina's curved protruding 50m bastion toward the 60m Colossal Titan peering OVER the outer wall!
   function setupTitleShowcase() {
     clearAllTitans();
-    spawnTitan('colossal', 0, 449, new THREE.Vector3(0, 0, 449)); // 60m Colossal Titan leaning right against 50m Wall Maria, peering 10 full meters OVER the crest!
-    spawnTitan('pure', -13, 412, new THREE.Vector3(0, 0, 414));
-    spawnTitan('pure', 14, 422, new THREE.Vector3(0, 0, 414));
+    spawnTitan('colossal', 0, 515, new THREE.Vector3(0, 0, 515)); // 60m Colossal Titan leaning right against Shiganshina's curved 50m Outer Wall (z=508)!
+    spawnTitan('pure', -13, 476, new THREE.Vector3(0, 0, 476));
+    spawnTitan('pure', 14, 484, new THREE.Vector3(0, 0, 476));
     player.canODM = true; player.hasCloak = true; player.ageStage = 'teen'; syncErenGearVisuals();
   }
   setupTitleShowcase();
@@ -2624,7 +2940,9 @@
     }
     if (player.isTitan) {
       player.isTitan = false;
+      carryingBoulder = false;
       attackTitan.visible = false;
+      foundingTitan.visible = false;
       const ejectH = player.founding ? 96 : 14;
       player.pos.y = Math.max(player.pos.y + ejectH, ejectH);
       player.vel.set(0, player.founding ? 18 : 14, 0);
@@ -2642,9 +2960,12 @@
     player.isTitan = true;
     player.hookL = null; player.hookR = null;
     player.pos.y = 0; player.vel.set(0, 0, 0);
-    attackTitan.visible = true;
+    attackTitan.visible = !player.founding;
+    foundingTitan.visible = player.founding;
     attackTitan.position.copy(player.pos);
     attackTitan.rotation.y = player.yaw;
+    foundingTitan.position.copy(player.pos);
+    foundingTitan.rotation.y = player.yaw;
 
     lightningGrp.visible = true;
     lightningGrp.position.copy(player.pos);
@@ -2850,55 +3171,75 @@
   // =========================================================================
   function getZoneName(x, z) {
     const r = Math.hypot(x, z);
-    if (Math.abs(x) < 62 && z > 662) return 'PARADIS HARBOR & PIER';
-    if (r >= ISLAND_R - 18) return 'THE OCEAN SHORE';
+    const coastR = getIslandRadius(Math.atan2(x, z));
+    if (Math.abs(x) < 62 && z > 690) return 'PARADIS HARBOR & PIER';
+    if (r >= coastR - 20) return 'THE OCEAN SHORE';
     if (r < R_SINA) return 'MITRAS (WALL SINA)';
+    if (Math.hypot(x, z - R_SINA) < D_SINA) return 'EHRMICH DISTRICT';
+    if (Math.hypot(x, z + R_SINA) < D_SINA) return 'YARCKEL DISTRICT';
+    if (Math.hypot(x - R_SINA, z) < D_SINA) return 'STOHESS DISTRICT';
+    if (Math.hypot(x + R_SINA, z) < D_SINA) return 'HERMIHA DISTRICT';
     if (x > 130 && x < 230 && z > -120 && z < -10) return '104TH CADET GROUNDS';
-    if (Math.abs(x) < 75 && z > 220 && z < 310) return 'TROST DISTRICT';
-    if (Math.abs(x) < 75 && z < -215 && z > -310) return 'UTOPIA DISTRICT';
-    if (x > 215 && x < 310 && Math.abs(z) < 75) return 'KARANESE DISTRICT';
-    if (x < -215 && x > -310 && Math.abs(z) < 75) return 'KROLVA DISTRICT';
-    if (Math.abs(x) < 82 && z > 370 && z < 475) return 'SHIGANSHINA';
-    if (Math.abs(x) < 82 && z < -375 && z > -475) return 'ORVUD DISTRICT';
-    if (x > 375 && x < 475 && Math.abs(z) < 80) return 'EAST WALL OUTPOST';
-    if (x < -375 && x > -475 && Math.abs(z) < 80) return 'WEST WALL OUTPOST';
+    if (Math.hypot(x, z - R_ROSE) < D_ROSE + 8) return 'TROST BASTION';
+    if (Math.hypot(x, z + R_ROSE) < D_ROSE + 8) return 'UTOPIA BASTION';
+    if (Math.hypot(x - R_ROSE, z) < D_ROSE + 8) return 'KARANESE BASTION';
+    if (Math.hypot(x + R_ROSE, z) < D_ROSE + 8) return 'KROLVA BASTION';
+    if (Math.hypot(x, z - R_MARIA) < D_MARIA + 8) return 'SHIGANSHINA BASTION';
+    if (Math.hypot(x, z + R_MARIA) < D_MARIA + 8) return 'ORVUD BASTION';
+    if (Math.hypot(x - R_MARIA, z) < D_MARIA + 8) return 'EAST MARIA BASTION';
+    if (Math.hypot(x + R_MARIA, z) < D_MARIA + 8) return 'WEST MARIA BASTION';
     if (x < -190 && z > 10 && z < 520) return '80M GIANT FOREST';
     if (x > 260 && x < 395 && z > 50 && z < 200) return 'UTGARD RUINS';
     if (r < R_ROSE) return 'WALL ROSE TERRITORY';
     if (r < R_MARIA) return 'WALL MARIA PLAINS';
-    if (z < -465) return 'NORTHERN SNOW PEAKS';
-    if (x > 465 && Math.abs(z) < 220) return 'EASTERN WINDMILL FARMS';
-    if (x < -465 && Math.abs(z) < 260) return 'WESTERN MOUNTAINS';
+    if (z < -490) return 'NORTHERN SNOW PEAKS';
+    if (x > 495 && Math.abs(z) < 220) return 'EASTERN WINDMILL FARMS';
+    if (x < -495 && Math.abs(z) < 260) return 'WESTERN MOUNTAINS';
     if (x > 240 && z > 310) return 'RAGAKO OUTER VILLAGE';
     return 'BEYOND WALL MARIA';
   }
 
   function drawMinimap() {
     const w = mmCanvas.width, h = mmCanvas.height, cx = w * 0.5, cy = h * 0.5;
-    const sc = (w * 0.45) / (ISLAND_R + 24);
+    const sc = (w * 0.43) / 760;
     mmCtx.clearRect(0, 0, w, h);
     mmCtx.fillStyle = '#0c354d'; mmCtx.fillRect(0, 0, w, h);
+
+    // Draw AUTHENTIC Upside-Down Madagascar Paradis Island Coastline!
     mmCtx.fillStyle = '#2d4a26';
-    mmCtx.beginPath(); mmCtx.arc(cx, cy, ISLAND_R * sc, 0, Math.PI * 2); mmCtx.fill();
-    mmCtx.strokeStyle = '#d4bc88'; mmCtx.lineWidth = 2.5; mmCtx.stroke();
+    mmCtx.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const rr = getIslandRadius(a) * sc;
+      const ix = cx + Math.sin(a) * rr, iy = cy + Math.cos(a) * rr;
+      if (i === 0) mmCtx.moveTo(ix, iy); else mmCtx.lineTo(ix, iy);
+    }
+    mmCtx.closePath(); mmCtx.fill();
+    mmCtx.strokeStyle = '#d4bc88'; mmCtx.lineWidth = 2.2; mmCtx.stroke();
 
     // Outer Biomes on Radar: Snow North, Giant Forest SW, Golden Farms East, River, Harbor Pier!
-    mmCtx.fillStyle = 'rgba(224,242,254,0.55)';
-    mmCtx.beginPath(); mmCtx.arc(cx, cy - 575 * sc, 150 * sc, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.fillStyle = 'rgba(224,242,254,0.58)';
+    mmCtx.beginPath(); mmCtx.arc(cx, cy - 605 * sc, 145 * sc, 0, Math.PI * 2); mmCtx.fill();
     mmCtx.fillStyle = '#183d1c';
     mmCtx.beginPath(); mmCtx.arc(cx - 330 * sc, cy + 225 * sc, 125 * sc, 0, Math.PI * 2); mmCtx.fill();
     mmCtx.fillStyle = 'rgba(212,169,58,0.55)';
-    mmCtx.fillRect(cx + 475 * sc, cy - 115 * sc, 165 * sc, 230 * sc);
+    mmCtx.fillRect(cx + 505 * sc, cy - 110 * sc, 145 * sc, 220 * sc);
     mmCtx.fillStyle = '#1f8fb5';
-    mmCtx.fillRect(cx + 445 * sc, cy + 16 * sc, 285 * sc, 22 * sc);
+    mmCtx.fillRect(cx + 495 * sc, cy + 16 * sc, 220 * sc, 20 * sc);
     mmCtx.fillStyle = '#9a6b3e';
-    mmCtx.fillRect(cx - 10 * sc, cy + 700 * sc, 20 * sc, 65 * sc);
+    mmCtx.fillRect(cx - 10 * sc, cy + 725 * sc, 20 * sc, 65 * sc);
 
-    // 3 Concentric Walls: Maria, Rose, Sina
-    [R_MARIA, R_ROSE, R_SINA].forEach((r, idx) => {
-      mmCtx.strokeStyle = idx === 2 ? '#fef08a' : '#d6cfc2';
-      mmCtx.lineWidth = idx === 0 ? 2.2 : 1.6;
+    // 3 Concentric Walls WITH ALL 12 ICONIC PROTRUDING SEMI-CIRCULAR OUTLYING DISTRICTS!
+    [[R_MARIA, D_MARIA, '#d6cfc2', 2.0], [R_ROSE, D_ROSE, '#d6cfc2', 1.6], [R_SINA, D_SINA, '#fef08a', 1.5]].forEach(([r, dr, col, lw]) => {
+      mmCtx.strokeStyle = col;
+      mmCtx.lineWidth = lw;
       mmCtx.beginPath(); mmCtx.arc(cx, cy, r * sc, 0, Math.PI * 2); mmCtx.stroke();
+      // Draw the 4 semi-circular bastion districts jutting outward at S, E, N, W!
+      [[0, r, 0, Math.PI], [r, 0, -Math.PI * 0.5, Math.PI * 0.5], [0, -r, Math.PI, Math.PI * 2], [-r, 0, Math.PI * 0.5, Math.PI * 1.5]].forEach(([ox, oz, a0, a1]) => {
+        mmCtx.beginPath();
+        mmCtx.arc(cx + ox * sc, cy + oz * sc, dr * sc, a0, a1);
+        mmCtx.stroke();
+      });
     });
 
     // Cyan Named AoT NPC Blips
@@ -2937,9 +3278,9 @@
     mmCtx.restore();
   }
 
-  // Unified Solid-Block Collision Resolver (ALL houses, walls, trees, hills, mountains, rocks, piers, ships!)
+  // Unified Solid-Block Collision Resolver (ALL 3 Walls, 12 Protruding Bastion Walls, Houses, Trees, Rocks, Hills, Pier, Ship!)
   function resolveSolidWorldCollisions(pos, vel, prevY, pRad, allowWalkOverSmall = false) {
-    // 1. Concentric 50m Walls (with open 16m-tall Gate Archways!)
+    // 1. Main Concentric 50m Walls (with open 16m-tall Inner Gate Archways!)
     for (const wc of wallColliders) {
       const r = Math.hypot(pos.x, pos.z);
       if (Math.abs(r - wc.radius) < wc.halfThick + pRad * 0.4) {
@@ -2957,6 +3298,29 @@
           const invR = r > 0.001 ? 1 / r : 1;
           pos.x = pos.x * invR * pushR;
           pos.z = pos.z * invR * pushR;
+        }
+      }
+    }
+
+    // 1B. All 12 Protruding Semi-Circular 50m Outlying District Walls (Shiganshina, Trost, Orvud, Utopia, etc.!)
+    for (const dc of districtWallColliders) {
+      const dx = pos.x - dc.cx, dz = pos.z - dc.cz;
+      const dist = Math.hypot(dx, dz);
+      if (Math.abs(dist - dc.r) < dc.halfThick + pRad * 0.4) {
+        const ang = Math.atan2(dx, dz);
+        let rel = ang - dc.baseAng;
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        if (Math.abs(rel) <= Math.PI * 0.51) {
+          if (Math.abs(rel) < dc.outerGateHalfArc && pos.y < 16 && !allowWalkOverSmall) continue; // Walk cleanly through Outer District Gate!
+          if (prevY >= dc.height - 1.6 && vel.y <= 0 && pos.y <= dc.height) {
+            pos.y = dc.height; vel.y = 0; player.onGround = true;
+          } else if (pos.y < dc.height - 0.8) {
+            const pushR = dist < dc.r ? dc.r - dc.halfThick - pRad * 0.4 : dc.r + dc.halfThick + pRad * 0.4;
+            const inv = dist > 0.001 ? 1 / dist : 1;
+            pos.x = dc.cx + dx * inv * pushR;
+            pos.z = dc.cz + dz * inv * pushR;
+          }
         }
       }
     }
@@ -3095,28 +3459,50 @@
 
       scout.visible = false; cableLineL.visible = false; cableLineR.visible = false;
       anchorRingL.visible = false; anchorRingR.visible = false;
-      attackTitan.visible = camMode === '3rd';
+      attackTitan.visible = !player.founding && camMode === '3rd';
+      foundingTitan.visible = player.founding && camMode === '3rd';
       attackTitan.position.copy(player.pos); attackTitan.rotation.y = player.yaw;
+      foundingTitan.position.copy(player.pos); foundingTitan.rotation.y = player.yaw;
 
       const moving = moveDir.lengthSq() > 0.05;
-      if (moving) {
-        player.titanPhase += dt * 7.2;
-        const s = Math.sin(player.titanPhase);
-        atLegL.rotation.x = s * 0.65; atLegR.rotation.x = -s * 0.65;
-        atPelvis.position.y = 6.2 * AT_S + Math.abs(Math.cos(player.titanPhase)) * 0.55;
-        player.titanStepCd -= dt;
-        if (Math.abs(s) > 0.9 && player.titanStepCd <= 0) { player.titanStepCd = 0.36; audio.stomp(0.22); shakeMag = Math.max(shakeMag, 0.14); }
+      if (player.founding) {
+        // Eerie undulating ribcage gait for Eren's 110m Skeletal Founding Titan!
+        const rSpd = moving ? 4.2 : 1.4;
+        player.titanPhase += dt * rSpd;
+        for (let ri = 0; ri < doomRibs.length; ri++) {
+          const dr = doomRibs[ri];
+          dr.grp.position.y = Math.sin(player.titanPhase - dr.idx * 0.65) * (moving ? 3.2 : 0.7);
+        }
+        doomHeadGrp.position.y = 44 + Math.sin(player.titanPhase * 0.8) * 1.4;
+        if (moving) {
+          player.titanStepCd -= dt;
+          if (player.titanStepCd <= 0) { player.titanStepCd = 0.75; audio.stomp(0.42); shakeMag = Math.max(shakeMag, 0.28); }
+        }
       } else {
-        atLegL.rotation.x = THREE.MathUtils.lerp(atLegL.rotation.x, 0, dt * 8);
-        atLegR.rotation.x = THREE.MathUtils.lerp(atLegR.rotation.x, 0, dt * 8);
-      }
-      if (player.punchT > 0) {
-        const pp = Math.sin((1 - player.punchT / 0.34) * Math.PI);
-        atArmL.rotation.x = player.punchSide < 0 ? 1.65 * pp + 0.4 : 0.4;
-        atArmR.rotation.x = player.punchSide > 0 ? 1.65 * pp + 0.4 : 0.4;
-        atTorso.rotation.y = (player.punchSide < 0 ? -0.55 : 0.55) * pp;
-      } else {
-        atArmL.rotation.x = 0.65; atArmR.rotation.x = 0.72; atTorso.rotation.y = THREE.MathUtils.lerp(atTorso.rotation.y, 0, dt * 10);
+        if (moving) {
+          player.titanPhase += dt * 7.2;
+          const s = Math.sin(player.titanPhase);
+          atLegL.rotation.x = s * 0.65; atLegR.rotation.x = -s * 0.65;
+          atPelvis.position.y = 6.2 * AT_S + Math.abs(Math.cos(player.titanPhase)) * 0.55;
+          player.titanStepCd -= dt;
+          if (Math.abs(s) > 0.9 && player.titanStepCd <= 0) { player.titanStepCd = 0.36; audio.stomp(0.22); shakeMag = Math.max(shakeMag, 0.14); }
+        } else {
+          atLegL.rotation.x = THREE.MathUtils.lerp(atLegL.rotation.x, 0, dt * 8);
+          atLegR.rotation.x = THREE.MathUtils.lerp(atLegR.rotation.x, 0, dt * 8);
+        }
+        if (carryingBoulder) {
+          // Chapter 4 Trost Iconic Event: Attack Titan heaving the 14m Giant Boulder over its shoulders!
+          atArmL.rotation.x = 2.45; atArmR.rotation.x = 2.45;
+          trostBoulder.position.copy(player.pos).add(new THREE.Vector3(0, 15.8, 0)).addScaledVector(fwd, 1.5);
+          trostBoulder.rotation.y = player.yaw;
+        } else if (player.punchT > 0) {
+          const pp = Math.sin((1 - player.punchT / 0.34) * Math.PI);
+          atArmL.rotation.x = player.punchSide < 0 ? 1.65 * pp + 0.4 : 0.4;
+          atArmR.rotation.x = player.punchSide > 0 ? 1.65 * pp + 0.4 : 0.4;
+          atTorso.rotation.y = (player.punchSide < 0 ? -0.55 : 0.55) * pp;
+        } else {
+          atArmL.rotation.x = 0.65; atArmR.rotation.x = 0.72; atTorso.rotation.y = THREE.MathUtils.lerp(atTorso.rotation.y, 0, dt * 10);
+        }
       }
       return;
     }
@@ -3191,11 +3577,12 @@
       }
     }
 
-    // Move & Collide with Island Ground, Pier, Ships, Houses, Trees, Rocks, Hills & Concentric Walls!
+    // Move & Collide with Authentic Madagascar Paradis Coastline, Pier, Ships, Houses, Trees, Rocks, Hills & All 12 Protruding Wall Bastions!
     const prevY = player.pos.y;
     player.pos.addScaledVector(player.vel, dt);
     const rDist = Math.hypot(player.pos.x, player.pos.z);
-    const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 680) ? ISLAND_R + 58 : ISLAND_R + 22;
+    const coastLim = getIslandRadius(Math.atan2(player.pos.x, player.pos.z));
+    const maxR = (Math.abs(player.pos.x) < 42 && player.pos.z > 700) ? coastLim + 62 : coastLim + 18;
     if (rDist > maxR) { player.pos.x *= maxR / rDist; player.pos.z *= maxR / rDist; }
 
     player.onGround = false;
@@ -3375,14 +3762,14 @@
     if (mode === 'title') {
       const ang = elapsed * 0.12;
       scout.visible = true;
-      scout.position.set(-5.6 + Math.sin(elapsed * 0.6) * 1.1, 31.5 + Math.sin(elapsed * 1.2) * 0.4, 368);
+      scout.position.set(-5.2 + Math.sin(elapsed * 0.6) * 0.9, 27.5 + Math.sin(elapsed * 1.2) * 0.4, 466);
       scout.rotation.set(-0.22, Math.PI - 0.16, 0.16);
       cloakPivot.rotation.x = -0.82 + Math.sin(elapsed * 9) * 0.1;
-      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(-23, 27, 404));
-      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(24, 48, 434));
-      camera.fov = 64; camera.updateProjectionMatrix();
-      camera.position.set(-10.5 + Math.sin(ang) * 2.0, 36.5, 355 + Math.cos(ang) * 1.5);
-      camera.lookAt(0, 44, 450); // Iconic 1:1 movie shot: 60m Colossal Titan's full skull & glowing eyes peering 10m OVER 50m Wall Maria above tiny 9m houses!
+      positionCable(cableLineL, new THREE.Vector3(scout.position.x - 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(-24, 48, 496));
+      positionCable(cableLineR, new THREE.Vector3(scout.position.x + 0.34, scout.position.y + 0.78, scout.position.z), new THREE.Vector3(25, 28, 470));
+      camera.fov = 66; camera.updateProjectionMatrix();
+      camera.position.set(-9.5 + Math.sin(ang) * 1.6, 33.5, 453 + Math.cos(ang) * 1.2);
+      camera.lookAt(0, 42, 515); // Inside Shiganshina Bastion looking South: gabled Nördlingen houses, curved 50m protruding Outer Wall (z=508), & 60m Colossal Titan peering OVER!
       return;
     }
 
@@ -3504,37 +3891,41 @@
       document.getElementById('objDist').textContent = `${dObj}m`;
       if (ch.id === 1) {
         document.getElementById('objDesc').textContent = chapterStep === 0
-          ? 'Born in Shiganshina! Walk to the Great Oak Tree on the hill to dream of freedom.'
-          : 'You woke from a long dream under the tree. Walk back to the Yeager Family Home.';
+          ? 'Episode 1: Walk to Shiganshina\'s Hilltop Oak Tree ("Why are you crying, Eren?").'
+          : 'Walk South through Wall Maria\'s Inner Gate home to the Yeager Family Home in Shiganshina!';
         document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Step 1 / 2' : 'Step 2 / 2';
       } else if (ch.id === 2) {
         document.getElementById('objDesc').textContent = chapterStep === 0
-          ? 'Walk to the golden beacon outside your home to collect Grisha\'s Basement Key.'
-          : 'Colossal Titan Breach! Sprint North to the Wall Maria Evacuation Gate!';
-        document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Key: 0 / 1' : 'Escape: Reach Gate';
+          ? 'Collect Grisha\'s Basement Key outside Yeager Home before the 60m Colossal Titan strikes!'
+          : (chapterStep === 1 ? '60m Colossal Titan breached Outer Shiganshina! Run NORTH to Inner Wall Maria Gate!' : '15m Armored Titan smashed the Inner Gate! Sprint NORTH to the Evacuation Boat!');
+        document.getElementById('objProgress').textContent = chapterStep === 0 ? 'Key: 0 / 1' : (chapterStep === 1 ? 'Reach Inner Gate' : 'Escape Wall Maria!');
       } else if (ch.id === 3) {
         document.getElementById('objDesc').textContent = 'Hold Shift/Right-Click to grapple & release to FLING through 4 Rings + slice 3 Dummies!';
         document.getElementById('objProgress').textContent = `Rings ${ringsCollected}/4 • Dummies ${chapterKills}/3`;
       } else if (ch.id === 4) {
-        document.getElementById('objDesc').textContent = 'Defend Trost! Slay invading Titans with ODM Gear or press F to unleash the Attack Titan!';
-        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
+        document.getElementById('objDesc').textContent = chapterStep === 0
+          ? 'Clear invading Titans in Trost Bastion & awaken your 15m Attack Titan (F)!'
+          : (chapterStep === 1 ? 'Transform into 15m Attack Titan (F) & walk to the 14m Giant Boulder in Trost Plaza!' : 'Carry the 14m Giant Boulder SOUTH to SEAL Trost\'s Breached Outer Gate!');
+        document.getElementById('objProgress').textContent = chapterStep === 0 ? `Titans: ${chapterKills}/${chapterTargetKills}` : (chapterStep === 1 ? 'Lift 14m Boulder' : 'Seal Outer Gate!');
       } else if (ch.id === 5) {
-        document.getElementById('objDesc').textContent = 'Swing through the 80m Giant Redwood Forest & hunt the Abnormal Titan ambush!';
-        document.getElementById('objProgress').textContent = `Titans Slain: ${chapterKills} / ${chapterTargetKills}`;
-      } else if (ch.id === 6) {
-        document.getElementById('objDesc').textContent = 'Battle the 60m Colossal Titan Boss & its vanguard to reclaim Shiganshina!';
+        document.getElementById('objDesc').textContent = '57th Expedition! Swing through 80m Redwoods & defeat Annie\'s 14m Female Titan + escort!';
         document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
+      } else if (ch.id === 6) {
+        document.getElementById('objDesc').textContent = chapterStep === 0
+          ? 'Defeat Bertholdt (60m Colossal) & Reiner (15m Armored) in Shiganshina Bastion!'
+          : 'Shiganshina reclaimed! Walk to the Yeager Home Basement to uncover Grisha\'s Journals!';
+        document.getElementById('objProgress').textContent = chapterStep === 0 ? `Shifters: ${chapterKills}/${chapterTargetKills}` : 'Unlock Basement!';
       } else if (ch.id === 7) {
-        document.getElementById('objDesc').textContent = 'Fling off 50m Wall Maria South across the open plains and reach The Ocean Shoreline!';
+        document.getElementById('objDesc').textContent = 'Leave Shiganshina\'s Outer Gate and travel South across the plains to The Ocean Beach!';
         document.getElementById('objProgress').textContent = 'Goal: Reach The Ocean';
       } else if (ch.id === 8) {
-        document.getElementById('objDesc').textContent = 'Season 4 Eren! Transform (F) & press Space for War Hammer Crystal Spikes! Defeat 5 Titans!';
-        document.getElementById('objProgress').textContent = `Targets Defeated: ${chapterKills} / ${chapterTargetKills}`;
+        document.getElementById('objDesc').textContent = 'Season 4 Eren! Clash with the 15m War Hammer Titan & Armored Titan! Press F + Space!';
+        document.getElementById('objProgress').textContent = `Shifters Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else if (ch.id === 9) {
-        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for 110m Founding Titan towering over 60m Colossal Wall Titans!';
+        document.getElementById('objDesc').textContent = 'The Rumbling! Press F for Eren\'s 110m Skeletal Ribcage Founding Titan beside 60m Wall Titans!';
         document.getElementById('objProgress').textContent = `Vanguard Defeated: ${chapterKills} / ${chapterTargetKills}`;
       } else {
-        document.getElementById('objDesc').textContent = 'All Titans are gone. Return peacefully to the Great Oak Tree on Shiganshina\'s Hill.';
+        document.getElementById('objDesc').textContent = 'The Power of the Titans is gone. Return peacefully to Shiganshina\'s Hilltop Oak Tree.';
         document.getElementById('objProgress').textContent = 'Final Rest (Year 854)';
       }
     } else {
@@ -3583,29 +3974,28 @@
   }
   requestAnimationFrame(animate);
 
-  // Clean verification/preview query hooks (?cover=1 | ?cover=birth | ?cover=rumbling | ?cover=harbor | ?cover=farms | ?cover=snow)
+  // Clean verification/preview query hooks (?cover=1 | ?cover=birth | ?cover=trost | ?cover=rumbling | ?cover=harbor)
   const coverMode = new URLSearchParams(window.location.search).get('cover');
   if (coverMode === '1') {
     elTitleOverlay.classList.add('hidden');
   } else if (coverMode === 'birth') {
     loadChapter(0); elLockPrompt.classList.add('hidden');
-    player.pos.set(-10, 0, 405); player.yaw = 0.55;
+    player.pos.set(-10, 0, 462); player.yaw = Math.PI - 0.3;
+  } else if (coverMode === 'trost') {
+    loadChapter(3); elLockPrompt.classList.add('hidden');
+    chapterStep = 2; carryingBoulder = true;
+    player.pos.set(0, 0, 294); player.yaw = Math.PI;
+    triggerTitanTransform();
   } else if (coverMode === 'rumbling') {
     loadChapter(8); elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 0, 495); player.yaw = Math.PI;
+    player.pos.set(0, 0, 560); player.yaw = Math.PI;
     triggerTitanTransform();
     triggerTitanStomp();
   } else if (coverMode === 'harbor') {
     startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    player.pos.set(4, 3, 686); player.yaw = Math.PI; player.pitch = -0.05;
-  } else if (coverMode === 'farms') {
-    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    player.pos.set(500, 12, 16); player.yaw = -1.25; player.pitch = -0.1;
-  } else if (coverMode === 'snow') {
-    startFreeRoamIsland(); elLockPrompt.classList.add('hidden');
-    player.pos.set(0, 14, -505); player.yaw = 0; player.pitch = -0.08;
+    player.pos.set(4, 3, 718); player.yaw = Math.PI; player.pitch = -0.05;
   } else if (coverMode === 'ending') {
     loadChapter(9); elLockPrompt.classList.add('hidden');
-    player.pos.set(-50, 0, 384); player.yaw = 0.72;
+    player.pos.set(-50, 0, 396); player.yaw = 0.72;
   }
 })();
