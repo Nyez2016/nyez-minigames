@@ -52,23 +52,24 @@
   })();
 
   // =========================================================================
-  // 2. SKINS & BOT ROSTER (AUTHENTIC 贪吃蛇大作战 STYLE!)
+  // 2. SKINS & BOT ROSTER (ENGLISH MAIN)
   // =========================================================================
   const SKINS = [
-    { id: 'emerald', name: '翡翠青龙', colors: ['#10b981', '#34d399', '#059669', '#6ee7b7'], pattern: 'stripe', cheek: '#fca5a5' },
-    { id: 'rainbow', name: '彩虹糖果', colors: ['#f43f5e', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'], pattern: 'rainbow', cheek: '#fde047' },
-    { id: 'gold',    name: '黄金霸主', colors: ['#f59e0b', '#fde047', '#d97706', '#fef08a'], pattern: 'stripe', cheek: '#fb7185' },
-    { id: 'sakura',  name: '樱花粉粉', colors: ['#f472b6', '#fbcfe8', '#ec4899', '#fdf2f8'], pattern: 'dots', cheek: '#fb7185' },
-    { id: 'cyber',   name: '赛博霓虹', colors: ['#06b6d4', '#818cf8', '#22d3ee', '#c084fc'], pattern: 'stripe', cheek: '#67e8f9' },
-    { id: 'panda',   name: '国宝熊猫', colors: ['#f8fafc', '#f8fafc', '#1e293b', '#f8fafc'], pattern: 'stripe', cheek: '#fda4af' },
-    { id: 'magma',   name: '熔岩火龙', colors: ['#dc2626', '#f97316', '#fbbf24', '#991b1b'], pattern: 'stripe', cheek: '#fde047' },
-    { id: 'galaxy',  name: '星空幻影', colors: ['#312e81', '#6366f1', '#a855f7', '#ec4899'], pattern: 'dots', cheek: '#f0abfc' },
+    { id: 'emerald', name: 'Emerald Dragon', colors: ['#10b981', '#34d399', '#059669', '#6ee7b7'], pattern: 'stripe', cheek: '#fca5a5' },
+    { id: 'rainbow', name: 'Rainbow Candy',  colors: ['#f43f5e', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'], pattern: 'rainbow', cheek: '#fde047' },
+    { id: 'gold',    name: 'Golden King',    colors: ['#f59e0b', '#fde047', '#d97706', '#fef08a'], pattern: 'stripe', cheek: '#fb7185' },
+    { id: 'sakura',  name: 'Sakura Pink',    colors: ['#f472b6', '#fbcfe8', '#ec4899', '#fdf2f8'], pattern: 'dots', cheek: '#fb7185' },
+    { id: 'cyber',   name: 'Cyber Neon',     colors: ['#06b6d4', '#818cf8', '#22d3ee', '#c084fc'], pattern: 'stripe', cheek: '#67e8f9' },
+    { id: 'panda',   name: 'Panda Roll',     colors: ['#f8fafc', '#f8fafc', '#1e293b', '#f8fafc'], pattern: 'stripe', cheek: '#fda4af' },
+    { id: 'magma',   name: 'Lava Blaze',     colors: ['#dc2626', '#f97316', '#fbbf24', '#991b1b'], pattern: 'stripe', cheek: '#fde047' },
+    { id: 'galaxy',  name: 'Star Galaxy',    colors: ['#312e81', '#6366f1', '#a855f7', '#ec4899'], pattern: 'dots', cheek: '#f0abfc' },
   ];
 
   const BOT_NAMES = [
-    '暴走蛇王', '小青龙', '大胃王', '闪电尾', '彩虹泡泡', '糖果君', '无敌风火轮', '贪吃小猫',
-    '霓虹杀手', '团子Mochi', '夜行者', '巨无霸', '极速漂移', '脆脆鲨', '星际漫游', '小辣椒',
-    'ViperKing', 'TurboByte', 'NoodlePro', 'DragonTail', 'PixelFang', 'NeonSlither'
+    'ViperKing', 'TurboByte', 'NoodlePro', 'DragonTail', 'PixelFang', 'NeonSlither',
+    'CandyCrush', 'MegaCoil', 'ShadowFang', 'MochiRoll', 'HyperDash', 'StarViper',
+    'FrostBite', 'LavaTail', 'GigaWorm', 'Speedster', 'GoldSerpent', 'SkyChaser',
+    'BlazeCoil', 'OrbitSnake', 'CobraAce', 'EmeraldRex'
   ];
 
   let selectedSkinIdx = 0;
@@ -194,9 +195,9 @@
 
   function spawnPowerup() {
     const types = [
-      { kind: 'magnet', label: '🧲 磁铁 MAGNET', col: '#38bdf8', icon: '🧲' },
-      { kind: 'double', label: '⚡ 双倍 2X MASS', col: '#fbbf24', icon: '⚡' },
-      { kind: 'shield', label: '🛡️ 护盾 SHIELD', col: '#34d399', icon: '🛡️' },
+      { kind: 'magnet', label: '🧲 MAGNET',  col: '#38bdf8', icon: '🧲' },
+      { kind: 'double', label: '⚡ 2X MASS', col: '#fbbf24', icon: '⚡' },
+      { kind: 'shield', label: '🛡️ SHIELD',  col: '#34d399', icon: '🛡️' },
     ];
     const t = types[Math.floor(Math.random() * types.length)];
     const a = Math.random() * Math.PI * 2;
@@ -280,7 +281,7 @@
     for (let i = 0; i < TARGET_BOTS; i++) spawnBot(0.32);
 
     if (!forMenuBg) {
-      const pName = (document.getElementById('playerNameInput').value || '蛇王小新').trim() || '蛇王小新';
+      const pName = (document.getElementById('playerNameInput').value || 'SnakeKing').trim() || 'SnakeKing';
       playerSnake = createSnake({
         x: (Math.random() - 0.5) * 400,
         y: (Math.random() - 0.5) * 400,
@@ -335,14 +336,14 @@
       elMmBox.classList.add('hidden');
       elBoostWrap.classList.add('hidden');
       elTimerPill.classList.add('hidden');
-      elCtrlHint.textContent = 'WASD 或 方向键 控制方向 • 吃金色大果子加3节 • 不要撞墙或咬到自己！';
+      elCtrlHint.textContent = 'WASD / Arrow Keys to Turn • Golden Apples give +3 Length • Avoid walls & your own tail!';
       initClassicGrid();
     } else {
       elLbBox.classList.remove('hidden');
       elMmBox.classList.remove('hidden');
       elBoostWrap.classList.remove('hidden');
       elTimerPill.classList.toggle('hidden', selectedMode !== 'timed');
-      elCtrlHint.textContent = '鼠标移动 / WASD 转向 • 按住左键或空格加速绕前拦截敌蛇！';
+      elCtrlHint.textContent = 'Mouse / WASD to Steer • Hold Left-Click or Space to Boost & Cut Off Rivals!';
       initArenaWorld(false);
     }
   }
@@ -395,17 +396,17 @@
         sfx.kill();
         killStreak++;
         killStreakT = 7.0;
-        const streakLabel = killStreak >= 4 ? `🔥 GODLIKE ${killStreak}连杀!!`
-          : (killStreak === 3 ? '⚡ TRIPLE KILL 三连击杀!'
-          : (killStreak === 2 ? '💥 DOUBLE KILL 双杀!' : `🐍 击杀 ${victim.name}!`));
-        showToast(streakLabel, `快去吞噬它爆出的满地大光球！(长度 +${Math.round(victim.mass * 0.6)})`, 2.8);
+        const streakLabel = killStreak >= 4 ? `🔥 GODLIKE ${killStreak}x STREAK!!`
+          : (killStreak === 3 ? '⚡ TRIPLE KILL!'
+          : (killStreak === 2 ? '💥 DOUBLE KILL!' : `🐍 ELIMINATED ${victim.name}!`));
+        showToast(streakLabel, `Rush in and feast on the giant glowing orbs! (+${Math.round(victim.mass * 0.6)} loot)`, 2.8);
       }
     }
 
     if (victim.isPlayer) {
       sfx.die();
-      const killerMsg = killer ? `你撞到了 ${killer.name} 的身体！` : '你撞到了竞技场边界光墙！';
-      endMatch('惨遭淘汰！', killerMsg, false);
+      const killerMsg = killer ? `You crashed into ${killer.name}!` : 'You hit the arena boundary wall!';
+      endMatch('Eliminated!', killerMsg, false);
     }
   }
 
@@ -495,7 +496,7 @@
       if (matchTimer <= 0 && playerSnake && playerSnake.alive) {
         const sorted = [...snakes].filter(s => s.alive).sort((a, b) => b.mass - a.mass);
         const rank = sorted.indexOf(playerSnake) + 1;
-        endMatch(rank === 1 ? '🏆 限时争霸冠军！' : `限时结束 — 第 #${rank} 名！`, `你在2分钟内长到了 ${Math.floor(playerSnake.mass)} 长度并击杀了 ${playerSnake.kills} 条敌蛇！`, rank <= 3);
+        endMatch(rank === 1 ? '🏆 TIMED BATTLE CHAMPION!' : `Time's Up — Ranked #${rank}!`, `You grew to ${Math.floor(playerSnake.mass)} length with ${playerSnake.kills} kills in 2 minutes!`, rank <= 3);
         return;
       }
     }
@@ -593,7 +594,7 @@
           const d = Math.hypot(s.x, s.y) || 1;
           s.x = (s.x / d) * (ARENA_R - s.radius - 20);
           s.y = (s.y / d) * (ARENA_R - s.radius - 20);
-          if (s.isPlayer) { sfx.shieldBreak(); showToast('🛡️ 护盾抵挡了撞墙！', '安全弹回竞技场！', 2.0); }
+          if (s.isPlayer) { sfx.shieldBreak(); showToast('🛡️ SHIELD BLOCKED THE WALL!', 'Safely bounced back into the arena!', 2.0); }
         } else {
           killSnake(s, null);
           continue;
@@ -626,7 +627,7 @@
         if (Math.hypot(s.x - pu.x, s.y - pu.y) < s.radius + pu.r + 6) {
           s.buffs[pu.kind] = pu.kind === 'shield' ? 14 : 10;
           spawnParticles(pu.x, pu.y, pu.col, 18, 190);
-          if (s.isPlayer) { sfx.powerup(); showToast(`${pu.label} 已激活！`, pu.kind === 'magnet' ? '强力吸附周围所有光球！' : (pu.kind === 'double' ? '吞噬光球获得双倍长度！' : '可免疫一次致命碰撞！'), 2.4); }
+          if (s.isPlayer) { sfx.powerup(); showToast(`${pu.label} ACTIVATED!`, pu.kind === 'magnet' ? 'Pulling all nearby orbs straight to you!' : (pu.kind === 'double' ? 'Double length gained from every orb!' : 'Survive 1 fatal collision safely!'), 2.4); }
           powerups.splice(pi, 1);
         }
       }
@@ -658,7 +659,7 @@
             s.buffs.shield = 0;
             s.invulnT = 1.4;
             spawnParticles(s.x, s.y, '#34d399', 22, 220);
-            if (s.isPlayer) { sfx.shieldBreak(); showToast('🛡️ 护盾格挡成功！', '触发短暂无敌，快拉开距离！', 2.0); }
+            if (s.isPlayer) { sfx.shieldBreak(); showToast('🛡️ SHIELD SAVED YOU!', 'Brief invincibility triggered — steer clear!', 2.0); }
           } else {
             killSnake(s, other);
           }
@@ -696,9 +697,9 @@
 
       // Active buffs UI
       const chips = [];
-      if (playerSnake.buffs.magnet > 0) chips.push(`<div class="buff-chip">🧲 磁铁 ${Math.ceil(playerSnake.buffs.magnet)}s</div>`);
-      if (playerSnake.buffs.double > 0) chips.push(`<div class="buff-chip" style="border-color:#fbbf24;color:#fef08a">⚡ 双倍积分 ${Math.ceil(playerSnake.buffs.double)}s</div>`);
-      if (playerSnake.buffs.shield > 0) chips.push(`<div class="buff-chip" style="border-color:#34d399;color:#a7f3d0">🛡️ 护盾 ${Math.ceil(playerSnake.buffs.shield)}s</div>`);
+      if (playerSnake.buffs.magnet > 0) chips.push(`<div class="buff-chip">🧲 Magnet ${Math.ceil(playerSnake.buffs.magnet)}s</div>`);
+      if (playerSnake.buffs.double > 0) chips.push(`<div class="buff-chip" style="border-color:#fbbf24;color:#fef08a">⚡ 2x Mass ${Math.ceil(playerSnake.buffs.double)}s</div>`);
+      if (playerSnake.buffs.shield > 0) chips.push(`<div class="buff-chip" style="border-color:#34d399;color:#a7f3d0">🛡️ Shield ${Math.ceil(playerSnake.buffs.shield)}s</div>`);
       elBuffBar.innerHTML = chips.join('');
     } else if (gameState === 'menu') {
       cam.x = Math.cos(elapsed * 0.14) * 520;
@@ -731,7 +732,7 @@
 
     if (head.x < 0 || head.x >= GRID_COLS || head.y < 0 || head.y >= GRID_ROWS || gridSnake.some(s => s.x === head.x && s.y === head.y)) {
       sfx.die();
-      endMatch('经典贪吃蛇结束！', head.x < 0 || head.x >= GRID_COLS || head.y < 0 || head.y >= GRID_ROWS ? '你撞到了墙壁！' : '你咬到了自己的尾巴！', false);
+      endMatch('Classic Snake Over!', head.x < 0 || head.x >= GRID_COLS || head.y < 0 || head.y >= GRID_ROWS ? 'You crashed into the wall!' : 'You ran into your own tail!', false);
       return;
     }
 

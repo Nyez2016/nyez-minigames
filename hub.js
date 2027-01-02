@@ -8,16 +8,16 @@
   const GAMES = [
     {
       id: 'tanchishe',
-      title: '贪吃蛇大作战 (Snake Arena)',
+      title: 'Snake Arena (贪吃蛇)',
       folder: 'minigames/tanchishe',
-      thumb: 'thumbnails/tanchishe.jpg?v=1',
+      thumb: 'thumbnails/tanchishe.jpg?v=2',
       is3D: false,
       featured: true,
       categories: ['arcade', 'action'],
       genre: 'Snake Battle Arena',
       rating: '99%',
-      tagline: 'Classic 贪吃蛇大作战! Eat glowing orbs, boost to cut off 18 rival snakes into huge loot trails, grab Magnet/Shield/2x power-ups & top the leaderboard!',
-      description: 'Play authentic 贪吃蛇大作战 (Snake Arena) with 3 modes: Endless Arena (无尽模式), 2-Minute Timed Battle (限时争霸), and Classic Grid Snake (经典贪吃蛇)! Choose from 8 colorful skins (Emerald Dragon, Rainbow Candy, Gold King, Sakura, Cyber Neon, Panda, Magma, Galaxy), use smooth mouse or WASD steering, hold Left-Click/Space to turbo-boost and intercept rival snakes so they burst into glowing orb trails, and claim the #1 golden crown!',
+      tagline: 'Classic Snake Arena (贪吃蛇)! Eat glowing orbs, boost to cut off 18 rival snakes into giant loot trails, grab Magnet/Shield/2x power-ups & top the leaderboard!',
+      description: 'Play Snake Arena (inspired by 贪吃蛇大作战) with 3 modes: Endless Arena, 2-Minute Timed Battle, and Classic Grid Snake! Pick from 8 vibrant skins (Emerald Dragon, Rainbow Candy, Golden King, Sakura Pink, Cyber Neon, Panda Roll, Lava Blaze, Star Galaxy), steer smoothly with Mouse or WASD, hold Left-Click or Space to turbo-boost and intercept rivals so they burst into glowing orb trails, and claim the #1 golden crown!',
       controls: 'Mouse / WASD Steer • Hold Left-Click / Space Boost • Cut Off Rival Snakes',
     },
     {
