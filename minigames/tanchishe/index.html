@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>贪吃蛇大作战 • SNAKE ARENA | NYEZ MINIGAMES</title>
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <div id="gameWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Live Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <a href="../../index.html" class="hud-pill home-btn" title="Back to Hub">🏠 Hub</a>
+        <div class="stat-pill">
+          <span class="lbl">长度 LENGTH</span>
+          <strong id="hudLen" class="val emerald">30</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="lbl">击杀 KILLS</span>
+          <strong id="hudKills" class="val gold">0</strong>
+        </div>
+        <div class="stat-pill hidden" id="timerPill">
+          <span class="lbl">时间 TIME</span>
+          <strong id="hudTimer" class="val cyan">02:00</strong>
+        </div>
+        <button id="btnMute" class="hud-pill icon-btn" title="Mute / Unmute">🔊</button>
+      </div>
+
+      <!-- Live Power-Up Badges -->
+      <div id="buffBar" class="buff-bar"></div>
+
+      <!-- Kill / Streak Banner -->
+      <div id="toastBanner" class="toast-banner hidden">
+        <div id="toastMain" class="toast-main">DOUBLE KILL!</div>
+        <div id="toastSub" class="toast-sub">吞噬了敌人的光球！</div>
+      </div>
+
+      <!-- Live Top-8 Leaderboard -->
+      <aside class="leaderboard" id="leaderboardBox">
+        <div class="lb-title">🏆 排行榜 LEADERBOARD</div>
+        <ol id="lbList" class="lb-list"></ol>
+      </aside>
+
+      <!-- Live Arena Minimap (Bottom Right) -->
+      <div class="minimap-box" id="minimapBox">
+        <canvas id="minimapCanvas" width="136" height="136"></canvas>
+        <div class="mm-lbl">ARENA 地图</div>
+      </div>
+
+      <!-- Bottom Controls & Boost Meter -->
+      <div class="hud-bottom">
+        <div class="boost-wrap" id="boostWrap">
+          <span class="boost-lbl">⚡ 加速 BOOST (Left-Click / Space)</span>
+          <div class="boost-track"><div id="boostBar" class="boost-fill"></div></div>
+        </div>
+        <div class="ctrl-hint" id="ctrlHint">鼠标移动 / WASD 转向 • 按住左键或空格加速拦截敌蛇！</div>
+      </div>
+    </div>
+
+    <!-- Title / Skin / Mode Overlay -->
+    <section id="titleOverlay" class="overlay">
+      <div class="card">
+        <div class="badge-row">
+          <span class="badge-pill">🐍 贪吃蛇大作战</span>
+          <span class="badge-pill alt">SNAKE ARENA</span>
+        </div>
+        <h1>贪吃蛇<span>大作战</span></h1>
+        <p class="subtitle">滑动吃光豆变长，加速绕前拦截对手让它爆成满地大光球！支持无尽竞技、限时争霸与经典格子模式。</p>
+
+        <div class="name-row">
+          <label for="playerNameInput">昵称 NAME</label>
+          <input id="playerNameInput" type="text" maxlength="14" value="蛇王小新" placeholder="输入你的名字..." />
+        </div>
+
+        <div class="section-lbl">选择模式 MODE</div>
+        <div class="mode-grid" id="modeGrid">
+          <button class="mode-btn active" data-mode="endless">
+            <strong>♾️ 无尽模式</strong>
+            <span>Endless Arena</span>
+          </button>
+          <button class="mode-btn" data-mode="timed">
+            <strong>⏱️ 限时争霸</strong>
+            <span>2-Min Battle</span>
+          </button>
+          <button class="mode-btn" data-mode="classic">
+            <strong>🟩 经典贪吃蛇</strong>
+            <span>Classic Grid</span>
+          </button>
+        </div>
+
+        <div class="section-lbl">选择皮肤 SKINS</div>
+        <div class="skin-grid" id="skinGrid"></div>
+
+        <div class="best-strip">
+          <span>🏆 最高长度 BEST: <strong id="bestLenText">0</strong></span>
+          <span>💀 最高击杀 MAX KILLS: <strong id="bestKillsText">0</strong></span>
+        </div>
+
+        <button id="btnPlay" class="play-btn">▶ 开始游戏 PLAY NOW</button>
+        <div class="footer-links">
+          <a href="../../index.html" class="back-link">← 返回 Nyez Minigames 大厅</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Match Result Overlay -->
+    <section id="overOverlay" class="overlay hidden">
+      <div class="card small-card">
+        <div class="badge-row">
+          <span class="badge-pill danger" id="overBadge">GAME OVER</span>
+        </div>
+        <h2 id="overTitle">被对手拦截了！</h2>
+        <p id="overReason" class="subtitle">再来一局，用加速绕前反杀它！</p>
+
+        <div class="result-grid">
+          <div class="res-box"><span>最终长度 LENGTH</span><strong id="resLen">0</strong></div>
+          <div class="res-box"><span>击杀数 KILLS</span><strong id="resKills">0</strong></div>
+          <div class="res-box"><span>最高排名 RANK</span><strong id="resRank">#1</strong></div>
+          <div class="res-box"><span>历史纪录 BEST</span><strong id="resBest">0</strong></div>
+        </div>
+
+        <div class="over-btns">
+          <button id="btnRetry" class="play-btn">🔄 再来一局 PLAY AGAIN</button>
+          <button id="btnMenu" class="sec-btn">🎨 换皮肤 / 模式 MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js?v=1"></script>
+</body>
+</html>
